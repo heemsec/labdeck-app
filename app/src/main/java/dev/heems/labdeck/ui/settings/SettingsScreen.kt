@@ -1,0 +1,170 @@
+package dev.heems.labdeck.ui.settings
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.heems.labdeck.BuildConfig
+import dev.heems.labdeck.R
+import dev.heems.labdeck.ui.LocalAppContainer
+import dev.heems.labdeck.ui.theme.LabDeckDesign
+import dev.heems.labdeck.ui.theme.LabDeckLargeIncreased
+import dev.heems.labdeck.ui.theme.LabDeckThemeMode
+
+@Composable
+fun SettingsScreen(
+    themeMode: LabDeckThemeMode,
+    onThemeModeChange: (LabDeckThemeMode) -> Unit,
+    useMaterialYou: Boolean,
+    onUseMaterialYouChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val container = LocalAppContainer.current
+    val spacing = LabDeckDesign.spacing
+    val transparentItem = ListItemDefaults.colors(containerColor = Color.Transparent)
+    val hairline = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = spacing.screenHorizontal)
+            .padding(top = spacing.space6, bottom = spacing.space8),
+    ) {
+        Text(
+            text = stringResource(R.string.nav_settings),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        SectionLabel(
+            text = stringResource(R.string.settings_section_appearance),
+            modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2),
+        )
+        Surface(
+            shape = LabDeckLargeIncreased,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = hairline,
+        ) {
+            Column(modifier = Modifier.padding(vertical = spacing.space2)) {
+                Text(
+                    text = stringResource(R.string.settings_theme),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = spacing.space4, vertical = spacing.space2),
+                )
+                val modes = LabDeckThemeMode.entries
+                SingleChoiceSegmentedButtonRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.space4),
+                ) {
+                    modes.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = themeMode == mode,
+                            onClick = { onThemeModeChange(mode) },
+                            shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                        ) {
+                            Text(stringResource(mode.labelRes()))
+                        }
+                    }
+                }
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(top = spacing.space3),
+                )
+                ListItem(
+                    supportingContent = {
+                        Text(stringResource(R.string.settings_material_you_hint))
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = useMaterialYou,
+                            onCheckedChange = onUseMaterialYouChange,
+                        )
+                    },
+                    colors = transparentItem,
+                ) {
+                    Text(stringResource(R.string.settings_material_you))
+                }
+            }
+        }
+        SectionLabel(
+            text = stringResource(R.string.settings_section_about),
+            modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2),
+        )
+        Surface(
+            shape = LabDeckLargeIncreased,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = hairline,
+        ) {
+            Column {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            stringResource(
+                                R.string.settings_package,
+                                container.applicationContext.packageName,
+                            ),
+                        )
+                    },
+                    colors = transparentItem,
+                ) {
+                    Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    text = stringResource(R.string.settings_about),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = spacing.space4, vertical = spacing.space3),
+                )
+                Text(
+                    text = stringResource(R.string.settings_licenses),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(
+                        start = spacing.space4,
+                        end = spacing.space4,
+                        bottom = spacing.space4,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        modifier = modifier.padding(horizontal = LabDeckDesign.spacing.space1),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private fun LabDeckThemeMode.labelRes(): Int = when (this) {
+    LabDeckThemeMode.Dark -> R.string.settings_theme_dark
+    LabDeckThemeMode.Light -> R.string.settings_theme_light
+    LabDeckThemeMode.System -> R.string.settings_theme_system
+}

@@ -1,0 +1,10 @@
+Material Symbols used for LabDeck navigation.
+
+Copyright Google LLC.
+Licensed under the Apache License, Version 2.0.
+https://github.com/google/material-design-icons
+
+Bundled, weight 400, optical size 24:
+- dashboard, devices, handyman, settings (outlined and filled)
+
+These vectors are not fetched at runtime.

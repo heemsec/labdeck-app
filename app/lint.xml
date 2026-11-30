@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!--
+        Adaptive icons are compiled only from a versioned mipmap folder.
+        minSdk 31 makes mipmap-anydpi-v26 look obsolete, but aapt drops
+        adaptive-icon when the folder has no version qualifier.
+    -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+</lint>
