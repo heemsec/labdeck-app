@@ -48,3 +48,43 @@ On JDK 17, `./gradlew assembleDebug lint testDebugUnitTest` finished BUILD SUCCE
 ### Launcher icon
 
 Replaced the placeholder with the Pulse-L adaptive icon. The concept SVGs became vector drawables: foreground stroke gradient and end dot, radial background plus the 9dp grid, and a white monochrome glyph for themed icons. `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` reference those three layers. Preview PNGs were not added. Re-ran `./gradlew assembleDebug lint testDebugUnitTest` on JDK 17: BUILD SUCCESSFUL. Lint reported 0 issues. Unit tests stayed at 2 tests, 0 failures.
+
+## 2026-11-30 — Phase 2: LanGate and dashboard
+
+### What was built
+
+- `LanGate` in front of OkHttp. Allow RFC1918, ULA `fc00::/7`, the default suffixes `lab`, `home.arpa`, and `internal`, and up to four confirmed VPN CIDRs. Block fe80::/10, 169.254/16, loopback, CGNAT unless a VPN CIDR covers it, and every public answer.
+- Data-driven tests from `app/src/test/resources/langate-vectors.json` v2: 235 gate vectors, 56 config vectors, 19 editor-normalisation vectors (310 tests).
+- Room (`labdeck.db`) for services, devices, check results, a simple cert-pin row, and blocked requests. DataStore persists theme, Material You, onboarding, the probe, VPN CIDRs, and suffixes.
+- HTTP, TCP, and reach checks, a 30-second dashboard loop, pull-to-refresh, and UNKNOWN when the phone is away or local-network permission is denied.
+- Dashboard v1: health header, fleet strip, collapsible groups, service cards. Sparkline and certificate age are placeholders.
+- Onboarding asks for `ACCESS_LOCAL_NETWORK` on API 37+, then a probe, then an optional first service.
+- 49 selfh.st icons bundled locally, with attribution in About. The Windows logo is the Material glyph instead.
+- `versionName` is `0.2.0`.
+
+### Decisions
+
+- fe80::/10 is `BLOCKED_LINK_LOCAL_V6`. A VPN CIDR cannot re-allow it. This replaces the brief's allow-fe80 rule.
+- Public VPN CIDRs need an explicit confirm in Settings. Until then they are not applied.
+- Suffixes match subdomains only. No public-suffix list is bundled. Broad and wildcard-DNS suffixes are warnings, and resolve-then-check still blocks public answers.
+- The service editor shows an `https://` prefix. It does not silently use `http://`. LanGate still rejects a schemeless URL.
+- `CertPin` stays `host`, `sha256`, `approvedAt`, `notAfter`.
+- `Service.failureStreak` is extra state for the two-failure rule.
+- WebView preflight blocks dual-stack names whose AAAA is global or link-local. A confirmed ISP v6 prefix covers the global case. WebSockets wait for a possible later relay. This phase does not add a WebView.
+- Phase 1 review: restored the AndroidX signature permission, run lint and unit tests in the release workflow and fail on a version/tag mismatch, lock the light surface tint, fix the Material You hint, map every type role to Manrope, extend About attribution, apply the saved theme before the first frame, checksum the SDK zip, and pin Actions by SHA. `ProfileInstallReceiver` guarded by `DUMP` stays. The Pulse-L end cap stays.
+
+### Verification
+
+JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. Unit tests: 319, 0 failures (`LanGateVectorTest` 310, `StatusRulesTest` 5, `HttpChecksTest` 2, `DestinationTest` 1, `StatusColorTest` 1). Lint: 0 errors. The merged debug manifest has the five app permissions plus `dev.heems.labdeck.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature). `ProfileInstallReceiver` is exported with `DUMP`. `stripDebugDebugSymbols` still packages `libandroidx.graphics.path.so` and now also `libdatastore_shared_counter.so`.
+
+### Review fixes and Graphite
+
+- Allowed IP literals now return `connectIps`, so `LanGate.decide` and `LanDns` can connect to `192.168.1.1`, ULA, and unwrapped IPv4-mapped addresses. Tests cover `decide` and `LanDns`, not only `GateEval`.
+- The vector file is locked at version 2 and 310 cases. The TTL rebinding sequence runs on one `LanGate` with a resolver that changes between steps.
+- `http://192.168.1.1` can be saved and checked. Only `example.lab` skips live checks.
+- TCP, REACH, the home probe, and `LanDns` write blocked requests.
+- A VPN still runs checks when local-network permission is denied. The probe uses the configured port or scheme, and otherwise the reach policy.
+- The gate is seeded from the saved settings before the first check.
+- `kotlinx-coroutines-android` is 1.11.0.
+- Colors are the Graphite palette. `surfaceTint` is transparent. Up is the palette teal (`#8FD3C1` / `#0F6E5A`), not a separate green. Slow is warning, Down is error, Unknown is `onSurfaceVariant`, and info is secondary. Contrast ratios are in `docs/DESIGN.md` §4. The Pulse-L mark is `#A99BFA` on a graphite background. Layout, type, and shapes are unchanged.
+- LanGate vectors are v2.1 (`vectorCount` and the section counts live in the file). Every ALLOW asserts `connectIps` through `LanGate.decide` and `LanDns`.

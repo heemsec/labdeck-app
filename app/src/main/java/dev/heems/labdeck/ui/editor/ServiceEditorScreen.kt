@@ -1,0 +1,103 @@
+package dev.heems.labdeck.ui.editor
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.heems.labdeck.R
+import dev.heems.labdeck.data.CheckType
+import dev.heems.labdeck.data.ServiceEntity
+import dev.heems.labdeck.net.normalizeServiceUrl
+import dev.heems.labdeck.ui.DashboardViewModel
+import dev.heems.labdeck.ui.LocalAppContainer
+import dev.heems.labdeck.ui.icons.ServiceIcons
+import kotlinx.coroutines.launch
+
+@Composable
+fun ServiceEditorScreen(
+    existing: ServiceEntity?,
+    model: DashboardViewModel,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val container = LocalAppContainer.current
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var group by remember { mutableStateOf(existing?.groupName ?: "Server") }
+    var url by remember { mutableStateOf(existing?.url ?: "") }
+    var icon by remember { mutableStateOf(existing?.iconKey ?: "") }
+    var type by remember { mutableStateOf(existing?.checkType ?: CheckType.HTTP.name) }
+    var timeout by remember { mutableStateOf((existing?.timeoutMs ?: 5000).toString()) }
+    var slow by remember { mutableStateOf((existing?.slowThresholdMs ?: 1000).toString()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(if (existing == null) stringResource(R.string.dashboard_add) else "Edit", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.editor_examples), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            container.templateExamples.take(3).forEach { example ->
+                TextButton(onClick = {
+                    name = example.name
+                    group = example.group
+                    url = ""
+                    icon = example.iconKey
+                    type = example.checkType
+                }) { Text(example.group) }
+            }
+        }
+        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.editor_name)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(group, { group = it }, label = { Text(stringResource(R.string.editor_group)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.editor_url)) }, modifier = Modifier.fillMaxWidth(), supportingText = {
+            val shown = normalizeServiceUrl(url).normalized
+            if (shown != null && shown != url.trim()) Text(stringResource(R.string.editor_will_save, shown))
+        })
+        OutlinedTextField(icon, { icon = it }, label = { Text("Icon") }, modifier = Modifier.fillMaxWidth())
+        Text(ServiceIcons.all.joinToString("  ") { it.key }.take(180), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(type, { type = it.uppercase() }, label = { Text("HTTP, TCP, or REACH") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(timeout, { timeout = it }, label = { Text("Timeout ms") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(slow, { slow = it }, label = { Text("Slow after ms") }, modifier = Modifier.fillMaxWidth())
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Button(onClick = {
+            val shown = normalizeServiceUrl(url).normalized ?: url.trim()
+            url = shown
+            scope.launch {
+                val draft = (existing ?: container.repository.newService()).copy(
+                    name = name.ifBlank { "Service" },
+                    groupName = group.ifBlank { "Server" },
+                    url = shown,
+                    iconKey = icon,
+                    checkType = type.ifBlank { CheckType.HTTP.name },
+                    timeoutMs = timeout.toLongOrNull() ?: 5000,
+                    slowThresholdMs = slow.toLongOrNull() ?: 1000,
+                )
+                val decision = model.save(draft)
+                if (decision.allowed) onDone() else error = decision.reasonCode.name
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.editor_save)) }
+        if (existing != null) {
+            TextButton(onClick = { scope.launch { model.delete(existing.id); onDone() } }) {
+                Text(stringResource(R.string.editor_delete))
+            }
+        }
+    }
+}

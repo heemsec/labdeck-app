@@ -1,0 +1,107 @@
+package dev.heems.labdeck.ui.onboarding
+
+import android.annotation.SuppressLint
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.heems.labdeck.R
+import dev.heems.labdeck.net.normalizeServiceUrl
+import dev.heems.labdeck.ui.DashboardViewModel
+import dev.heems.labdeck.ui.ShellViewModel
+import kotlinx.coroutines.launch
+
+@Composable
+fun OnboardingScreen(
+    shell: ShellViewModel,
+    dashboard: DashboardViewModel,
+    modifier: Modifier = Modifier,
+) {
+    var step by remember { mutableIntStateOf(if (Build.VERSION.SDK_INT >= 37) 0 else 1) }
+    var probe by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        step = 1
+    }
+    Column(
+        modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(R.string.onboarding_title), style = MaterialTheme.typography.headlineSmall)
+        when (step) {
+            0 -> {
+                Text(stringResource(R.string.onboarding_permission), style = MaterialTheme.typography.bodyLarge)
+                Button(onClick = { permission.launch(localNetworkPermission()) }) {
+                    Text(stringResource(R.string.onboarding_allow))
+                }
+                TextButton(onClick = { step = 1 }) { Text(stringResource(R.string.onboarding_skip)) }
+            }
+            1 -> {
+                Text(stringResource(R.string.onboarding_probe), style = MaterialTheme.typography.bodyLarge)
+                OutlinedTextField(probe, { probe = it }, label = { Text(stringResource(R.string.settings_probe)) }, modifier = Modifier.fillMaxWidth())
+                message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Button(onClick = {
+                    scope.launch {
+                        shell.setProbe(probe.trim())
+                        step = 2
+                    }
+                }) { Text(stringResource(R.string.onboarding_continue)) }
+            }
+            else -> {
+                Text(stringResource(R.string.onboarding_service), style = MaterialTheme.typography.bodyLarge)
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.editor_name)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.editor_url)) }, modifier = Modifier.fillMaxWidth(), supportingText = {
+                    val shown = normalizeServiceUrl(url).normalized
+                    if (shown != null && shown != url.trim()) Text(stringResource(R.string.editor_will_save, shown))
+                })
+                message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Button(onClick = {
+                    val shown = normalizeServiceUrl(url).normalized ?: url.trim()
+                    scope.launch {
+                        val draft = dashboard.let { it }
+                        val service = dev.heems.labdeck.data.ServiceEntity(
+                            id = java.util.UUID.randomUUID().toString(),
+                            name = name.ifBlank { "Service" },
+                            groupName = "Server",
+                            url = shown,
+                            iconKey = "",
+                            checkType = "HTTP",
+                        )
+                        val decision = dashboard.save(service)
+                        if (decision.allowed) {
+                            shell.finishOnboarding()
+                        } else {
+                            message = decision.reasonCode.name
+                        }
+                    }
+                }) { Text(stringResource(R.string.editor_save)) }
+                TextButton(onClick = { shell.finishOnboarding() }) { Text(stringResource(R.string.onboarding_skip)) }
+            }
+        }
+    }
+}
+
+@SuppressLint("InlinedApi")
+private fun localNetworkPermission(): String = android.Manifest.permission.ACCESS_LOCAL_NETWORK

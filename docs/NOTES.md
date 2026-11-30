@@ -12,9 +12,9 @@ Phase 1 notes. Later phases add a section per component as that component lands.
 4. **Bundled type.** The spec forbids font downloads and does not name a face. UI type is Manrope. Data type is IBM Plex Mono. Both are in the APK with their OFL files. Google Fonts ships Manrope as one variable file; the four weights are registered from that file. The font is not modified, so the name stays Manrope.
 5. **`ACCESS_LOCAL_NETWORK`.** Spec §2.9 listed four permissions. Official Android 17 docs require a fifth for this target SDK. See Manifest and privacy below.
 6. **`configChanges` on `MainActivity`.** Folding changes screen size and layout. Declaring `screenSize|smallestScreenSize|screenLayout|orientation|density|keyboardHidden` keeps the activity alive so a later WebView is not recreated. Compose still recomposes. From `docs/research/feasibility.md` §6.9, and appropriate now.
-7. **Library signature permission removed.** `androidx.core` merges `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. It is not in the allowed list. The manifest removes the permission and the uses-permission with `tools:node="remove"`.
+7. **Library signature permission.** Phase 1 removed `androidx.core`'s `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. That was wrong. Phase 2 puts it back. See Phase 2 below.
 
-Not in this phase, on purpose: the first-run studio, the fleet strip, dashboard search, service-logo packs, and live checks of `template.json`.
+Phase 1 left out, on purpose: the first-run studio, the fleet strip, dashboard search, service-logo packs, and live checks of `template.json`. Phase 2 adds a short first-run, the fleet strip, and the logo pack. Search is still later.
 
 ## Look
 
@@ -123,3 +123,62 @@ Gotchas:
 
 - `sdkmanager` in command-line tools 15859902 prints a deprecation warning and still installs packages. The script depends on that behavior.
 - `local.properties` is gitignored. CI uses `ANDROID_HOME` from the install script.
+
+## Phase 2 — LanGate, checks, dashboard
+
+Purpose: one gate in front of every LAN request, a Room catalog, and a dashboard that shows what that gate allowed.
+
+### LanGate decisions
+
+These override the earlier PHASE2 brief where they differ. The contract is `app/src/test/resources/langate-vectors.json` (v2: 235 gate vectors, 56 config vectors, 19 editor vectors). `LanGateVectorTest` loads that file.
+
+1. **fe80::/10 is blocked**, same as 169.254/16, with `BLOCKED_LINK_LOCAL_V6`. A VPN CIDR cannot turn it back on. mDNS names that only answer with fe80 stay unreachable. The brief's "allow fe80" line does not apply.
+2. **VPN networks are a list of up to four CIDRs**, either family. Anything broader than /8 (IPv4) or /16 (IPv6) is rejected. Validation order is count, then each entry (with its index), then duplicates after canonicalising, then overlaps inside one family.
+3. **A public VPN CIDR is not saved until the user confirms it.** The validator returns `WARN_CONFIRM_REQUIRED` / `PUBLIC_RANGE_UNCONFIRMED`. After confirmation it is `VALID` and keeps the `PUBLIC_RANGE` warning. Settings shows that confirmation. Confirming does not override an invalid entry.
+4. **Default suffixes are `lab`, `home.arpa`, and `internal`.** Users can add more. `.local` is not a default, because it needs mDNS.
+5. **A suffix matches subdomains only.** `lab` does not match the bare name `lab`.
+6. **There is no public-suffix list.** A single-label suffix has to be on a small allowlist (`lab`, `internal`, `local`, `lan`, `home`, `localdomain`, `corp`, `intranet`, `private`, `test`). Anything else, such as `com`, is rejected. A two-label suffix other than `home.arpa` is accepted with `BROAD_SUFFIX`. `nip.io`, `sslip.io`, and the other wildcard-DNS names are accepted with `WILDCARD_DNS_SERVICE`. Resolve-then-check still blocks public answers, so those suffixes cannot widen access past the LAN. Residual risk: someone else's name under a broad suffix that points at a private IP is allowed, and that IP was already reachable by address.
+7. **The editor prefixes `https://` when the scheme is missing, and shows that string before save.** `host:port` is not treated as a scheme. An explicit `http://` stays. The normaliser also lowercases the scheme and host, brackets a bare IPv6 address, drops a zone id, and adds `/` when the path is empty. LanGate itself still rejects schemeless input.
+
+Other gate rules pinned by the vectors: unwrap `::ffff:` before the deny list; do not unwrap NAT64, 6to4, Teredo, or IPv4-compatible `::a.b.c.d`; CGNAT 100.64/10 needs a VPN CIDR; strict dotted-quad IPv4 only; userinfo, backslashes, authority percent-encoding, and URL zone ids block; schemes are http, https, ws, and wss; dns mode keeps the allowed answers and webview preflight blocks if any answer is not allowed; verdicts are not cached.
+
+Blocked attempts are stored as `reasonCode` (the enum name) on `BlockedRequest`.
+
+### Known gap
+
+WebView preflight blocks a dual-stack host whose AAAA answer is global or link-local, even when the A answer is private. Adding the ISP IPv6 prefix as a confirmed VPN CIDR covers the global case. Link-local answers stay blocked. WebSockets are not covered; a later phase may add the loopback relay from `docs/research/feasibility.md` §6.1. This phase has no WebView.
+
+### Data
+
+Room database `labdeck.db`, schema version 1, `exportSchema = false`. Tables follow SPEC §4: Service, Device, CheckResult, CertPin, BlockedRequest. `Service.failureStreak` is an extra column so the two-failure rule survives process death. `CertPin` stays the simple row (`host`, `sha256`, `approvedAt`, `notAfter`). Phase 3 may replace it. Nothing writes pins yet.
+
+DataStore name `labdeck` stores theme, Material You, onboarding, the home probe, the VPN list, whether a public range was confirmed, and suffixes. Theme is applied in `MainActivity` before `super.onCreate`, using `Theme.LabDeck.Light` when the saved mode is light, so the first content frame is not the dark window. The splash from the manifest theme can still be dark for one frame.
+
+`template.json` is an editor example only. Saving one of its URLs unchanged is refused, and those hosts are not checked.
+
+### Checks
+
+HTTP is a timed GET. A code below 500 is up. TCP connects to the address LanGate already allowed. REACH uses an explicit port when the URL has one, otherwise a short `isReachable` and then ports 80 and 443. Home means the probe host accepts TCP/80 or TCP/443 after the gate. VPN is `TRANSPORT_VPN` from `ConnectivityManager`, which needs only `ACCESS_NETWORK_STATE`.
+
+Away, or a denied local-network permission, is UNKNOWN and does not add to the failure streak. Two failures at home become DOWN. Latency over the service threshold is SLOW. The dashboard refreshes every 30 seconds while it is visible, and pull-to-refresh runs the same pass. `HA_ENTITY` is stored and reported as Unknown with "Integration checks are not in this build"; it does not count as a failure.
+
+Onboarding asks for `ACCESS_LOCAL_NETWORK` on API 37 and up, then a probe host, then an optional first service. Skipping is allowed. Below API 37 the permission does not exist and is treated as granted. Denial leaves checks Unknown.
+
+### Icons and review fixes
+
+49 selfh.st icons are bundled as vector drawables (CC BY 4.0, modified by the conversion). The Windows logo is not included; that service uses the Material `desktop_windows` glyph. Attribution is in About and in `third_party/selfh-st/`.
+
+Phase 1 review items folded in here:
+
+- The AndroidX signature permission is restored. `ContextCompat.registerReceiver` needs it below API 33. It is an internal signature permission, not a user-facing extra.
+- `ProfileInstallReceiver` stays exported with `DUMP`. That is baseline-profile wiring.
+- Release CI runs lint and unit tests before `assembleRelease`, and fails when `versionName` is not the tag without the leading `v`.
+- Light `surfaceTint` is `#5B49CB`. Dark stays `#C7BFFF`.
+- Material You copy says it follows Dark, Light, or System and only restyles brand and surfaces.
+- Every Material type role uses Manrope. Data styles stay IBM Plex Mono.
+- About names the OFL fonts, Material Symbols (Apache 2.0), and the modified selfh.st icons, and points takedown requests at a GitHub issue titled Takedown.
+- CI checksums the command-line tools zip before unzip. Actions are pinned by commit SHA with a version comment.
+- CI runs on pull requests and on pushes to `main` and `v*` tags, and cancels a stale run. The Pulse-L shape stays. Its background is graphite and the mark is `#A99BFA`.
+- Colors are Graphite (`docs/DESIGN.md` §4). `surfaceTint` is transparent so the greys do not pick up a violet elevation tint. Material You is still off unless the user turns it on.
+- A denied local-network permission does not force Unknown while a VPN is connected. VPN traffic is outside that permission. `vpnActive()` is any VPN transport, not a check that the tunnel is the saved homelab CIDR.
+- Template addresses in `192.168.1.0/24` are not a save blacklist. Only a host of `example.lab` skips live checks.

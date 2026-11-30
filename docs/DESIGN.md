@@ -99,9 +99,9 @@ Sources: [M3 typography](https://m3.material.io/styles/typography), [M3 motion](
 
 **Voice:** quiet, precise, confident. Copy is short and literal: “1 service down”, not “Uh-oh!”. Buttons are verbs: “Add service”, “Re-pin certificate”, “Wake PC”.
 
-**Accent:** a slightly blue iris violet, seed `#6D5CDE`. It is used for selection, the focused control, branded marks, and the app icon. It is never used for UP, SLOW, or DOWN.
+**Accent:** graphite violet, `#A99BFA` in dark and `#5A43DB` in light. It is used for selection, the focused control, branded marks, and the app icon. It is never used for UP, SLOW, or DOWN.
 
-**Surfaces:** cool near-black, not purple caves and not pure `#000000`. Depth comes from stepped surface containers and hairline outlines, the way Grafana and Homepage do it.
+**Surfaces:** neutral graphite grey, not violet-tinted and not pure `#000000`. Depth comes from the explicit container steps and hairline outlines. Tonal elevation does not tint those greys.
 
 **Name in the UI:** “LabDeck” in the header and About screen. No tagline on every page. First-run may use one line: “Your homelab, on your LAN.”
 
@@ -109,100 +109,113 @@ Sources: [M3 typography](https://m3.material.io/styles/typography), [M3 motion](
 
 ## 4. Color tokens
 
-Generated with Material 3 **Fidelity** (contrast 0.0) from seed `#6D5CDE`, then locked. Fidelity was chosen over TonalSpot (too grey, the purple disappears) and Vibrant (backgrounds go purple and the app starts looking like a theme pack). All pairs below meet WCAG AA for their intended use (4.5:1 for text, 3:1 for non-text UI).
+Graphite, shared with the HomeLab Notebook app. Only the color tokens change from the earlier violet Fidelity scheme. Layout, shapes, Manrope, IBM Plex Mono, hairline cards, and status-chip shapes stay. `surfaceTint` is transparent so elevation does not wash the greys violet. Material You stays an opt-in toggle and is off by default.
 
 Implement as a `LabDeckColors` / `ColorScheme` in Compose. Do not scatter hex literals in UI code.
 
+Ratios below are WCAG relative-luminance contrast. Text pairs are AA at 4.5:1 or better. The hairline greys are the specified graphite values and sit under 3:1 against the card; they are borders, not text.
+
 ### 4.1 Dark (default)
 
-| Role | Hex | Use |
+| Role | Hex | Contrast |
 | --- | --- | --- |
-| `primary` | `#C7BFFF` | Selected nav, links, key accents |
-| `on_primary` | `#2B029D` | Text/icons on primary |
-| `primary_container` | `#6D5CDE` | Filled brand moments (selected rail indicator, prominent chip) |
-| `on_primary_container` | `#F8F3FF` | Text on `primary_container` (4.55:1 — OK for 14sp+; prefer this pairing only on medium text or larger) |
-| `secondary` | `#C7C0FA` | Less-emphasized accent |
-| `on_secondary` | `#302A59` | |
-| `secondary_container` | `#494374` | Quick-action tonal buttons, unselected chips |
-| `on_secondary_container` | `#B9B2EB` | |
-| `tertiary` | `#FFB873` | Occasional warm highlight (not status) |
-| `on_tertiary` | `#4A2800` | |
-| `tertiary_container` | `#A55F00` | |
-| `on_tertiary_container` | `#FFF3EB` | |
-| `error` | `#FFB4AB` | DOWN glyphs, error text, down outline |
-| `on_error` | `#690005` | |
-| `error_container` | `#93000A` | Down chip fill, error banners |
-| `on_error_container` | `#FFDAD6` | Down chip label |
-| `background` / `surface` | `#14121A` | App backdrop |
-| `on_surface` / `on_background` | `#E5E0EC` | Primary text (14.3:1) |
-| `surface_dim` | `#14121A` | |
-| `surface_bright` | `#3A3841` | |
-| `surface_container_lowest` | `#0E0D15` | Sheets behind scrims |
-| `surface_container_low` | `#1C1B23` | Group wells, widget background fallback |
-| `surface_container` | `#201F27` | Cards |
-| `surface_container_high` | `#2A2931` | Elevated cards, search field, browser bar |
-| `surface_container_highest` | `#35343C` | Menus, pressed state |
-| `surface_variant` | `#474554` | |
-| `on_surface_variant` | `#C9C4D6` | Secondary text, meta, timestamps |
-| `outline` | `#928E9F` | High-emphasis hairlines (5.8:1) |
-| `outline_variant` | `#474554` | Default card hairline |
-| `inverse_surface` | `#E5E0EC` | Snackbars |
-| `inverse_on_surface` | `#312F38` | |
-| `inverse_primary` | `#5B49CB` | |
-| `surface_tint` | `#C7BFFF` | Do not apply heavy tinted elevation; prefer containers + hairlines |
-| `scrim` | `#000000` at 50% | Dialogs, pin-approval sheet |
+| `background` | `#0F1012` | |
+| `surface` / `surface_container_lowest` | `#141518` | |
+| `surface_container_low` | `#16171A` | Header wells |
+| `surface_container` | `#18191C` | Cards |
+| `surface_container_high` | `#212226` | |
+| `surface_container_highest` / `surface_variant` | `#2A2B30` | |
+| `surface_dim` | `#0F1012` | |
+| `surface_bright` | `#3A3B42` | |
+| `on_surface` / `on_background` | `#EDEDEF` | 16.3:1 on background, 15.6:1 on surface, 15.0:1 on card, 13.6:1 on high |
+| `on_surface_variant` | `#A3A4AB` | 7.7:1 on background, 7.3:1 on surface, 7.1:1 on card, 6.4:1 on high |
+| `outline` | `#3A3B42` | 1.6:1 on card (hairline, not text) |
+| `outline_variant` | `#2A2B30` | Default card hairline |
+| `primary` | `#A99BFA` | 7.9:1 on background, 7.3:1 on card |
+| `on_primary` | `#111018` | 7.9:1 on primary |
+| `primary_container` | `#8270F2` | |
+| `on_primary_container` | `#111018` | 5.0:1 on primary container |
+| `secondary` | `#7FB2F5` | 8.0:1 on card, 8.6:1 for `#111018` on secondary |
+| `on_secondary` | `#111018` | |
+| `secondary_container` | `#1A2C44` | |
+| `on_secondary_container` | `#EDEDEF` | |
+| `tertiary` | `#8FD3C1` | 10.3:1 on card, 11.0:1 for `#111018` on tertiary |
+| `on_tertiary` | `#111018` | |
+| `tertiary_container` | `#1A3330` | |
+| `on_tertiary_container` | `#8FD3C1` | |
+| `error` | `#F48C84` | 7.5:1 on card, 8.0:1 for `#111018` on error |
+| `on_error` | `#111018` | |
+| `error_container` | `#3B1C1A` | |
+| `on_error_container` | `#F48C84` | 6.5:1 on the error container |
+| `inverse_surface` | `#F6F6F7` | Snackbars |
+| `inverse_on_surface` | `#16171A` | |
+| `inverse_primary` | `#5A43DB` | |
+| `surface_tint` | transparent | No violet elevation tint |
+| `scrim` | `#000000` at 50% | Dialogs |
 
-### 4.2 Light (first-class, even though dark is default)
+### 4.2 Light
 
-| Role | Hex | Use |
+| Role | Hex | Contrast |
 | --- | --- | --- |
-| `primary` | `#5441C4` | Accents, selected nav (6.8:1 on surface) |
-| `on_primary` | `#FFFFFF` | |
-| `primary_container` | `#6D5CDE` | Brand fills |
-| `on_primary_container` | `#F8F3FF` | 14sp+ only |
-| `secondary` | `#5E588B` | |
+| `background` | `#F6F6F7` | |
+| `surface` / `surface_container_low` | `#FBFBFC` | |
+| `surface_container_lowest` / `surface_container` | `#FFFFFF` | Cards |
+| `surface_container_high` | `#EEEDF7` | |
+| `surface_container_highest` / `surface_variant` / `surface_dim` | `#E3E3E8` | |
+| `surface_bright` | `#FFFFFF` | |
+| `on_surface` / `on_background` | `#16171A` | 16.6:1 on background, 17.3:1 on surface, 17.9:1 on card, 15.4:1 on high |
+| `on_surface_variant` | `#565760` | 6.6:1 on background, 7.2:1 on card, 6.2:1 on high |
+| `outline` | `#D1D1D8` | 1.5:1 on card (hairline, not text) |
+| `outline_variant` | `#E3E3E8` | Default card hairline |
+| `primary` | `#5A43DB` | 6.4:1 on card, 6.0:1 on background |
+| `on_primary` | `#FFFFFF` | 6.4:1 on primary |
+| `primary_container` | `#4330C0` | |
+| `on_primary_container` | `#FFFFFF` | 8.7:1 on primary container |
+| `secondary` | `#1B56AD` | 7.0:1 on card; white on secondary is 7.0:1 |
 | `on_secondary` | `#FFFFFF` | |
-| `secondary_container` | `#CDC5FF` | Tonal buttons |
-| `on_secondary_container` | `#565082` | |
-| `tertiary` | `#824A00` | Warm highlight |
+| `secondary_container` | `#E7F0FB` | |
+| `on_secondary_container` | `#1B56AD` | |
+| `tertiary` | `#0F6E5A` | 6.2:1 on card; white on tertiary is 6.2:1 |
 | `on_tertiary` | `#FFFFFF` | |
-| `tertiary_container` | `#A55F00` | |
-| `on_tertiary_container` | `#FFF3EB` | |
-| `error` | `#BA1A1A` | |
+| `tertiary_container` | `#E4F6F1` | |
+| `on_tertiary_container` | `#0F6E5A` | |
+| `error` | `#B3261E` | 6.5:1 on card; white on error is 6.5:1 |
 | `on_error` | `#FFFFFF` | |
-| `error_container` | `#FFDAD6` | Down chip fill |
-| `on_error_container` | `#93000A` | Down chip label |
-| `background` / `surface` | `#FCF8FF` | |
-| `on_surface` / `on_background` | `#1C1B23` | |
-| `surface_dim` | `#DDD8E3` | |
-| `surface_bright` | `#FCF8FF` | |
-| `surface_container_lowest` | `#FFFFFF` | |
-| `surface_container_low` | `#F6F2FD` | |
-| `surface_container` | `#F1ECF7` | Cards |
-| `surface_container_high` | `#EBE6F2` | |
-| `surface_container_highest` | `#E5E0EC` | |
-| `surface_variant` | `#E5E0F2` | |
-| `on_surface_variant` | `#474554` | |
-| `outline` | `#787585` | |
-| `outline_variant` | `#C9C4D6` | Card hairline |
-| `inverse_surface` | `#312F38` | |
-| `inverse_on_surface` | `#F4EFFA` | |
-| `inverse_primary` | `#C7BFFF` | |
-| `surface_tint` | `#5B49CB` | |
+| `error_container` | `#FDECEA` | |
+| `on_error_container` | `#B3261E` | 5.7:1 on the error container |
+| `inverse_surface` | `#141518` | |
+| `inverse_on_surface` | `#EDEDEF` | |
+| `inverse_primary` | `#A99BFA` | |
+| `surface_tint` | transparent | No violet elevation tint |
+
+Light system bars use a light appearance. The window background is `#F6F6F7`.
 
 ### 4.3 Semantic status (fixed; never from dynamic color)
 
-These are custom roles, not Material You roles. They must be identical whether or not Material You is on.
+These are custom roles, not Material You roles. They must be identical whether or not Material You is on. Each state still has its word, icon, and chip shape.
 
-| Token | Dark | Light | Icon (Material Symbol) | Chip shape |
+| Token | Dark | Light | Icon | Chip shape |
 | --- | --- | --- | --- | --- |
-| `status_up` | fg `#C2EEB9` on `#183C17` | fg `#1B5E1B` on `#C2EEB9` | `check_circle` | Pill (full) |
-| `status_slow` | fg `#F3BE62` on `#322000` | fg `#633F00` on `#FFDEAB` | `schedule` | Squircle 8dp |
-| `status_down` | fg `#FFDAD6` on `#93000A` | fg `#93000A` on `#FFDAD6` | `error` (filled) | 4dp rounded rectangle (sharper, higher tension) |
-| `status_unknown` | fg `#C9C5D0` on `#2C2B33` | fg `#474554` on `#E5E1EC` | `help` | Dashed pill, 1.5dp outline |
-| `status_away` | same as unknown, icon `home_away` / `wifi_off` | | `wifi_off` | Dashed pill |
+| `status_up` | fg `#8FD3C1` on `#1A3330` | fg `#0F6E5A` on `#E4F6F1` | `check_circle` | Pill |
+| `status_slow` | fg `#E8B86A` on `#3A2A10` | fg `#8A4B00` on `#FFF1DE` | `schedule` | 8dp |
+| `status_down` | fg `#F48C84` on `#3B1C1A` | fg `#B3261E` on `#FDECEA` | `error` filled | 4dp |
+| `status_unknown` | fg `#A3A4AB` on `#212226` | fg `#565760` on `#EEEDF7` | `help` | Dashed pill |
+| `status_away` | same as unknown, icon `wifi_off` | | `wifi_off` | Dashed pill |
 
-Checked contrasts: up 9.6:1 (dark) / 6.1:1 (light); slow 9.2:1 / 7.3:1; down uses the scheme error container (7.2:1).
+Up uses the palette teal (`#8FD3C1` dark, `#0F6E5A` light). Graphite has no separate green. That teal is at least 4.5:1 on every graphite surface in both themes (dark 8.2:1–11.1:1, light 4.8:1–6.2:1). Slow uses the warning color (`#E8B86A` dark, `#8A4B00` light). Down uses the error color. Unknown uses `on_surface_variant`. Info uses `secondary` (`#7FB2F5` dark, `#1B56AD` light).
+
+Checked text contrast:
+
+| Pair | Dark | Light |
+| --- | --- | --- |
+| Up word on card | 10.3:1 | 6.2:1 |
+| Up word on chip | 7.9:1 | 5.5:1 |
+| Slow word on card | 9.6:1 | 6.8:1 |
+| Slow word on chip | 7.6:1 | 6.1:1 |
+| Down word on card | 7.5:1 | 6.5:1 |
+| Down word on chip | 6.5:1 | 5.7:1 |
+| Unknown word on card | 7.1:1 | 7.2:1 |
+| Unknown word on chip | 6.4:1 | 6.2:1 |
 
 **Cert age** reuses the same roles: ≥15 days uses `on_surface_variant` text, no chip; 4–14 days uses `status_slow`; ≤3 days or expired uses `status_down`. That matches the spec’s notification thresholds.
 

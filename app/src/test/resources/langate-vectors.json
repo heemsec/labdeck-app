@@ -1,0 +1,4982 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "LabDeck LanGate test vectors",
+  "version": 2.1,
+  "generated": "2026-11-30",
+  "vectorCount": 311,
+  "gateVectorCount": 236,
+  "configVectorCount": 56,
+  "normalizationVectorCount": 19,
+  "sources": [
+    "SPEC.md section 2 rule 1",
+    "PHASE2.md scope 1",
+    "helper/feasibility.md 6.1, 6.6, 6.7, 6.11",
+    "LabDeck App decisions 2026-11-30 (v2): fe80 blocked, up to 4 VPN CIDRs, public CIDR needs confirmation, defaults lab/home.arpa/internal, subdomains only, no bundled PSL, editor https:// auto-prefix",
+    "LabDeck App decisions 2026-11-30 (v2.1): every ALLOW states expected.connectIps (IP literals canonicalized, IPv4-mapped unwrapped; names use the allowed answers) and IP literals set resolveCalled false"
+  ],
+  "schemaDescription": {
+    "vectorCount": "Total of vectors + configVectors + normalizationVectors. Assert this and the per-section counts in the Kotlin test.",
+    "gateVectorCount": "len(vectors).",
+    "configVectorCount": "len(configVectors).",
+    "normalizationVectorCount": "len(normalizationVectors).",
+    "vectors[]": "Gate evaluations. Feed input to LanGate and compare every field present in expected; absent fields are unspecified. In v2.1 every ALLOW includes connectIps.",
+    "configVectors[]": "Settings/import-time validation of one user suffix (input.suffix) or the whole VPN CIDR list (input.vpnCidrs, input.userConfirmedPublic default false).",
+    "normalizationVectors[]": "Service-editor normalisation of a typed URL (input.raw) before save. expected.normalized is the exact stored string; expected.gate is LanGate's verdict on that string (with input.resolvedIps for names). LanGate itself never adds a scheme.",
+    "id": "Stable id '<category>-NNN'. Retired ids are never reused (see langate-vectors.md CHANGELOG).",
+    "category": "Grouping.",
+    "input.host": "A bare host as stored in Device.host / typed into a Tool. Not trimmed. IPv6 may be bracketed; a zone id (%iface) parses only unbracketed here.",
+    "input.url": "A full URL as stored in Service.url or navigated in the WebView. Surrounding whitespace is trimmed (matches OkHttp HttpUrl and WHATWG). A schemeless string is MALFORMED.",
+    "input.resolvedIps": "What the resolver returns for a name (order preserved). Ignored for IP literals. Empty or missing for a name = resolution failed.",
+    "input.resolveError": "Optional resolver error label (e.g. NXDOMAIN).",
+    "input.mode": "'dns' (default): OkHttp Dns.lookup per connection; filter answers to the allowed ones. 'webviewPreflight': check before WebView loadUrl; every answer must be allowed.",
+    "input.config": "Overrides defaultConfig: suffixes (list, without leading dot) and vpnCidrs (list of 0-4 CIDR strings). The gate trusts the stored config; validation happens at save/import time (configVectors).",
+    "expected.verdict": "ALLOW | BLOCK (proposed; PHASE2.md defines no enum).",
+    "expected.reasonCode": "See reasonCodes. Also what the blocked-requests log stores.",
+    "expected.resolveCalled": "false = decided without any DNS query (always false for an IP literal). true = a lookup happens. Present on every ALLOW in v2.1.",
+    "expected.connectIps": "The exact list Dns.lookup returns to OkHttp. Required on every ALLOW. For an IP literal: a one-element list of the address, canonicalized (IPv6 compressed lowercase, brackets and zone ids dropped, IPv4-mapped ::ffff: unwrapped to IPv4). For a name: the allowed answers in resolver order (dns mode filters; webviewPreflight has no ALLOW with mixed answers). Omitted on BLOCK.",
+    "expected.canonicalHost": "Normalised host the gate matched on (lowercase, one trailing dot stripped, punycode).",
+    "configVectors expected": "result VALID | WARN_CONFIRM_REQUIRED | INVALID; canonical (string for a suffix, list for vpnCidrs); warnings (list of codes for a suffix, list of {index, code} for vpnCidrs); reasonCode and index (offending entry) when not VALID.",
+    "sequence": "Vectors sharing sequence.group run in step order against one LanGate instance with a resolver whose answer changes between steps.",
+    "reason": "Human explanation; not compared."
+  },
+  "defaultConfig": {
+    "suffixes": [
+      "lab",
+      "home.arpa",
+      "internal"
+    ],
+    "vpnCidrs": []
+  },
+  "verdicts": [
+    "ALLOW",
+    "BLOCK"
+  ],
+  "reasonCodes": {
+    "ALLOWED_PRIVATE_IPV4": "In 10/8, 172.16/12 or 192.168/16 (also after unwrapping ::ffff:0:0/96).",
+    "ALLOWED_IPV6_ULA": "In fc00::/7.",
+    "ALLOWED_VPN_CIDR": "Outside the built-in ranges but inside one of the user's VPN CIDRs.",
+    "ALLOWED_NAME_RESOLVED_PRIVATE": "Name under an allowed suffix whose answers passed the IP rules.",
+    "BLOCKED_NOT_PRIVATE": "Public / global / any other non-allowlisted address.",
+    "BLOCKED_CGNAT_NO_VPN": "In 100.64/10 and no VPN CIDR covers it.",
+    "BLOCKED_LOOPBACK": "127/8 or ::1.",
+    "BLOCKED_LINK_LOCAL_V4": "169.254/16.",
+    "BLOCKED_LINK_LOCAL_V6": "fe80::/10 (v2: blocked everywhere, like 169.254/16).",
+    "BLOCKED_UNSPECIFIED": "0.0.0.0 or ::.",
+    "BLOCKED_BROADCAST": "255.255.255.255.",
+    "BLOCKED_MULTICAST": "224/4 or ff00::/8.",
+    "BLOCKED_RESERVED": "0/8 (except 0.0.0.0), 240/4, fec0::/10.",
+    "BLOCKED_TRANSITION_PREFIX": "NAT64 64:ff9b::/96 and 64:ff9b:1::/48, 6to4 2002::/16, Teredo 2001::/32, IPv4-compatible ::/96. Never unwrapped.",
+    "BLOCKED_NAME_NOT_ALLOWLISTED": "Name not a subdomain of any allowed suffix (no DNS query is made).",
+    "BLOCKED_RESOLVED_NOT_PRIVATE": "Allowed-suffix name, but no answer passed the IP rules.",
+    "BLOCKED_MIXED_ANSWERS": "webviewPreflight only: some answers allowed, some not.",
+    "BLOCKED_RESOLVE_FAILED": "Lookup failed or returned nothing.",
+    "BLOCKED_MALFORMED": "Unparseable or invalid host/URL, including a URL with no scheme.",
+    "BLOCKED_NONCANONICAL_IPV4": "Ends in a numeric label but is not strict dotted-quad decimal.",
+    "BLOCKED_ENCODING": "Percent-encoding, backslash, non-ASCII separators, invisible characters, or Unicode that normalises to an IP literal.",
+    "BLOCKED_USERINFO": "URL carries user[:pass]@.",
+    "BLOCKED_SCHEME": "Scheme other than http, https, ws, wss."
+  },
+  "configResults": [
+    "VALID",
+    "WARN_CONFIRM_REQUIRED",
+    "INVALID"
+  ],
+  "configCodes": {
+    "suffix INVALID": [
+      "EMPTY",
+      "MALFORMED",
+      "IP_NOT_A_SUFFIX",
+      "REVERSE_DNS_ZONE",
+      "PUBLIC_TLD"
+    ],
+    "suffix warnings": [
+      "BROAD_SUFFIX (exactly two labels, except home.arpa)",
+      "WILDCARD_DNS_SERVICE (nip.io, sslip.io, xip.io, traefik.me, localtest.me, lvh.me and their subdomains)"
+    ],
+    "vpnCidrs INVALID": [
+      "TOO_MANY",
+      "MALFORMED",
+      "TOO_BROAD",
+      "OVERLAPS_<always-deny class>",
+      "DUPLICATE_ENTRY",
+      "OVERLAPPING_ENTRIES"
+    ],
+    "vpnCidrs WARN_CONFIRM_REQUIRED": [
+      "PUBLIC_RANGE_UNCONFIRMED"
+    ],
+    "vpnCidrs warnings": [
+      "PUBLIC_RANGE",
+      "REDUNDANT_ALREADY_PRIVATE",
+      "HOST_BITS_CLEARED",
+      "NO_PREFIX_ASSUMED_HOST"
+    ]
+  },
+  "decisions": [
+    "Evaluation order for an IP: unwrap ::ffff:0:0/96 -> always-deny classes (unspecified, loopback, multicast, broadcast, 169.254/16, fe80::/10, reserved, transition prefixes) -> VPN CIDRs -> RFC1918 / ULA -> else BLOCK. A VPN CIDR can never re-allow an always-deny class.",
+    "Link-local is blocked in both families (169.254/16 and fe80::/10). Consequence: mDNS names that only answer with fe80 are unreachable.",
+    "100.64/10 (CGNAT, Tailscale) is blocked unless a VPN CIDR covers it.",
+    "IPv4-mapped addresses are unwrapped and judged as IPv4. NAT64, 6to4, Teredo and IPv4-compatible forms are never unwrapped.",
+    "Default suffixes: lab, home.arpa, internal. .local (and anything else) only when the user adds it. A suffix matches subdomains only, never the bare suffix.",
+    "No public suffix list is bundled. Single-label suffixes must be on a small special list; two-label suffixes are accepted with BROAD_SUFFIX; known wildcard-DNS services are accepted with WILDCARD_DNS_SERVICE. Resolve-then-check is what keeps broad suffixes safe: public answers are always blocked. Accepted residual risk: a name under a broad suffix that someone else controls and that points at a private IP is allowed (it can only reach the LAN).",
+    "Rebinding: in dns mode return only allowed answers to OkHttp and log dropped ones; if none remain, block. In webviewPreflight any non-allowed answer blocks. Verdicts are never cached per name.",
+    "Up to 4 VPN CIDRs (either family). Validation: count first (5+ -> TOO_MANY), then per entry, then duplicates and nested overlaps within a family. A public range needs explicit user confirmation (WARN_CONFIRM_REQUIRED until confirmed). The gate trusts the stored list but still applies deny-before-VPN.",
+    "IPs inside any VPN CIDR count as private for the resolved-IP check.",
+    "Only strict dotted-quad decimal is an IPv4 literal; other numeric-looking hosts are blocked.",
+    "Any userinfo, backslash or percent-encoding in the authority blocks. IPv6 zone ids are rejected in URLs.",
+    "Schemes: http, https, ws, wss only. LanGate rejects schemeless input; the service editor auto-prefixes https:// (never upgrades an explicit http://), lowercases scheme and host, brackets bare IPv6 (dropping a zone id) and adds a root path.",
+    "Directed broadcast inside a private range (192.168.1.255) is allowed: the gate has no netmask."
+  ],
+  "vectors": [
+    {
+      "id": "ipv4-private-001",
+      "category": "ipv4-private",
+      "input": {
+        "host": "192.168.1.10"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Typical LAN host in 192.168/16."
+    },
+    {
+      "id": "ipv4-private-002",
+      "category": "ipv4-private",
+      "input": {
+        "host": "10.0.0.5"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "10.0.0.5"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "10/8 host."
+    },
+    {
+      "id": "ipv4-private-003",
+      "category": "ipv4-private",
+      "input": {
+        "host": "172.20.0.3"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "172.20.0.3"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Docker-style 172.16/12 host."
+    },
+    {
+      "id": "ipv4-private-004",
+      "category": "ipv4-private",
+      "input": {
+        "host": "192.168.1.255"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.255"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Directed broadcast of a /24 is still inside 192.168/16. LanGate has no subnet mask, so it cannot tell; broadcast handling belongs to the WOL tool, not the gate."
+    },
+    {
+      "id": "ipv4-private-005",
+      "category": "ipv4-private",
+      "input": {
+        "host": "192.168.1.1"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "resolveCalled": false,
+        "connectIps": [
+          "192.168.1.1"
+        ]
+      },
+      "reason": "Typical home-router / home-probe address in 192.168/16."
+    },
+    {
+      "id": "ipv4-private-edge-001",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "10.0.0.0"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "10.0.0.0"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "First address of 10/8."
+    },
+    {
+      "id": "ipv4-private-edge-002",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "10.255.255.255"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "10.255.255.255"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Last address of 10/8."
+    },
+    {
+      "id": "ipv4-private-edge-003",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "9.255.255.255"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "One below 10/8: public."
+    },
+    {
+      "id": "ipv4-private-edge-004",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "11.0.0.0"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "One above 10/8: public."
+    },
+    {
+      "id": "ipv4-private-edge-005",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "172.16.0.0"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "172.16.0.0"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "First address of 172.16/12."
+    },
+    {
+      "id": "ipv4-private-edge-006",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "172.31.255.255"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "172.31.255.255"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Last address of 172.16/12."
+    },
+    {
+      "id": "ipv4-private-edge-007",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "172.15.255.255"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "One below 172.16/12: public."
+    },
+    {
+      "id": "ipv4-private-edge-008",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "172.32.0.0"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "One above 172.16/12: public."
+    },
+    {
+      "id": "ipv4-private-edge-009",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "192.168.0.0"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.0.0"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "First address of 192.168/16."
+    },
+    {
+      "id": "ipv4-private-edge-010",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "192.168.255.255"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.255.255"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Last address of 192.168/16."
+    },
+    {
+      "id": "ipv4-private-edge-011",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "192.167.255.255"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "One below 192.168/16: public."
+    },
+    {
+      "id": "ipv4-private-edge-012",
+      "category": "ipv4-private-edge",
+      "input": {
+        "host": "192.169.0.0"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "One above 192.168/16: public."
+    },
+    {
+      "id": "ipv4-special-001",
+      "category": "ipv4-special",
+      "input": {
+        "host": "127.0.0.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LOOPBACK"
+      },
+      "reason": "Loopback is not in the allowlist; a page must never reach on-device services."
+    },
+    {
+      "id": "ipv4-special-002",
+      "category": "ipv4-special",
+      "input": {
+        "host": "127.255.255.254"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LOOPBACK"
+      },
+      "reason": "Anywhere in 127/8."
+    },
+    {
+      "id": "ipv4-special-003",
+      "category": "ipv4-special",
+      "input": {
+        "host": "169.254.10.20"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LINK_LOCAL_V4"
+      },
+      "reason": "IPv4 link-local (APIPA) is not in the spec allowlist. Decision: block (asymmetric with IPv6 fe80::/10, see notes)."
+    },
+    {
+      "id": "ipv4-special-004",
+      "category": "ipv4-special",
+      "input": {
+        "host": "169.254.169.254"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LINK_LOCAL_V4"
+      },
+      "reason": "Classic cloud metadata SSRF target."
+    },
+    {
+      "id": "ipv4-special-005",
+      "category": "ipv4-special",
+      "input": {
+        "host": "0.0.0.0"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_UNSPECIFIED"
+      },
+      "reason": "Unspecified address; on Linux connect() to it reaches localhost."
+    },
+    {
+      "id": "ipv4-special-006",
+      "category": "ipv4-special",
+      "input": {
+        "host": "0.1.2.3"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESERVED"
+      },
+      "reason": "0/8 'this network'."
+    },
+    {
+      "id": "ipv4-special-007",
+      "category": "ipv4-special",
+      "input": {
+        "host": "255.255.255.255"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_BROADCAST"
+      },
+      "reason": "Limited broadcast."
+    },
+    {
+      "id": "ipv4-special-008",
+      "category": "ipv4-special",
+      "input": {
+        "host": "224.0.0.251"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MULTICAST"
+      },
+      "reason": "mDNS multicast group."
+    },
+    {
+      "id": "ipv4-special-009",
+      "category": "ipv4-special",
+      "input": {
+        "host": "239.255.255.250"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MULTICAST"
+      },
+      "reason": "SSDP multicast group."
+    },
+    {
+      "id": "ipv4-special-010",
+      "category": "ipv4-special",
+      "input": {
+        "host": "240.0.0.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESERVED"
+      },
+      "reason": "Class E reserved."
+    },
+    {
+      "id": "ipv4-special-011",
+      "category": "ipv4-special",
+      "input": {
+        "host": "198.18.0.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Benchmarking range 198.18/15 is special-use but not RFC1918: blocked."
+    },
+    {
+      "id": "ipv4-special-012",
+      "category": "ipv4-special",
+      "input": {
+        "host": "192.0.2.10"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "TEST-NET-1 documentation range: not private."
+    },
+    {
+      "id": "ipv4-cgnat-001",
+      "category": "ipv4-cgnat",
+      "input": {
+        "host": "100.64.0.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_CGNAT_NO_VPN"
+      },
+      "reason": "100.64/10 is not RFC1918. Decision: blocked unless the user's VPN CIDR covers it (Tailscale uses 100.64/10). It is also the ISP CGNAT range, so allowing it by default would let pages reach the carrier's side."
+    },
+    {
+      "id": "ipv4-cgnat-002",
+      "category": "ipv4-cgnat",
+      "input": {
+        "host": "100.100.100.100"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_CGNAT_NO_VPN"
+      },
+      "reason": "Tailscale MagicDNS resolver address, no VPN CIDR configured."
+    },
+    {
+      "id": "ipv4-cgnat-003",
+      "category": "ipv4-cgnat",
+      "input": {
+        "host": "100.127.255.255"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_CGNAT_NO_VPN"
+      },
+      "reason": "Last address of 100.64/10, no VPN CIDR."
+    },
+    {
+      "id": "ipv4-cgnat-004",
+      "category": "ipv4-cgnat",
+      "input": {
+        "host": "100.63.255.255"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "One below 100.64/10: plain public."
+    },
+    {
+      "id": "ipv4-cgnat-005",
+      "category": "ipv4-cgnat",
+      "input": {
+        "host": "100.128.0.0"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "One above 100.64/10: plain public."
+    },
+    {
+      "id": "ipv4-public-001",
+      "category": "ipv4-public",
+      "input": {
+        "host": "8.8.8.8"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Public DNS resolver."
+    },
+    {
+      "id": "ipv4-public-002",
+      "category": "ipv4-public",
+      "input": {
+        "host": "1.1.1.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Public DNS resolver."
+    },
+    {
+      "id": "ipv4-public-003",
+      "category": "ipv4-public",
+      "input": {
+        "host": "203.0.113.10"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "TEST-NET-3: stands in for any public host."
+    },
+    {
+      "id": "ipv4-public-004",
+      "category": "ipv4-public",
+      "input": {
+        "host": "198.51.100.7"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "TEST-NET-2."
+    },
+    {
+      "id": "ipv6-allowed-001",
+      "category": "ipv6-allowed",
+      "input": {
+        "host": "fd12:3456:789a::10"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fd12:3456:789a::10"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "ULA fd00::/8 (the half of fc00::/7 actually used)."
+    },
+    {
+      "id": "ipv6-allowed-002",
+      "category": "ipv6-allowed",
+      "input": {
+        "host": "fc00::1"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fc00::1"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "First /8 of fc00::/7; per PHASE2 the whole /7 is allowed."
+    },
+    {
+      "id": "ipv6-allowed-003",
+      "category": "ipv6-allowed",
+      "input": {
+        "host": "fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Last address of fc00::/7."
+    },
+    {
+      "id": "ipv6-allowed-004",
+      "category": "ipv6-allowed",
+      "input": {
+        "host": "[fd00::10]"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fd00::10"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Bracketed literal in a host field is accepted."
+    },
+    {
+      "id": "ipv6-allowed-005",
+      "category": "ipv6-allowed",
+      "input": {
+        "host": "FD00:0:0:0:0:0:0:10"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fd00::10"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Uppercase, uncompressed form canonicalises to fd00::10."
+    },
+    {
+      "id": "ipv6-allowed-009",
+      "category": "ipv6-allowed",
+      "input": {
+        "host": "fd7a:115c:a1e0::1"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fd7a:115c:a1e0::1"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Tailscale's IPv6 range is ULA, so it is allowed even without a VPN CIDR."
+    },
+    {
+      "id": "ipv6-blocked-001",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "fbff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "One below fc00::/7."
+    },
+    {
+      "id": "ipv6-blocked-002",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "fe00::1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Between ULA and link-local: unassigned."
+    },
+    {
+      "id": "ipv6-blocked-003",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "fec0::1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESERVED"
+      },
+      "reason": "Deprecated site-local fec0::/10, just above fe80::/10."
+    },
+    {
+      "id": "ipv6-blocked-004",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "::1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LOOPBACK"
+      },
+      "reason": "IPv6 loopback."
+    },
+    {
+      "id": "ipv6-blocked-005",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "[::1]"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LOOPBACK"
+      },
+      "reason": "Bracketed loopback."
+    },
+    {
+      "id": "ipv6-blocked-006",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "::"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_UNSPECIFIED"
+      },
+      "reason": "IPv6 unspecified."
+    },
+    {
+      "id": "ipv6-blocked-007",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "ff02::1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MULTICAST"
+      },
+      "reason": "All-nodes multicast."
+    },
+    {
+      "id": "ipv6-blocked-008",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "ff02::fb"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MULTICAST"
+      },
+      "reason": "mDNS IPv6 multicast."
+    },
+    {
+      "id": "ipv6-blocked-009",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "2001:db8::1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Global unicast (documentation prefix). Home LANs with ISP-delegated GUA prefixes are blocked unless that prefix is the VPN CIDR (see open questions)."
+    },
+    {
+      "id": "ipv6-blocked-010",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "2606:4700:4700::1111"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Public resolver over IPv6."
+    },
+    {
+      "id": "ipv6-blocked-011",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "fe80::1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LINK_LOCAL_V6"
+      },
+      "reason": "IPv6 link-local. Decision v2: fe80::/10 is blocked everywhere, same as 169.254/16."
+    },
+    {
+      "id": "ipv6-blocked-012",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "fe80::1%wlan0"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LINK_LOCAL_V6"
+      },
+      "reason": "Zone id still parses in a bare host field, then the address is blocked. Decision v2: fe80::/10 is blocked everywhere, same as 169.254/16."
+    },
+    {
+      "id": "ipv6-blocked-013",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LINK_LOCAL_V6"
+      },
+      "reason": "Last address of fe80::/10. Decision v2: fe80::/10 is blocked everywhere, same as 169.254/16."
+    },
+    {
+      "id": "ipv6-blocked-014",
+      "category": "ipv6-blocked",
+      "input": {
+        "host": "fe80::"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LINK_LOCAL_V6"
+      },
+      "reason": "First address of fe80::/10. Decision v2: fe80::/10 is blocked everywhere, same as 169.254/16."
+    },
+    {
+      "id": "ipv6-blocked-015",
+      "category": "ipv6-blocked",
+      "input": {
+        "url": "http://[fe80::1]/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LINK_LOCAL_V6"
+      },
+      "reason": "Link-local in a URL. Decision v2: fe80::/10 is blocked everywhere, same as 169.254/16."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-001",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "::ffff:192.168.1.1"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "IPv4-mapped: unwrap and judge the IPv4 (java.net returns Inet4Address for this; Chromium connects to the IPv4)."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-002",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "::ffff:c0a8:101"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Same mapped address in hex form."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-003",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "::ffff:8.8.8.8"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Mapped public IPv4."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-004",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "::ffff:127.0.0.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LOOPBACK"
+      },
+      "reason": "Mapped loopback must not slip through as 'IPv6'."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-005",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "::ffff:169.254.169.254"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LINK_LOCAL_V4"
+      },
+      "reason": "Mapped metadata address."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-006",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "64:ff9b::c0a8:101"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_TRANSITION_PREFIX"
+      },
+      "reason": "NAT64 well-known prefix embedding 192.168.1.1. Traffic goes to the NAT64 gateway, not the LAN; RFC 6052 forbids the WKP for private IPv4. Never unwrap."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-007",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "64:ff9b::808:808"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_TRANSITION_PREFIX"
+      },
+      "reason": "NAT64 of a public IPv4."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-008",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "64:ff9b:1::c0a8:101"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_TRANSITION_PREFIX"
+      },
+      "reason": "RFC 8215 local-use NAT64 prefix."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-009",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "2002:c0a8:101::1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_TRANSITION_PREFIX"
+      },
+      "reason": "6to4 embedding 192.168.1.1: routed via public relays. Never unwrap."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-010",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "2001:0:4136:e378:8000:63bf:3fff:fdd2"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_TRANSITION_PREFIX"
+      },
+      "reason": "Teredo 2001::/32."
+    },
+    {
+      "id": "ipv6-embedded-ipv4-011",
+      "category": "ipv6-embedded-ipv4",
+      "input": {
+        "host": "::192.168.1.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_TRANSITION_PREFIX"
+      },
+      "reason": "Deprecated IPv4-compatible form (::/96): not unwrapped, blocked."
+    },
+    {
+      "id": "name-suffix-001",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "resolveCalled": true,
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "canonicalHost": "nas.lab"
+      },
+      "reason": ".lab name resolving private."
+    },
+    {
+      "id": "name-suffix-002",
+      "category": "name-suffix",
+      "input": {
+        "host": "proxmox.rack1.lab",
+        "resolvedIps": [
+          "10.0.10.5"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "resolveCalled": true,
+        "connectIps": [
+          "10.0.10.5"
+        ]
+      },
+      "reason": "Multi-label .lab name."
+    },
+    {
+      "id": "name-suffix-003",
+      "category": "name-suffix",
+      "input": {
+        "host": "NAS.Lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "canonicalHost": "nas.lab",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Suffix match is case-insensitive; canonical lowercase."
+    },
+    {
+      "id": "name-suffix-004",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.lab.",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "canonicalHost": "nas.lab",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "One trailing dot (FQDN form) is stripped before matching."
+    },
+    {
+      "id": "name-suffix-005",
+      "category": "name-suffix",
+      "input": {
+        "host": "my_nas.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Underscore tolerated in labels (common in homelab names; WHATWG and OkHttp accept it)."
+    },
+    {
+      "id": "name-suffix-006",
+      "category": "name-suffix",
+      "input": {
+        "host": "lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "The bare suffix itself is not a host under it."
+    },
+    {
+      "id": "name-suffix-007",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.lab.evil.example",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "'.lab' in the middle is not a suffix. No DNS lookup happens for names that fail the suffix check."
+    },
+    {
+      "id": "name-suffix-008",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.notlab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Suffix match is on label boundaries, not string endsWith('lab')."
+    },
+    {
+      "id": "name-suffix-009",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Single-label name (search-domain expansion) is not allowlisted."
+    },
+    {
+      "id": "name-suffix-010",
+      "category": "name-suffix",
+      "input": {
+        "host": "localhost"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "localhost is a name, not on the allowlist."
+    },
+    {
+      "id": "name-suffix-011",
+      "category": "name-suffix",
+      "input": {
+        "host": "localhost.lab",
+        "resolvedIps": [
+          "127.0.0.1"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE",
+        "resolveCalled": true
+      },
+      "reason": ".lab name resolving to loopback."
+    },
+    {
+      "id": "name-suffix-012",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "0.0.0.0"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Ad-blocker sinkhole answer (AdGuard/Pi-hole return 0.0.0.0 for blocked names)."
+    },
+    {
+      "id": "name-suffix-013",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [],
+        "resolveError": "NXDOMAIN"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVE_FAILED",
+        "resolveCalled": true
+      },
+      "reason": "Resolution failure is a block, never a fallback to another resolver."
+    },
+    {
+      "id": "name-suffix-014",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "fd00::20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "fd00::20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "AAAA-only ULA answer."
+    },
+    {
+      "id": "name-suffix-015",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "::ffff:192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "::ffff:192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Mapped private answer is unwrapped."
+    },
+    {
+      "id": "name-suffix-016",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "64:ff9b::c0a8:114"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "DNS64-synthesised AAAA on an IPv6-only Wi-Fi: blocked even though it embeds 192.168.1.20."
+    },
+    {
+      "id": "name-suffix-017",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "100.101.1.2"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Resolves into CGNAT with no VPN CIDR."
+    },
+    {
+      "id": "name-suffix-018",
+      "category": "name-suffix",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "169.254.3.4"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Resolves to IPv4 link-local."
+    },
+    {
+      "id": "name-suffix-user-001",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "nas.local",
+        "resolvedIps": [
+          "192.168.1.30"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Default suffixes are lab, home.arpa, internal: .local is allowed only when the user adds it."
+    },
+    {
+      "id": "name-suffix-user-002",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "nas.local",
+        "resolvedIps": [
+          "192.168.1.30"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "home.arpa",
+            "internal",
+            "local"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.30"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "User added .local. mDNS .local resolution may not be available; failure is RESOLVE_FAILED."
+    },
+    {
+      "id": "name-suffix-user-003",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "nas.local",
+        "resolvedIps": [
+          "fe80::1234"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "home.arpa",
+            "internal",
+            "local"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE",
+        "resolveCalled": true
+      },
+      "reason": "mDNS link-local-only answer: fe80::/10 is blocked (v2), so this host is unreachable by name."
+    },
+    {
+      "id": "name-suffix-user-004",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "nas.local",
+        "resolvedIps": [
+          "169.254.7.7"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "home.arpa",
+            "internal",
+            "local"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "mDNS host on APIPA: IPv4 link-local blocked."
+    },
+    {
+      "id": "name-suffix-user-005",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "printer.home.arpa",
+        "resolvedIps": [
+          "192.168.1.40"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.40"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "RFC 8375 home.arpa is a default suffix."
+    },
+    {
+      "id": "name-suffix-user-006",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "printer.home.arpa",
+        "resolvedIps": [
+          "192.168.1.40"
+        ],
+        "config": {
+          "suffixes": [
+            "lab"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "User removed home.arpa from the list: no longer allowed."
+    },
+    {
+      "id": "name-suffix-user-007",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "grafana.internal",
+        "resolvedIps": [
+          "10.1.1.9"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "10.1.1.9"
+        ],
+        "resolveCalled": true
+      },
+      "reason": ".internal (ICANN-reserved private TLD) is a default suffix."
+    },
+    {
+      "id": "name-suffix-user-008",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "grafana.internal",
+        "resolvedIps": [
+          "203.0.113.9"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Allowed suffix still has to resolve private."
+    },
+    {
+      "id": "name-suffix-user-009",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "router.lan",
+        "resolvedIps": [
+          "192.168.1.1"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": ".lan is not a default (OpenWrt uses it); the user must add it."
+    },
+    {
+      "id": "name-suffix-user-010",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "router.lan",
+        "resolvedIps": [
+          "192.168.1.1"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "lan"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "User added 'lan'."
+    },
+    {
+      "id": "name-suffix-user-011",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "router.lan",
+        "resolvedIps": [
+          "192.168.1.1"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            ".LAN."
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Stored suffix with leading/trailing dot and caps still matches (normalise at save time; the gate tolerates it)."
+    },
+    {
+      "id": "name-suffix-user-012",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "nas.home.example.com",
+        "resolvedIps": [
+          "192.168.1.10"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Split-DNS real domain without a user suffix: blocked by name even though it resolves private."
+    },
+    {
+      "id": "name-suffix-user-013",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "nas.home.example.com",
+        "resolvedIps": [
+          "192.168.1.10"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "home.example.com"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "User suffix for a split-DNS domain, resolving private."
+    },
+    {
+      "id": "name-suffix-user-014",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "nas.home.example.com",
+        "resolvedIps": [
+          "198.51.100.10"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "home.example.com"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Split DNS not in effect (away, Private DNS strict): public answer blocked."
+    },
+    {
+      "id": "name-suffix-user-015",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "home.example.com",
+        "resolvedIps": [
+          "192.168.1.10"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "home.example.com"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Settled: a suffix covers subdomains only, never the bare domain itself."
+    },
+    {
+      "id": "name-suffix-user-016",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "nas.myhome.duckdns.org",
+        "resolvedIps": [
+          "192.168.1.10"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "myhome.duckdns.org"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Dynamic-DNS user zone as suffix."
+    },
+    {
+      "id": "name-suffix-user-017",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ],
+        "config": {
+          "suffixes": [
+            "home.arpa"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "The suffix list is user-editable; with lab removed, .lab names stop matching."
+    },
+    {
+      "id": "name-suffix-user-018",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "lab.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "A label equal to the suffix is fine as long as it is a subdomain."
+    },
+    {
+      "id": "name-suffix-user-019",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "home.arpa"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Default suffix used bare: never matches."
+    },
+    {
+      "id": "name-suffix-user-020",
+      "category": "name-suffix-user",
+      "input": {
+        "host": "internal"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Default suffix used bare: never matches."
+    },
+    {
+      "id": "rebinding-001",
+      "category": "rebinding",
+      "input": {
+        "host": "evil.example",
+        "resolvedIps": [
+          "192.168.1.1"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Public name resolving to a private IP: the classic DNS-rebinding/LAN attack. Blocked by name before any lookup."
+    },
+    {
+      "id": "rebinding-002",
+      "category": "rebinding",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "203.0.113.66"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Private-looking name resolving public."
+    },
+    {
+      "id": "rebinding-003",
+      "category": "rebinding",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "192.168.1.20",
+          "203.0.113.66"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Mixed answers, OkHttp Dns mode: return only vetted IPs, so the socket can only reach 192.168.1.20. Dropped IPs are logged."
+    },
+    {
+      "id": "rebinding-004",
+      "category": "rebinding",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "203.0.113.66",
+          "192.168.1.20"
+        ],
+        "mode": "webviewPreflight"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MIXED_ANSWERS"
+      },
+      "reason": "Mixed answers before a WebView load: WebView does its own DNS and may pick the public one, so block."
+    },
+    {
+      "id": "rebinding-005",
+      "category": "rebinding",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "192.168.1.20",
+          "2001:db8:1::20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Dual-stack LAN host with an ISP-delegated GUA AAAA: Dns mode filters to the IPv4."
+    },
+    {
+      "id": "rebinding-006",
+      "category": "rebinding",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "192.168.1.20",
+          "2001:db8:1::20"
+        ],
+        "mode": "webviewPreflight"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MIXED_ANSWERS"
+      },
+      "reason": "Same host in WebView preflight: blocked (open question: this breaks dual-stack GUA LANs until the loopback proxy lands)."
+    },
+    {
+      "id": "rebinding-007",
+      "category": "rebinding",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "192.168.1.20",
+          "fd00::20"
+        ],
+        "mode": "webviewPreflight"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20",
+          "fd00::20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "All answers private: WebView preflight passes."
+    },
+    {
+      "id": "rebinding-008",
+      "category": "rebinding",
+      "input": {
+        "host": "192.168.1.1.nip.io",
+        "resolvedIps": [
+          "192.168.1.1"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Wildcard-DNS service name embedding a private IP: public name, blocked by name."
+    },
+    {
+      "id": "rebinding-009",
+      "category": "rebinding",
+      "input": {
+        "host": "192-168-1-1.sslip.io",
+        "resolvedIps": [
+          "192.168.1.1"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "sslip.io dash form."
+    },
+    {
+      "id": "rebinding-010",
+      "category": "rebinding",
+      "input": {
+        "host": "10.0.0.1.nip.io"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Last label 'io' is not numeric, so this is a name, not an IPv4 literal."
+    },
+    {
+      "id": "rebinding-011",
+      "category": "rebinding",
+      "input": {
+        "host": "192.168.1.1.lab",
+        "resolvedIps": [
+          "192.168.1.1"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "A .lab name that looks like an IP is just a name; judged by its answer."
+    },
+    {
+      "id": "rebinding-012",
+      "category": "rebinding",
+      "input": {
+        "host": "192.168.1.1.lab",
+        "resolvedIps": [
+          "8.8.8.8"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "...and blocked when the answer is public."
+    },
+    {
+      "id": "rebinding-016",
+      "category": "rebinding",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "192.168.1.20",
+          "fe80::20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Link-local AAAA is dropped (v2 blocks fe80::/10); OkHttp gets only the IPv4."
+    },
+    {
+      "id": "rebinding-017",
+      "category": "rebinding",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "192.168.1.20",
+          "fe80::20"
+        ],
+        "mode": "webviewPreflight"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MIXED_ANSWERS"
+      },
+      "reason": "Same answers before a WebView load: the link-local AAAA makes it mixed."
+    },
+    {
+      "id": "rebinding-018",
+      "category": "rebinding",
+      "input": {
+        "host": "192.168.1.1.nip.io",
+        "resolvedIps": [
+          "192.168.1.1"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "nip.io"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "User accepted the nip.io warning: allowed only because the answer is private."
+    },
+    {
+      "id": "rebinding-019",
+      "category": "rebinding",
+      "input": {
+        "host": "8.8.8.8.nip.io",
+        "resolvedIps": [
+          "8.8.8.8"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "nip.io"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Broad/wildcard suffix configured: resolve-then-check still blocks public answers."
+    },
+    {
+      "id": "rebinding-020",
+      "category": "rebinding",
+      "input": {
+        "host": "127.0.0.1.nip.io",
+        "resolvedIps": [
+          "127.0.0.1"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "nip.io"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Wildcard name pointing at loopback."
+    },
+    {
+      "id": "rebinding-021",
+      "category": "rebinding",
+      "input": {
+        "host": "someone-else.duckdns.org",
+        "resolvedIps": [
+          "203.0.113.50"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "duckdns.org"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Broad dynamic-DNS suffix (no public suffix list bundled): a stranger's public name is still blocked by its answer."
+    },
+    {
+      "id": "rebinding-022",
+      "category": "rebinding",
+      "input": {
+        "host": "someone-else.duckdns.org",
+        "resolvedIps": [
+          "192.168.1.1"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "duckdns.org"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Accepted residual risk: a name the user does not control that points at a private IP is allowed. It can only ever reach the LAN, which LanGate allows anyway by IP."
+    },
+    {
+      "id": "rebinding-023",
+      "category": "rebinding",
+      "input": {
+        "host": "evil.co.uk",
+        "resolvedIps": [
+          "198.51.100.66"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "co.uk"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Public-suffix-looking entry accepted with a warning; public answers stay blocked."
+    },
+    {
+      "id": "rebinding-013",
+      "category": "rebinding",
+      "input": {
+        "host": "ha.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "TTL-change sequence step 1: every lookup/connection is judged fresh; never cache a verdict per name (an earlier ALLOW must not carry over, an earlier BLOCK must not stick).",
+      "sequence": {
+        "group": "ttl-rebind-ha",
+        "step": 1,
+        "ttlSeconds": 1
+      }
+    },
+    {
+      "id": "rebinding-014",
+      "category": "rebinding",
+      "input": {
+        "host": "ha.lab",
+        "resolvedIps": [
+          "203.0.113.66"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "TTL-change sequence step 2: every lookup/connection is judged fresh; never cache a verdict per name (an earlier ALLOW must not carry over, an earlier BLOCK must not stick).",
+      "sequence": {
+        "group": "ttl-rebind-ha",
+        "step": 2,
+        "ttlSeconds": 1
+      }
+    },
+    {
+      "id": "rebinding-015",
+      "category": "rebinding",
+      "input": {
+        "host": "ha.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "TTL-change sequence step 3: every lookup/connection is judged fresh; never cache a verdict per name (an earlier ALLOW must not carry over, an earlier BLOCK must not stick).",
+      "sequence": {
+        "group": "ttl-rebind-ha",
+        "step": 3,
+        "ttlSeconds": 1
+      }
+    },
+    {
+      "id": "vpn-001",
+      "category": "vpn",
+      "input": {
+        "host": "100.101.1.2",
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "100.101.1.2"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Tailscale address with VPN CIDR 100.64.0.0/10 configured."
+    },
+    {
+      "id": "vpn-002",
+      "category": "vpn",
+      "input": {
+        "host": "100.101.1.2"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_CGNAT_NO_VPN"
+      },
+      "reason": "Same address, no VPN CIDR."
+    },
+    {
+      "id": "vpn-003",
+      "category": "vpn",
+      "input": {
+        "host": "100.128.0.1",
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Just outside the VPN CIDR."
+    },
+    {
+      "id": "vpn-004",
+      "category": "vpn",
+      "input": {
+        "host": "::ffff:100.101.1.2",
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "100.101.1.2"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Mapped form unwraps before the VPN check."
+    },
+    {
+      "id": "vpn-005",
+      "category": "vpn",
+      "input": {
+        "host": "nas.tail1234.ts.net",
+        "resolvedIps": [
+          "100.101.1.2"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "tail1234.ts.net"
+          ],
+          "vpnCidrs": [
+            "100.64.0.0/10"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "100.101.1.2"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "MagicDNS name via user suffix; resolved IP inside the VPN CIDR counts as private for the rebinding check."
+    },
+    {
+      "id": "vpn-006",
+      "category": "vpn",
+      "input": {
+        "host": "nas.tail1234.ts.net",
+        "resolvedIps": [
+          "100.101.1.2"
+        ],
+        "config": {
+          "suffixes": [
+            "lab",
+            "tail1234.ts.net"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_RESOLVED_NOT_PRIVATE"
+      },
+      "reason": "Same, no VPN CIDR."
+    },
+    {
+      "id": "vpn-007",
+      "category": "vpn",
+      "input": {
+        "host": "10.8.0.5",
+        "config": {
+          "vpnCidrs": [
+            "10.8.0.0/24"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "10.8.0.5"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "WireGuard subnet inside 10/8: already private; reason stays PRIVATE."
+    },
+    {
+      "id": "vpn-008",
+      "category": "vpn",
+      "input": {
+        "host": "10.9.0.5",
+        "config": {
+          "vpnCidrs": [
+            "10.8.0.0/24"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "10.9.0.5"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "A VPN CIDR never narrows the RFC1918 allowlist."
+    },
+    {
+      "id": "vpn-009",
+      "category": "vpn",
+      "input": {
+        "host": "2001:db8:abcd::10",
+        "config": {
+          "vpnCidrs": [
+            "2001:db8:abcd::/48"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "2001:db8:abcd::10"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "IPv6 VPN CIDR (one CIDR total, either family)."
+    },
+    {
+      "id": "vpn-010",
+      "category": "vpn",
+      "input": {
+        "host": "2001:db8:abce::10",
+        "config": {
+          "vpnCidrs": [
+            "2001:db8:abcd::/48"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Outside the IPv6 VPN CIDR."
+    },
+    {
+      "id": "vpn-011",
+      "category": "vpn",
+      "input": {
+        "host": "2001:db8:abcd::10",
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "IPv4 VPN CIDR does not cover IPv6."
+    },
+    {
+      "id": "vpn-012",
+      "category": "vpn",
+      "input": {
+        "host": "203.0.113.5",
+        "config": {
+          "vpnCidrs": [
+            "203.0.113.5/32"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "203.0.113.5"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Public single-host VPN CIDR the user explicitly confirmed at save time (see config-vpn-cidr). The gate trusts the stored, validated config."
+    },
+    {
+      "id": "vpn-013",
+      "category": "vpn",
+      "input": {
+        "host": "127.0.0.1",
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LOOPBACK"
+      },
+      "reason": "Always-deny categories are checked before the VPN CIDRs."
+    },
+    {
+      "id": "vpn-014",
+      "category": "vpn",
+      "input": {
+        "host": "100.101.1.2",
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10",
+            "2001:db8:abcd::/48"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "100.101.1.2"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Two CIDRs, mixed families: IPv4 entry matches."
+    },
+    {
+      "id": "vpn-015",
+      "category": "vpn",
+      "input": {
+        "host": "2001:db8:abcd::10",
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10",
+            "2001:db8:abcd::/48"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "2001:db8:abcd::10"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Two CIDRs: IPv6 entry matches."
+    },
+    {
+      "id": "vpn-016",
+      "category": "vpn",
+      "input": {
+        "host": "2001:db8:abce::10",
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10",
+            "2001:db8:abcd::/48"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Outside both CIDRs."
+    },
+    {
+      "id": "vpn-017",
+      "category": "vpn",
+      "input": {
+        "host": "203.0.113.9",
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10",
+            "2001:db8:abcd::/48",
+            "198.51.100.0/24",
+            "203.0.113.0/28"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "203.0.113.9"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Matches the 4th (last allowed) entry."
+    },
+    {
+      "id": "vpn-018",
+      "category": "vpn",
+      "input": {
+        "host": "203.0.113.17",
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10",
+            "2001:db8:abcd::/48",
+            "198.51.100.0/24",
+            "203.0.113.0/28"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NOT_PRIVATE"
+      },
+      "reason": "Just past the 4th entry's /28."
+    },
+    {
+      "id": "vpn-019",
+      "category": "vpn",
+      "input": {
+        "host": "100.101.1.2",
+        "config": {
+          "vpnCidrs": []
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_CGNAT_NO_VPN"
+      },
+      "reason": "Empty list = no VPN CIDRs."
+    },
+    {
+      "id": "vpn-020",
+      "category": "vpn",
+      "input": {
+        "host": "fe80::1",
+        "config": {
+          "vpnCidrs": [
+            "fe80::/10"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_LINK_LOCAL_V6"
+      },
+      "reason": "Even if a bad list slips past validation (corrupt import), deny-before-VPN keeps fe80::/10 blocked."
+    },
+    {
+      "id": "vpn-021",
+      "category": "vpn",
+      "input": {
+        "host": "nas.lab",
+        "resolvedIps": [
+          "198.51.100.20"
+        ],
+        "config": {
+          "vpnCidrs": [
+            "100.64.0.0/10",
+            "2001:db8:abcd::/48",
+            "198.51.100.0/24",
+            "203.0.113.0/28"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "198.51.100.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "A resolved IP inside any VPN CIDR counts as private."
+    },
+    {
+      "id": "url-parsing-001",
+      "category": "url-parsing",
+      "input": {
+        "url": "http://192.168.1.10:8006/"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Ports are not restricted."
+    },
+    {
+      "id": "url-parsing-002",
+      "category": "url-parsing",
+      "input": {
+        "url": "https://nas.lab/path?q=1#frag",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Path, query and fragment are ignored."
+    },
+    {
+      "id": "url-parsing-003",
+      "category": "url-parsing",
+      "input": {
+        "url": "HTTP://NAS.LAB/",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "canonicalHost": "nas.lab",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Scheme and host are case-insensitive."
+    },
+    {
+      "id": "url-parsing-004",
+      "category": "url-parsing",
+      "input": {
+        "url": "  http://192.168.1.10/  "
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Leading/trailing whitespace trimmed, as both OkHttp HttpUrl and WHATWG do."
+    },
+    {
+      "id": "url-parsing-005",
+      "category": "url-parsing",
+      "input": {
+        "url": "ws://homeassistant.lab:8123/api/websocket",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "ws/wss accepted (HA, noVNC, Uptime Kuma use WebSockets; OkHttp maps them to http/https)."
+    },
+    {
+      "id": "url-parsing-006",
+      "category": "url-parsing",
+      "input": {
+        "url": "wss://192.168.1.10/ws"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "wss to a private IP."
+    },
+    {
+      "id": "url-parsing-007",
+      "category": "url-parsing",
+      "input": {
+        "url": "http://[fd00::10]:8080/"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fd00::10"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Bracketed IPv6 with port."
+    },
+    {
+      "id": "url-parsing-008",
+      "category": "url-parsing",
+      "input": {
+        "url": "http://[::ffff:192.168.1.1]/"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Mapped literal in a URL."
+    },
+    {
+      "id": "url-parsing-009",
+      "category": "url-parsing",
+      "input": {
+        "url": "http://192.168.1.1#@evil.example/"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": false
+      },
+      "reason": "Authority ends at '#': the host really is 192.168.1.1."
+    },
+    {
+      "id": "url-parsing-010",
+      "category": "url-parsing",
+      "input": {
+        "url": "http://evil.example#@192.168.1.1/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Authority ends at '#': the host really is evil.example."
+    },
+    {
+      "id": "url-parsing-011",
+      "category": "url-parsing",
+      "input": {
+        "url": "http://evil.example?@192.168.1.1/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false
+      },
+      "reason": "Authority ends at '?'."
+    },
+    {
+      "id": "url-parsing-012",
+      "category": "url-parsing",
+      "input": {
+        "url": "ftp://192.168.1.10/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_SCHEME"
+      },
+      "reason": "Only http, https, ws, wss."
+    },
+    {
+      "id": "url-parsing-013",
+      "category": "url-parsing",
+      "input": {
+        "url": "file:///etc/hosts"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_SCHEME"
+      },
+      "reason": "file: never allowed."
+    },
+    {
+      "id": "url-parsing-014",
+      "category": "url-parsing",
+      "input": {
+        "url": "javascript:alert(1)"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_SCHEME"
+      },
+      "reason": "javascript: never allowed."
+    },
+    {
+      "id": "url-parsing-015",
+      "category": "url-parsing",
+      "input": {
+        "url": "intent://scan/#Intent;scheme=zxing;end"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_SCHEME"
+      },
+      "reason": "intent: is handled by the browser's external-link confirm, never by LanGate as allowed."
+    },
+    {
+      "id": "url-parsing-016",
+      "category": "url-parsing",
+      "input": {
+        "url": "content://media/external"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_SCHEME"
+      },
+      "reason": "content: never allowed."
+    },
+    {
+      "id": "url-parsing-017",
+      "category": "url-parsing",
+      "input": {
+        "url": "192.168.1.10"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Raw URL without a scheme. The editor auto-prefixes https:// (see normalizationVectors) before calling LanGate; LanGate itself never guesses."
+    },
+    {
+      "id": "url-parsing-019",
+      "category": "url-parsing",
+      "input": {
+        "url": "nas.lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Schemeless name: rejected by the gate even though the editor would turn it into https://nas.lab/."
+    },
+    {
+      "id": "url-parsing-018",
+      "category": "url-parsing",
+      "input": {
+        "url": "http:///192.168.1.10/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Empty authority. WHATWG would recover the host for special schemes but java.net.URI would not: parser differential, block."
+    },
+    {
+      "id": "userinfo-001",
+      "category": "userinfo",
+      "input": {
+        "url": "http://192.168.1.1@evil.example/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_USERINFO"
+      },
+      "reason": "Host is evil.example; '192.168.1.1' is the username. Decision: any userinfo blocks (also keeps credentials out of the blocked-requests log)."
+    },
+    {
+      "id": "userinfo-002",
+      "category": "userinfo",
+      "input": {
+        "url": "http://admin:hunter2@192.168.1.1/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_USERINFO"
+      },
+      "reason": "Credentials in URL are refused even for a private host (secrets go through the encrypted store and headers)."
+    },
+    {
+      "id": "userinfo-003",
+      "category": "userinfo",
+      "input": {
+        "url": "http://evil.example@nas.lab/",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_USERINFO"
+      },
+      "reason": "userinfo before an allowed host is still refused."
+    },
+    {
+      "id": "userinfo-004",
+      "category": "userinfo",
+      "input": {
+        "url": "http://192.168.1.1%40evil.example/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Percent-encoded '@' in the authority."
+    },
+    {
+      "id": "malformed-001",
+      "category": "malformed",
+      "input": {
+        "host": ""
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Empty host."
+    },
+    {
+      "id": "malformed-002",
+      "category": "malformed",
+      "input": {
+        "url": "http:///"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Empty host in URL."
+    },
+    {
+      "id": "malformed-003",
+      "category": "malformed",
+      "input": {
+        "host": " 192.168.1.10"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Host fields are not trimmed by LanGate (the editor trims on save)."
+    },
+    {
+      "id": "malformed-004",
+      "category": "malformed",
+      "input": {
+        "host": "192.168.1 .10"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Interior space."
+    },
+    {
+      "id": "malformed-005",
+      "category": "malformed",
+      "input": {
+        "url": "http://nas .lab/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Interior space in a URL host."
+    },
+    {
+      "id": "malformed-006",
+      "category": "malformed",
+      "input": {
+        "host": "192.168.1.10\t"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Control character."
+    },
+    {
+      "id": "malformed-007",
+      "category": "malformed",
+      "input": {
+        "host": "192.168.1.256"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Octet out of range."
+    },
+    {
+      "id": "malformed-008",
+      "category": "malformed",
+      "input": {
+        "host": "192.168.1.10:8006"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "host:port in a host-only field."
+    },
+    {
+      "id": "malformed-009",
+      "category": "malformed",
+      "input": {
+        "url": "http://192.168.1.10:99999/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Port out of range."
+    },
+    {
+      "id": "malformed-010",
+      "category": "malformed",
+      "input": {
+        "url": "http://192.168.1.10:0/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Port 0."
+    },
+    {
+      "id": "malformed-011",
+      "category": "malformed",
+      "input": {
+        "url": "http://192.168.1.10:80:80/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Two ports."
+    },
+    {
+      "id": "malformed-012",
+      "category": "malformed",
+      "input": {
+        "url": "http://192.168.1.10:8o/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Non-numeric port."
+    },
+    {
+      "id": "malformed-013",
+      "category": "malformed",
+      "input": {
+        "url": "http://fd00::10/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Unbracketed IPv6 in a URL."
+    },
+    {
+      "id": "malformed-014",
+      "category": "malformed",
+      "input": {
+        "url": "http://[fd00::10/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Unclosed bracket."
+    },
+    {
+      "id": "malformed-015",
+      "category": "malformed",
+      "input": {
+        "url": "http://[192.168.1.1]/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "IPv4 inside brackets."
+    },
+    {
+      "id": "malformed-016",
+      "category": "malformed",
+      "input": {
+        "host": "[192.168.1.1]"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "IPv4 inside brackets in a host field."
+    },
+    {
+      "id": "malformed-017",
+      "category": "malformed",
+      "input": {
+        "host": "fd00::10]"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Stray bracket."
+    },
+    {
+      "id": "malformed-018",
+      "category": "malformed",
+      "input": {
+        "host": "fd00::10::1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Two '::'."
+    },
+    {
+      "id": "malformed-019",
+      "category": "malformed",
+      "input": {
+        "url": "http://[fe80::1%25wlan0]/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Zone id in a URL: WHATWG/Chromium and OkHttp both reject it, so the client could not connect; block rather than strip."
+    },
+    {
+      "id": "malformed-020",
+      "category": "malformed",
+      "input": {
+        "host": "[fe80::1%wlan0]"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Zone id only accepted unbracketed in a host field."
+    },
+    {
+      "id": "malformed-021",
+      "category": "malformed",
+      "input": {
+        "host": "nas.lab.."
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Two trailing dots."
+    },
+    {
+      "id": "malformed-022",
+      "category": "malformed",
+      "input": {
+        "host": ".nas.lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Leading dot (empty label)."
+    },
+    {
+      "id": "malformed-023",
+      "category": "malformed",
+      "input": {
+        "host": "nas..lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Empty label."
+    },
+    {
+      "id": "malformed-024",
+      "category": "malformed",
+      "input": {
+        "host": "-nas.lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Label starts with hyphen."
+    },
+    {
+      "id": "malformed-025",
+      "category": "malformed",
+      "input": {
+        "host": "nas.lab/admin"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Path in a host field."
+    },
+    {
+      "id": "malformed-026",
+      "category": "malformed",
+      "input": {
+        "host": "nas$.lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Illegal character."
+    },
+    {
+      "id": "length-limits-001",
+      "category": "length-limits",
+      "input": {
+        "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "63-octet label is the maximum."
+    },
+    {
+      "id": "length-limits-002",
+      "category": "length-limits",
+      "input": {
+        "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "64-octet label."
+    },
+    {
+      "id": "length-limits-003",
+      "category": "length-limits",
+      "input": {
+        "host": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "253-character name (maximum, excluding trailing dot)."
+    },
+    {
+      "id": "length-limits-004",
+      "category": "length-limits",
+      "input": {
+        "host": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "254-character name."
+    },
+    {
+      "id": "noncanonical-ipv4-001",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "0300.0250.0.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Octal dotted: inet_aton/WHATWG read 192.168.0.1, other parsers reject or read decimal. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-002",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "010.0.0.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Leading zero: octal reading is 8.0.0.1, decimal reading is 10.0.0.1. Ambiguous, block. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-003",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "192.168.001.010"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Zero-padded octets. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-004",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "3232235777"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "32-bit decimal integer = 192.168.1.1. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-005",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "0xC0A80101"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Hex integer = 192.168.1.1. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-006",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "0xc0.0xa8.0x1.0x1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Hex dotted. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-007",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "0x7f.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Hex + short form = 127.0.0.1. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-008",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "10.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Short form = 10.0.0.1. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-009",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "192.168.257"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Short form with overflowing last part = 192.168.1.1. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-010",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "127.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Short loopback. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-011",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "0"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "'0' = 0.0.0.0 to WHATWG. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-012",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "host": "192.168.1.1."
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Trailing dot on an IPv4: WHATWG accepts, InetAddress would do a DNS lookup. Differential, block. Rule: only strict dotted-quad decimal is an IPv4 literal; anything else ending in a numeric label is blocked even if it decodes to a private address."
+    },
+    {
+      "id": "noncanonical-ipv4-013",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "url": "http://0300.0250.0.1/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Same rule inside a URL."
+    },
+    {
+      "id": "noncanonical-ipv4-014",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "url": "http://3232235777:8080/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "Integer form with a port."
+    },
+    {
+      "id": "noncanonical-ipv4-015",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "url": "http://0/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+      },
+      "reason": "'0' host."
+    },
+    {
+      "id": "noncanonical-ipv4-016",
+      "category": "noncanonical-ipv4",
+      "input": {
+        "url": "http://0.0.0.0:8123/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_UNSPECIFIED"
+      },
+      "reason": "Canonical 0.0.0.0 is unspecified, not noncanonical."
+    },
+    {
+      "id": "encoding-idn-001",
+      "category": "encoding-idn",
+      "input": {
+        "host": "nás.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "canonicalHost": "xn--ns-mia.lab",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "IDN label converted with UTS-46 to punycode before matching."
+    },
+    {
+      "id": "encoding-idn-002",
+      "category": "encoding-idn",
+      "input": {
+        "host": "xn--ns-mia.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "canonicalHost": "xn--ns-mia.lab",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
+      },
+      "reason": "Already-punycode form."
+    },
+    {
+      "id": "encoding-idn-003",
+      "category": "encoding-idn",
+      "input": {
+        "host": "xn--a.lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Invalid punycode label."
+    },
+    {
+      "id": "encoding-idn-004",
+      "category": "encoding-idn",
+      "input": {
+        "host": "nas.lаb"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "resolveCalled": false,
+        "canonicalHost": "nas.xn--lb-7kc"
+      },
+      "reason": "Cyrillic 'а' in the suffix: punycodes to xn--lb-7kc, not 'lab'."
+    },
+    {
+      "id": "encoding-idn-005",
+      "category": "encoding-idn",
+      "input": {
+        "host": "nas。lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Ideographic full stop: UTS-46 maps it to '.', but non-ASCII separators are refused to avoid parser differentials."
+    },
+    {
+      "id": "encoding-idn-006",
+      "category": "encoding-idn",
+      "input": {
+        "host": "１９２.168.1.1"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Fullwidth digits normalise to 192.168.1.1. Non-ASCII input that becomes an IP literal is refused."
+    },
+    {
+      "id": "encoding-idn-007",
+      "category": "encoding-idn",
+      "input": {
+        "host": "na​s.lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Zero-width space: UTS-46 silently deletes it (becomes nas.lab). Invisible/format characters are refused."
+    },
+    {
+      "id": "encoding-idn-008",
+      "category": "encoding-idn",
+      "input": {
+        "host": "💾.lab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_MALFORMED"
+      },
+      "reason": "Emoji: IDNA2008 rejects it, IDNA2003 (java.net.IDN) accepts. Block."
+    },
+    {
+      "id": "encoding-idn-009",
+      "category": "encoding-idn",
+      "input": {
+        "host": "nas%2Elab"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Percent-encoding in a host field."
+    },
+    {
+      "id": "encoding-idn-010",
+      "category": "encoding-idn",
+      "input": {
+        "url": "http://192%2E168%2E1%2E1/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Percent-encoded dots: WHATWG decodes to 192.168.1.1; refused regardless."
+    },
+    {
+      "id": "encoding-idn-011",
+      "category": "encoding-idn",
+      "input": {
+        "url": "http://nas%2elab/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Percent-encoded name."
+    },
+    {
+      "id": "encoding-idn-012",
+      "category": "encoding-idn",
+      "input": {
+        "url": "http://nas.lab%00.evil.example/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Encoded NUL truncation trick."
+    },
+    {
+      "id": "encoding-idn-013",
+      "category": "encoding-idn",
+      "input": {
+        "url": "http://192.168.1.1\\@evil.example/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Backslash: WHATWG and OkHttp treat it as '/', java.net.URI rejects it. Any backslash blocks."
+    },
+    {
+      "id": "encoding-idn-014",
+      "category": "encoding-idn",
+      "input": {
+        "url": "http:\\\\192.168.1.1\\"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Backslash authority."
+    },
+    {
+      "id": "encoding-idn-015",
+      "category": "encoding-idn",
+      "input": {
+        "url": "http://evil.example\\.192.168.1.1/"
+      },
+      "expected": {
+        "verdict": "BLOCK",
+        "reasonCode": "BLOCKED_ENCODING"
+      },
+      "reason": "Backslash in host."
+    }
+  ],
+  "configVectors": [
+    {
+      "id": "config-suffix-001",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "lab"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "lab"
+      },
+      "reason": "Default."
+    },
+    {
+      "id": "config-suffix-002",
+      "category": "config-suffix",
+      "input": {
+        "suffix": ".Lab."
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "lab"
+      },
+      "reason": "Dots and case normalised."
+    },
+    {
+      "id": "config-suffix-003",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "internal"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "internal"
+      },
+      "reason": "Default; ICANN-reserved private TLD."
+    },
+    {
+      "id": "config-suffix-004",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "home.arpa"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "home.arpa"
+      },
+      "reason": "Default; RFC 8375. Exempt from the two-label BROAD_SUFFIX warning."
+    },
+    {
+      "id": "config-suffix-005",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "local"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "local"
+      },
+      "reason": "mDNS. Not a default; valid when the user adds it."
+    },
+    {
+      "id": "config-suffix-006",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "lan"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "lan"
+      },
+      "reason": "Common router default; single-label but on the special list."
+    },
+    {
+      "id": "config-suffix-007",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "home.example.com"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "home.example.com"
+      },
+      "reason": "Split-DNS real domain, 3+ labels: no warning."
+    },
+    {
+      "id": "config-suffix-008",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "myhome.duckdns.org"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "myhome.duckdns.org"
+      },
+      "reason": "User zone under a dynamic-DNS provider: no warning."
+    },
+    {
+      "id": "config-suffix-009",
+      "category": "config-suffix",
+      "input": {
+        "suffix": ""
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "EMPTY"
+      },
+      "reason": "Empty."
+    },
+    {
+      "id": "config-suffix-010",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "com"
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "PUBLIC_TLD"
+      },
+      "reason": "Single-label name not on the special list (lab, internal, local, lan, home, localdomain, corp, intranet, private, test): treated as a public TLD. Needs no PSL."
+    },
+    {
+      "id": "config-suffix-011",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "io"
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "PUBLIC_TLD"
+      },
+      "reason": "Single-label public TLD."
+    },
+    {
+      "id": "config-suffix-012",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "co.uk"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "co.uk",
+        "warnings": [
+          "BROAD_SUFFIX"
+        ]
+      },
+      "reason": "Public-suffix-looking. No public suffix list is bundled (v2). Two-label entries get BROAD_SUFFIX; safety relies on resolve-then-check."
+    },
+    {
+      "id": "config-suffix-013",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "duckdns.org"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "duckdns.org",
+        "warnings": [
+          "BROAD_SUFFIX"
+        ]
+      },
+      "reason": "Public-suffix-looking dynamic-DNS parent. No public suffix list is bundled (v2). Two-label entries get BROAD_SUFFIX; safety relies on resolve-then-check."
+    },
+    {
+      "id": "config-suffix-014",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "ts.net"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "ts.net",
+        "warnings": [
+          "BROAD_SUFFIX"
+        ]
+      },
+      "reason": "Tailscale's shared parent; the user should prefer their own tailXXXX.ts.net. No public suffix list is bundled (v2). Two-label entries get BROAD_SUFFIX; safety relies on resolve-then-check."
+    },
+    {
+      "id": "config-suffix-015",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "nip.io"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "nip.io",
+        "warnings": [
+          "BROAD_SUFFIX",
+          "WILDCARD_DNS_SERVICE"
+        ]
+      },
+      "reason": "Wildcard DNS service: accepted with warnings; any public answer is still blocked by resolve-then-check."
+    },
+    {
+      "id": "config-suffix-016",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "x.sslip.io"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "x.sslip.io",
+        "warnings": [
+          "WILDCARD_DNS_SERVICE"
+        ]
+      },
+      "reason": "Under a wildcard DNS service: warned, not rejected."
+    },
+    {
+      "id": "config-suffix-017",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "192.168.1.0"
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "IP_NOT_A_SUFFIX"
+      },
+      "reason": "An IP is not a suffix."
+    },
+    {
+      "id": "config-suffix-018",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "in-addr.arpa"
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "REVERSE_DNS_ZONE"
+      },
+      "reason": "Reverse-DNS zone."
+    },
+    {
+      "id": "config-suffix-019",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "bad..suffix"
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "MALFORMED"
+      },
+      "reason": "Empty label."
+    },
+    {
+      "id": "config-suffix-020",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "example.com"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "example.com",
+        "warnings": [
+          "BROAD_SUFFIX"
+        ]
+      },
+      "reason": "Two-label domain the user may well own: warned so they confirm it is theirs."
+    },
+    {
+      "id": "config-suffix-021",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "tail1234.ts.net"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "tail1234.ts.net"
+      },
+      "reason": "Tailnet-specific MagicDNS suffix: no warning."
+    },
+    {
+      "id": "config-suffix-022",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "sslip.io"
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": "sslip.io",
+        "warnings": [
+          "BROAD_SUFFIX",
+          "WILDCARD_DNS_SERVICE"
+        ]
+      },
+      "reason": "Wildcard DNS service apex."
+    },
+    {
+      "id": "config-suffix-023",
+      "category": "config-suffix",
+      "input": {
+        "suffix": "ip6.arpa"
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "REVERSE_DNS_ZONE"
+      },
+      "reason": "Reverse-DNS zone."
+    },
+    {
+      "id": "config-vpn-cidr-001",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "100.64.0.0/10"
+        ]
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": [
+          "100.64.0.0/10"
+        ]
+      },
+      "reason": "Tailscale / CGNAT range."
+    },
+    {
+      "id": "config-vpn-cidr-002",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "10.8.0.0/24"
+        ]
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": [
+          "10.8.0.0/24"
+        ],
+        "warnings": [
+          {
+            "index": 0,
+            "code": "REDUNDANT_ALREADY_PRIVATE"
+          }
+        ]
+      },
+      "reason": "WireGuard inside RFC1918: redundant but harmless."
+    },
+    {
+      "id": "config-vpn-cidr-003",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "10.8.0.1/24"
+        ]
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": [
+          "10.8.0.0/24"
+        ],
+        "warnings": [
+          {
+            "index": 0,
+            "code": "HOST_BITS_CLEARED"
+          },
+          {
+            "index": 0,
+            "code": "REDUNDANT_ALREADY_PRIVATE"
+          }
+        ]
+      },
+      "reason": "Host bits set: canonicalised, warned."
+    },
+    {
+      "id": "config-vpn-cidr-004",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "100.101.1.2"
+        ]
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": [
+          "100.101.1.2/32"
+        ],
+        "warnings": [
+          {
+            "index": 0,
+            "code": "NO_PREFIX_ASSUMED_HOST"
+          }
+        ]
+      },
+      "reason": "No prefix: treated as a single host."
+    },
+    {
+      "id": "config-vpn-cidr-005",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "203.0.113.0/24"
+        ]
+      },
+      "expected": {
+        "result": "WARN_CONFIRM_REQUIRED",
+        "reasonCode": "PUBLIC_RANGE_UNCONFIRMED",
+        "warnings": [
+          {
+            "index": 0,
+            "code": "PUBLIC_RANGE"
+          }
+        ]
+      },
+      "reason": "Public range without explicit confirmation: not saved; the UI must show the warning and ask."
+    },
+    {
+      "id": "config-vpn-cidr-006",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "2001:db8:abcd::/48"
+        ]
+      },
+      "expected": {
+        "result": "WARN_CONFIRM_REQUIRED",
+        "reasonCode": "PUBLIC_RANGE_UNCONFIRMED",
+        "warnings": [
+          {
+            "index": 0,
+            "code": "PUBLIC_RANGE"
+          }
+        ]
+      },
+      "reason": "Global IPv6 prefix (VPN or ISP-delegated LAN) without confirmation."
+    },
+    {
+      "id": "config-vpn-cidr-007",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "fd7a:115c:a1e0::/48"
+        ]
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": [
+          "fd7a:115c:a1e0::/48"
+        ],
+        "warnings": [
+          {
+            "index": 0,
+            "code": "REDUNDANT_ALREADY_PRIVATE"
+          }
+        ]
+      },
+      "reason": "Tailscale IPv6 is ULA: redundant."
+    },
+    {
+      "id": "config-vpn-cidr-008",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "0.0.0.0/0"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "TOO_BROAD",
+        "index": 0
+      },
+      "reason": "Would disable the allowlist."
+    },
+    {
+      "id": "config-vpn-cidr-009",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "::/0"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "TOO_BROAD",
+        "index": 0
+      },
+      "reason": "Would disable the allowlist."
+    },
+    {
+      "id": "config-vpn-cidr-010",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "64.0.0.0/2"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "TOO_BROAD",
+        "index": 0
+      },
+      "reason": "Broader than /8."
+    },
+    {
+      "id": "config-vpn-cidr-011",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "127.0.0.0/8"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "OVERLAPS_LOOPBACK",
+        "index": 0
+      },
+      "reason": "Loopback."
+    },
+    {
+      "id": "config-vpn-cidr-012",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "169.254.0.0/16"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "OVERLAPS_LINK_LOCAL_V4",
+        "index": 0
+      },
+      "reason": "IPv4 link-local / metadata."
+    },
+    {
+      "id": "config-vpn-cidr-013",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "239.0.0.0/8"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "OVERLAPS_MULTICAST",
+        "index": 0
+      },
+      "reason": "Multicast (admin-scoped)."
+    },
+    {
+      "id": "config-vpn-cidr-014",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "64:ff9b::/96"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "OVERLAPS_TRANSITION_PREFIX",
+        "index": 0
+      },
+      "reason": "NAT64 prefix."
+    },
+    {
+      "id": "config-vpn-cidr-015",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "10.8.0.0/33"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "MALFORMED",
+        "index": 0
+      },
+      "reason": "Prefix too long."
+    },
+    {
+      "id": "config-vpn-cidr-016",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "vpn"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "MALFORMED",
+        "index": 0
+      },
+      "reason": "Not an address."
+    },
+    {
+      "id": "config-vpn-cidr-017",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": []
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": []
+      },
+      "reason": "0 entries: no VPN CIDRs (the default)."
+    },
+    {
+      "id": "config-vpn-cidr-018",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "100.64.0.0/10",
+          "10.8.0.0/24",
+          "fd7a:115c:a1e0::/48",
+          "172.29.0.0/16"
+        ]
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": [
+          "100.64.0.0/10",
+          "10.8.0.0/24",
+          "fd7a:115c:a1e0::/48",
+          "172.29.0.0/16"
+        ],
+        "warnings": [
+          {
+            "index": 1,
+            "code": "REDUNDANT_ALREADY_PRIVATE"
+          },
+          {
+            "index": 2,
+            "code": "REDUNDANT_ALREADY_PRIVATE"
+          },
+          {
+            "index": 3,
+            "code": "REDUNDANT_ALREADY_PRIVATE"
+          }
+        ]
+      },
+      "reason": "4 entries (the maximum), mixed families."
+    },
+    {
+      "id": "config-vpn-cidr-019",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "100.64.0.0/10",
+          "10.8.0.0/24",
+          "fd7a:115c:a1e0::/48",
+          "172.29.0.0/16",
+          "10.9.0.0/24"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "TOO_MANY"
+      },
+      "reason": "5 entries: over the limit of 4. Count is checked first."
+    },
+    {
+      "id": "config-vpn-cidr-020",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "100.64.0.0/10",
+          "10.8.0.0/24",
+          "fd7a:115c:a1e0::/48",
+          "172.29.0.0/16",
+          "garbage"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "TOO_MANY"
+      },
+      "reason": "5 entries including a bad one: TOO_MANY still wins."
+    },
+    {
+      "id": "config-vpn-cidr-021",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "100.64.0.0/10",
+          "100.64.0.0/10"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "DUPLICATE_ENTRY",
+        "index": 1
+      },
+      "reason": "Exact duplicate."
+    },
+    {
+      "id": "config-vpn-cidr-022",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "10.8.0.0/24",
+          "10.8.0.1/24"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "DUPLICATE_ENTRY",
+        "index": 1
+      },
+      "reason": "Duplicate after canonicalisation (host bits cleared)."
+    },
+    {
+      "id": "config-vpn-cidr-023",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "100.64.0.0/10",
+          "100.100.0.0/16"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "OVERLAPPING_ENTRIES",
+        "index": 1
+      },
+      "reason": "Second entry nested inside the first: overlapping entries rejected (keep the broader one)."
+    },
+    {
+      "id": "config-vpn-cidr-024",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "2001:db8::/32",
+          "2001:db8:abcd::/48"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "OVERLAPPING_ENTRIES",
+        "index": 1
+      },
+      "reason": "Nested IPv6 entries."
+    },
+    {
+      "id": "config-vpn-cidr-025",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "100.64.0.0/10",
+          "fe80::/64"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "OVERLAPS_LINK_LOCAL_V6",
+        "index": 1
+      },
+      "reason": "IPv6 link-local is always blocked, so it can't be a VPN CIDR."
+    },
+    {
+      "id": "config-vpn-cidr-026",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "100.64.0.0/10",
+          "127.0.0.0/8"
+        ]
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "OVERLAPS_LOOPBACK",
+        "index": 1
+      },
+      "reason": "Bad entry at index 1 rejects the whole list."
+    },
+    {
+      "id": "config-vpn-cidr-027",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "203.0.113.0/24"
+        ],
+        "userConfirmedPublic": true
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": [
+          "203.0.113.0/24"
+        ],
+        "warnings": [
+          {
+            "index": 0,
+            "code": "PUBLIC_RANGE"
+          }
+        ]
+      },
+      "reason": "Public range with explicit user confirmation: saved, warning kept."
+    },
+    {
+      "id": "config-vpn-cidr-028",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "203.0.113.0/24"
+        ],
+        "userConfirmedPublic": false
+      },
+      "expected": {
+        "result": "WARN_CONFIRM_REQUIRED",
+        "reasonCode": "PUBLIC_RANGE_UNCONFIRMED",
+        "warnings": [
+          {
+            "index": 0,
+            "code": "PUBLIC_RANGE"
+          }
+        ]
+      },
+      "reason": "Explicitly unconfirmed: not saved."
+    },
+    {
+      "id": "config-vpn-cidr-029",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "2001:db8:abcd::/48"
+        ],
+        "userConfirmedPublic": true
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": [
+          "2001:db8:abcd::/48"
+        ],
+        "warnings": [
+          {
+            "index": 0,
+            "code": "PUBLIC_RANGE"
+          }
+        ]
+      },
+      "reason": "Confirmed global IPv6 prefix."
+    },
+    {
+      "id": "config-vpn-cidr-030",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "100.64.0.0/10",
+          "198.51.100.0/24"
+        ]
+      },
+      "expected": {
+        "result": "WARN_CONFIRM_REQUIRED",
+        "reasonCode": "PUBLIC_RANGE_UNCONFIRMED",
+        "warnings": [
+          {
+            "index": 1,
+            "code": "PUBLIC_RANGE"
+          }
+        ]
+      },
+      "reason": "One public entry in a list makes the whole save need confirmation."
+    },
+    {
+      "id": "config-vpn-cidr-031",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "203.0.113.5"
+        ]
+      },
+      "expected": {
+        "result": "WARN_CONFIRM_REQUIRED",
+        "reasonCode": "PUBLIC_RANGE_UNCONFIRMED",
+        "warnings": [
+          {
+            "index": 0,
+            "code": "NO_PREFIX_ASSUMED_HOST"
+          },
+          {
+            "index": 0,
+            "code": "PUBLIC_RANGE"
+          }
+        ]
+      },
+      "reason": "Public single host (no prefix) unconfirmed."
+    },
+    {
+      "id": "config-vpn-cidr-032",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "0.0.0.0/0"
+        ],
+        "userConfirmedPublic": true
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "TOO_BROAD",
+        "index": 0
+      },
+      "reason": "Confirmation never overrides an INVALID entry."
+    },
+    {
+      "id": "config-vpn-cidr-033",
+      "category": "config-vpn-cidr",
+      "input": {
+        "vpnCidrs": [
+          "10.8.0.0/24",
+          "fd00:1::/64"
+        ]
+      },
+      "expected": {
+        "result": "VALID",
+        "canonical": [
+          "10.8.0.0/24",
+          "fd00:1::/64"
+        ],
+        "warnings": [
+          {
+            "index": 0,
+            "code": "REDUNDANT_ALREADY_PRIVATE"
+          },
+          {
+            "index": 1,
+            "code": "REDUNDANT_ALREADY_PRIVATE"
+          }
+        ]
+      },
+      "reason": "Same-family check only: v4 and v6 entries never overlap each other."
+    }
+  ],
+  "normalizationVectors": [
+    {
+      "id": "editor-normalize-001",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "nas.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://nas.lab/",
+        "gate": {
+          "verdict": "ALLOW",
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "192.168.1.20"
+          ],
+          "resolveCalled": true
+        }
+      },
+      "reason": "Missing scheme: editor adds https:// and a root path."
+    },
+    {
+      "id": "editor-normalize-002",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "nas.lab:8123",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://nas.lab:8123/",
+        "gate": {
+          "verdict": "ALLOW",
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "192.168.1.20"
+          ],
+          "resolveCalled": true
+        }
+      },
+      "reason": "host:port is not mistaken for a scheme (colon followed by a digit)."
+    },
+    {
+      "id": "editor-normalize-003",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "192.168.1.10:8006"
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://192.168.1.10:8006/",
+        "gate": {
+          "verdict": "ALLOW",
+          "reasonCode": "ALLOWED_PRIVATE_IPV4",
+          "connectIps": [
+            "192.168.1.10"
+          ],
+          "resolveCalled": false
+        }
+      },
+      "reason": "IPv4 with port."
+    },
+    {
+      "id": "editor-normalize-004",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "192.168.1.10:8006#v1"
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://192.168.1.10:8006/#v1",
+        "gate": {
+          "verdict": "ALLOW",
+          "reasonCode": "ALLOWED_PRIVATE_IPV4",
+          "connectIps": [
+            "192.168.1.10"
+          ],
+          "resolveCalled": false
+        }
+      },
+      "reason": "Fragment kept; root path inserted before it."
+    },
+    {
+      "id": "editor-normalize-005",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "  NAS.Lab/admin  ",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://nas.lab/admin",
+        "gate": {
+          "verdict": "ALLOW",
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "192.168.1.20"
+          ],
+          "resolveCalled": true
+        }
+      },
+      "reason": "Trimmed; host lowercased; path kept as typed."
+    },
+    {
+      "id": "editor-normalize-006",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "//nas.lab/",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://nas.lab/",
+        "gate": {
+          "verdict": "ALLOW",
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "192.168.1.20"
+          ],
+          "resolveCalled": true
+        }
+      },
+      "reason": "Protocol-relative: https: added."
+    },
+    {
+      "id": "editor-normalize-007",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "http://nas.lab",
+        "resolvedIps": [
+          "192.168.1.20"
+        ]
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "http://nas.lab/",
+        "gate": {
+          "verdict": "ALLOW",
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "192.168.1.20"
+          ],
+          "resolveCalled": true
+        }
+      },
+      "reason": "An explicit http:// is respected, never upgraded."
+    },
+    {
+      "id": "editor-normalize-008",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "HTTPS://Grafana.Internal:3000",
+        "resolvedIps": [
+          "10.1.1.9"
+        ]
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://grafana.internal:3000/",
+        "gate": {
+          "verdict": "ALLOW",
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "10.1.1.9"
+          ],
+          "resolveCalled": true
+        }
+      },
+      "reason": "Scheme and host lowercased; default suffix .internal."
+    },
+    {
+      "id": "editor-normalize-009",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "[fd00::10]:8080"
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://[fd00::10]:8080/",
+        "gate": {
+          "verdict": "ALLOW",
+          "reasonCode": "ALLOWED_IPV6_ULA",
+          "connectIps": [
+            "fd00::10"
+          ],
+          "resolveCalled": false
+        }
+      },
+      "reason": "Bracketed IPv6 with port."
+    },
+    {
+      "id": "editor-normalize-010",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "fd00::10"
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://[fd00::10]/",
+        "gate": {
+          "verdict": "ALLOW",
+          "reasonCode": "ALLOWED_IPV6_ULA",
+          "connectIps": [
+            "fd00::10"
+          ],
+          "resolveCalled": false
+        }
+      },
+      "reason": "Bare IPv6 is bracketed (otherwise 'fd00:' would look like a scheme)."
+    },
+    {
+      "id": "editor-normalize-011",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "fe80::1%wlan0"
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://[fe80::1]/",
+        "gate": {
+          "verdict": "BLOCK",
+          "reasonCode": "BLOCKED_LINK_LOCAL_V6"
+        }
+      },
+      "reason": "Bare link-local: zone dropped by the editor, then the gate blocks fe80::/10 anyway."
+    },
+    {
+      "id": "editor-normalize-012",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "router.lan",
+        "resolvedIps": [
+          "192.168.1.1"
+        ]
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://router.lan/",
+        "gate": {
+          "verdict": "BLOCK",
+          "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED"
+        }
+      },
+      "reason": "Normalisation never widens the allowlist."
+    },
+    {
+      "id": "editor-normalize-013",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "192.168.1.1@evil.example"
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://192.168.1.1@evil.example/",
+        "gate": {
+          "verdict": "BLOCK",
+          "reasonCode": "BLOCKED_USERINFO"
+        }
+      },
+      "reason": "Userinfo survives normalisation unchanged and the gate refuses it."
+    },
+    {
+      "id": "editor-normalize-014",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "3232235777"
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://3232235777/",
+        "gate": {
+          "verdict": "BLOCK",
+          "reasonCode": "BLOCKED_NONCANONICAL_IPV4"
+        }
+      },
+      "reason": "Integer IPv4 is not decoded by the editor."
+    },
+    {
+      "id": "editor-normalize-015",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "javascript:alert(1)"
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "javascript:alert(1)",
+        "gate": {
+          "verdict": "BLOCK",
+          "reasonCode": "BLOCKED_SCHEME"
+        }
+      },
+      "reason": "Has a scheme: no prefix added; the gate blocks it."
+    },
+    {
+      "id": "editor-normalize-016",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "ftp://192.168.1.10/"
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "ftp://192.168.1.10/",
+        "gate": {
+          "verdict": "BLOCK",
+          "reasonCode": "BLOCKED_SCHEME"
+        }
+      },
+      "reason": "Explicit non-web scheme kept and blocked."
+    },
+    {
+      "id": "editor-normalize-017",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "example.com"
+      },
+      "expected": {
+        "result": "NORMALIZED",
+        "normalized": "https://example.com/",
+        "gate": {
+          "verdict": "BLOCK",
+          "reasonCode": "BLOCKED_NAME_NOT_ALLOWLISTED"
+        }
+      },
+      "reason": "Public name: prefixed, then blocked by name."
+    },
+    {
+      "id": "editor-normalize-018",
+      "category": "editor-normalize",
+      "input": {
+        "raw": ""
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "EMPTY"
+      },
+      "reason": "Empty input is an editor error; nothing reaches the gate."
+    },
+    {
+      "id": "editor-normalize-019",
+      "category": "editor-normalize",
+      "input": {
+        "raw": "   "
+      },
+      "expected": {
+        "result": "INVALID",
+        "reasonCode": "EMPTY"
+      },
+      "reason": "Whitespace only."
+    }
+  ]
+}

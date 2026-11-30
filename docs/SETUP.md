@@ -1,18 +1,18 @@
 # Setup
 
-These steps are outlines. The flows they describe are not in the Phase 1 build.
-
 ## Install with Obtainium
 
-Obtainium can track the GitHub Release asset `labdeck-<version>.apk` published by the `v*` workflow. Point it at this repository and select that asset name. First-run configuration is not implemented yet.
+Obtainium can track the GitHub Release asset `labdeck-<version>.apk` published by the `v*` workflow. Point it at this repository and select that asset name.
 
 ## First run
 
-Not implemented in Phase 1. A debug build opens on Dashboard. Folded and tabletop windows show a bottom bar. A wide, tall window shows a navigation rail. Settings can choose Dark (the default), Light, or System, and can turn on Material You. Those choices last until the process dies.
+The first launch asks for local-network access on Android 17, then a host that answers at home (a router or NAS), then an optional service. Skip leaves the dashboard empty. Folded and tabletop windows show a bottom bar. A wide, tall window shows a navigation rail. Settings can choose Dark (the default), Light, or System, and can turn on Material You. Those choices are stored.
+
+Add a service with a real LAN URL. A public URL is refused and listed under Settings → Blocked. A public VPN range is saved only after the confirm control in Settings.
 
 ## Local network permission
 
-Android 17 blocks local-network traffic, including a later WebView, for apps that target API 37 until `ACCESS_LOCAL_NETWORK` is granted. The manifest declares it. Phase 1 does not ask. The onboarding phase must request it and explain why. If the user says no, service checks are Unknown, not Down. Official docs treat VPN and cellular as outside that permission; the checks engine will account for that when it exists.
+Android 17 blocks local-network traffic, including a later WebView, for apps that target API 37 until `ACCESS_LOCAL_NETWORK` is granted. The manifest declares it, and the first-run screen requests it. If the user says no, service checks are Unknown, not Down. Official docs treat VPN and cellular as outside that permission. Home detection uses a TCP probe; a connected VPN counts as on-network for checks without that permission.
 
 ## Tokens
 

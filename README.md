@@ -6,7 +6,9 @@ The project is generic. Real hosts, addresses, and tokens stay on the device. Th
 
 ## Status
 
-Phase 1 is the skeleton: Gradle, the design-brief theme, adaptive navigation (bottom bar when folded, rail when unfolded), the privacy manifest, and release CI. Colors, type, spacing, and shapes live in `app/src/main/java/dev/heems/labdeck/ui/theme/`. The visual spec is `docs/DESIGN.md`. Later phases add checks, the in-app browser, history, the list-detail layout, integrations, and tools.
+Phase 2 is the LAN dashboard. `LanGate` allows private addresses and the suffixes `lab`, `home.arpa`, and `internal`, and blocks everything else, including public names that resolve to a private address only when the preflight sees a second disallowed answer. The dashboard shows service health, a fleet strip, and groups. Theme choice is saved. The in-app browser, history charts, integrations, and the list-detail layout are later phases.
+
+Colors, type, spacing, and shapes live in `app/src/main/java/dev/heems/labdeck/ui/theme/`. The visual spec is `docs/DESIGN.md`. `versionName` is `0.2.0`.
 
 ## Requirements
 

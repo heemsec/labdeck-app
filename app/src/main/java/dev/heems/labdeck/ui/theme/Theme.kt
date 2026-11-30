@@ -40,7 +40,7 @@ fun LabDeckTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = view.context.findActivity().window
+            val window = view.context.findActivity()?.window ?: return@SideEffect
             val lightBars = colorScheme.background.luminance() > 0.5f
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = lightBars
@@ -73,7 +73,7 @@ private fun ColorScheme.withLockedErrorColors(locked: ColorScheme) = copy(
     onErrorContainer = locked.onErrorContainer,
 )
 
-private fun Context.findActivity(): Activity {
+private fun Context.findActivity(): Activity? {
     var current = this
     while (current is ContextWrapper) {
         if (current is Activity) {
@@ -81,5 +81,5 @@ private fun Context.findActivity(): Activity {
         }
         current = current.baseContext
     }
-    error("LabDeckTheme requires an Activity window.")
+    return null
 }

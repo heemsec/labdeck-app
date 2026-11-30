@@ -1,0 +1,100 @@
+package dev.heems.labdeck.data
+
+import android.content.Context
+import android.content.res.Configuration
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dev.heems.labdeck.net.Cidr
+import dev.heems.labdeck.net.ConfigResult
+import dev.heems.labdeck.net.LanConfig
+import dev.heems.labdeck.net.LanPolicy
+import dev.heems.labdeck.ui.theme.LabDeckThemeMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
+
+private val Context.labDeckStore by preferencesDataStore(name = "labdeck")
+
+data class LabSettings(
+    val themeMode: LabDeckThemeMode = LabDeckThemeMode.Dark,
+    val materialYou: Boolean = false,
+    val onboardingDone: Boolean = false,
+    val probeHost: String = "",
+    val vpnCidr: String = "",
+    val suffixes: String = "lab, home.arpa, internal",
+    val vpnConfirmed: Boolean = false,
+) {
+    fun isDark(configuration: Configuration): Boolean = when (themeMode) {
+        LabDeckThemeMode.Dark -> true
+        LabDeckThemeMode.Light -> false
+        LabDeckThemeMode.System ->
+            configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    fun toPolicy(): LanPolicy {
+        val parsed = suffixes.split(',', '\n')
+            .map { it.trim().trim('.') }
+            .filter { it.isNotEmpty() }
+            .map { it.lowercase() }
+            .toSet()
+        val names = parsed.map { LanConfig.suffix(it) }
+            .filter { it.result == ConfigResult.VALID }
+            .mapNotNull { it.canonical }
+            .toSet()
+            .ifEmpty { LanPolicy.DEFAULT_SUFFIXES }
+        val texts = vpnCidr.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+        val vpn = LanConfig.vpnList(texts, confirmed = vpnConfirmed)
+        val cidrs = if (vpn.result == ConfigResult.VALID) {
+            vpn.canonicalList.orEmpty().mapNotNull(Cidr::parse)
+        } else {
+            emptyList()
+        }
+        return LanPolicy(suffixes = names, vpnCidrs = cidrs)
+    }
+}
+
+class SettingsStore(context: Context) {
+    private val store = context.applicationContext.labDeckStore
+
+    val flow: Flow<LabSettings> = store.data.map { prefs ->
+        LabSettings(
+            themeMode = prefs[Keys.theme]?.let { runCatching { LabDeckThemeMode.valueOf(it) }.getOrNull() }
+                ?: LabDeckThemeMode.Dark,
+            materialYou = prefs[Keys.materialYou] ?: false,
+            onboardingDone = prefs[Keys.onboarding] ?: false,
+            probeHost = prefs[Keys.probe] ?: "",
+            vpnCidr = prefs[Keys.vpn] ?: "",
+            suffixes = prefs[Keys.suffixes] ?: "lab, home.arpa, internal",
+            vpnConfirmed = prefs[Keys.vpnConfirmed] ?: false,
+        )
+    }
+
+    fun readNow(): LabSettings = runBlocking { flow.first() }
+
+    suspend fun setTheme(mode: LabDeckThemeMode) = edit { it[Keys.theme] = mode.name }
+    suspend fun setMaterialYou(enabled: Boolean) = edit { it[Keys.materialYou] = enabled }
+    suspend fun setOnboardingDone(done: Boolean) = edit { it[Keys.onboarding] = done }
+    suspend fun setProbe(host: String) = edit { it[Keys.probe] = host.trim() }
+    suspend fun setVpn(cidr: String, confirmed: Boolean) = edit {
+        it[Keys.vpn] = cidr.trim()
+        it[Keys.vpnConfirmed] = confirmed
+    }
+    suspend fun setSuffixes(value: String) = edit { it[Keys.suffixes] = value.trim() }
+
+    private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        store.edit(block)
+    }
+
+    private object Keys {
+        val theme = stringPreferencesKey("theme_mode")
+        val materialYou = booleanPreferencesKey("material_you")
+        val onboarding = booleanPreferencesKey("onboarding_done")
+        val probe = stringPreferencesKey("probe_host")
+        val vpn = stringPreferencesKey("vpn_cidr")
+        val vpnConfirmed = booleanPreferencesKey("vpn_confirmed")
+        val suffixes = stringPreferencesKey("suffixes")
+    }
+}
