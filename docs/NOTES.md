@@ -95,7 +95,7 @@ Gotchas:
 
 - On API 31 and above, `dataExtractionRules` overrides `allowBackup`. Both are set, and the rules exclude every domain, so a later edit that flips `allowBackup` still does not export app data.
 - `enableOnBackInvokedCallback` is marked `tools:targetApi="33"`. API 31 and 32 ignore it.
-- Launcher icons stay in `mipmap-anydpi-v26`. Moving them to `mipmap-anydpi` makes aapt drop the adaptive icon, so `app/lint.xml` ignores `ObsoleteSdkInt` for that folder only.
+- Launcher icons stay in `mipmap-anydpi-v26`. Moving them to `mipmap-anydpi` makes aapt drop the adaptive icon, so `app/lint.xml` ignores `ObsoleteSdkInt` for that folder only. The artwork is Pulse-L: a vector foreground, a gridded background, and a white monochrome glyph. Preview PNGs are not in the app.
 - Lint `InsecureBaseConfiguration` is suppressed on the cleartext base config. That warning is the platform rule we are deliberately not following yet. Do not delete the suppression without adding LanGate.
 - After a dependency change, read the merged manifest. Anything other than the five permissions above gets `tools:node="remove"` unless a later phase writes down why it has to stay.
 

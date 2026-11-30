@@ -44,3 +44,7 @@
 ### Verification
 
 On JDK 17, `./gradlew assembleDebug lint testDebugUnitTest` finished BUILD SUCCESSFUL. Lint reported 0 issues. Unit tests: `DestinationTest` and `StatusColorTest`, 2 tests, 0 failures. `assembleRelease` with no signing secrets produced an unsigned APK. The merged debug manifest lists only the five permissions above.
+
+### Launcher icon
+
+Replaced the placeholder with the Pulse-L adaptive icon. The concept SVGs became vector drawables: foreground stroke gradient and end dot, radial background plus the 9dp grid, and a white monochrome glyph for themed icons. `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` reference those three layers. Preview PNGs were not added. Re-ran `./gradlew assembleDebug lint testDebugUnitTest` on JDK 17: BUILD SUCCESSFUL. Lint reported 0 issues. Unit tests stayed at 2 tests, 0 failures.
