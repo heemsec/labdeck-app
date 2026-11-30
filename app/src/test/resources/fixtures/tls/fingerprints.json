@@ -1,0 +1,147 @@
+{
+  "host": "svc.example.lab",
+  "ip": "192.168.1.10",
+  "generated_utc": "2026-11-30T14:18:21+00:00",
+  "certs": {
+    "selfsigned_a": {
+      "note": "Self-signed leaf A. The baseline TOFU pin.",
+      "subject": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "issuer": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "80E96327B0203C3EB45263AEF3B10939A275A0052A29D00A5F30CEF8120CD00C",
+      "sha256_spki": "1B890C2BA1634378C48C240ADCC99B68F56079B19610709B989428FF3C79C836",
+      "has_private_key": true
+    },
+    "selfsigned_a_renewed_samekey": {
+      "note": "A renewed with the SAME key: sha256_cert differs, sha256_spki equals A",
+      "subject": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "issuer": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "CDF4074A506A511E0FF96EA680AC0EEEB8ECF438350E4B5E87618C27B933A85A",
+      "sha256_spki": "1B890C2BA1634378C48C240ADCC99B68F56079B19610709B989428FF3C79C836",
+      "has_private_key": true
+    },
+    "selfsigned_b_rekeyed": {
+      "note": "A renewed with a NEW key: both hashes differ (true mismatch)",
+      "subject": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "issuer": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "06F1CD5B62E9CA37FF189A517DD838D72B6B19F8F6B32F4CCA6CD0CEC098F88E",
+      "sha256_spki": "5D90974D1284674DB4D4F71C5A7BAAC95D8F43A8D6EF67D2EB02D2B648E6C3FA",
+      "has_private_key": true
+    },
+    "selfsigned_a_expired": {
+      "note": "Same key as A, expired 2021",
+      "subject": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "issuer": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "notBefore": "2020-01-01T00:00:00+00:00",
+      "notAfter": "2021-01-01T00:00:00+00:00",
+      "sha256_cert": "3BDCD81EC2F374ACA825FA9FCB72CFD4BE3D45BEFC489ACCA14EB2481A790463",
+      "sha256_spki": "1B890C2BA1634378C48C240ADCC99B68F56079B19610709B989428FF3C79C836",
+      "has_private_key": true
+    },
+    "selfsigned_wronghost": {
+      "note": "SAN does not match svc.example.lab / 192.168.1.10",
+      "subject": "O=LabDeck Test Fixtures,CN=other.example.lab",
+      "issuer": "O=LabDeck Test Fixtures,CN=other.example.lab",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "28B707BB3CCF072D97C9FCEC80B81D16974695E8447A58E37B00E56852664F86",
+      "sha256_spki": "B7330F76920A3819B6A66042A04578164AB2D0BD56088772C5BAD0D38589CD9F",
+      "has_private_key": true
+    },
+    "selfsigned_nosan_ip": {
+      "note": "No SAN at all (common for appliances): leaf pin must still accept on pinned host",
+      "subject": "O=LabDeck Test Fixtures,CN=192.168.1.10",
+      "issuer": "O=LabDeck Test Fixtures,CN=192.168.1.10",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "08A1FF50060E6E9A6668530E82974488DB233E0932602210425DCCFC31028BAE",
+      "sha256_spki": "8C967D311C90E03857432C43D061356A4FA2FEC0EB204F5A97F2193E46F2B66F",
+      "has_private_key": true
+    },
+    "localca_root": {
+      "note": "Two-tier/three-tier root. Import this as the trust anchor",
+      "subject": "O=LabDeck Test Fixtures,CN=LabDeck Test Root CA",
+      "issuer": "O=LabDeck Test Fixtures,CN=LabDeck Test Root CA",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "0B2861AA496D59F157A7BB5BD1A4163B00DDD782C6CB44EC481132C699CD4E20",
+      "sha256_spki": "90F10D37F4B24AAD26598064AE973E1678675DC6B84C6E12880E028FD43AFC63",
+      "has_private_key": false
+    },
+    "localca_leaf_direct": {
+      "note": "Issued directly by localca_root",
+      "subject": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "issuer": "O=LabDeck Test Fixtures,CN=LabDeck Test Root CA",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "98FD56E0654B3E95CE969823FDAA8856BAD74BB3C216DC00036A4991BDCE2459",
+      "sha256_spki": "BD7BF7EBC12D2469A51C4DBEE139C2BEF7C62F7A80495E00CE2F33BA883CFCAC",
+      "has_private_key": true
+    },
+    "localca_intermediate": {
+      "note": "Intermediate signed by localca_root",
+      "subject": "O=LabDeck Test Fixtures,CN=LabDeck Test Intermediate CA",
+      "issuer": "O=LabDeck Test Fixtures,CN=LabDeck Test Root CA",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "4DA2D8F3D0F5FAC7896BE5092B7DCA5019C6CFCCE7F6D6BE2B6854364860122A",
+      "sha256_spki": "1E2E5E8C3669FE0735CD8AE97C8B4108C0EBAC2371E42078D42F46F1865C5305",
+      "has_private_key": false
+    },
+    "localca_leaf_via_intermediate": {
+      "note": "Issued by intermediate; WebView only shows this leaf",
+      "subject": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "issuer": "O=LabDeck Test Fixtures,CN=LabDeck Test Intermediate CA",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "E598D4379B15001A2BD285D10044213CDD9AA64746CBB2157FADF92715E90E70",
+      "sha256_spki": "02ED3DBDAD2B207306DD9301432A4F14666DDFB55FDC9F0B6DB27C07C70B09D7",
+      "has_private_key": true
+    },
+    "localca_leaf_expired": {
+      "note": "Issued by root, expired",
+      "subject": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "issuer": "O=LabDeck Test Fixtures,CN=LabDeck Test Root CA",
+      "notBefore": "2020-01-01T00:00:00+00:00",
+      "notAfter": "2021-01-01T00:00:00+00:00",
+      "sha256_cert": "A87DF455BD2C7B9BF96A06C3AB2040BEAA65E371369878DC835DC15370F85D51",
+      "sha256_spki": "A632B60E8FD8619D3456D94581909CA48F26F7C85B9228289A472B057A5FA798",
+      "has_private_key": true
+    },
+    "localca_leaf_wronghost": {
+      "note": "Valid chain, wrong host",
+      "subject": "O=LabDeck Test Fixtures,CN=other.example.lab",
+      "issuer": "O=LabDeck Test Fixtures,CN=LabDeck Test Root CA",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "2BC658073D06D85A915D2490F4341BCABBB86BFAE2D1BF8FC0A0CDBE93B56176",
+      "sha256_spki": "C573B4914039F1770F2F89737B56431CAD937EFDEDA7499E83532E0A8B3ED678",
+      "has_private_key": true
+    },
+    "evilca_root": {
+      "note": "Same subject DN as localca_root, different key. Must NOT be accepted",
+      "subject": "O=LabDeck Test Fixtures,CN=LabDeck Test Root CA",
+      "issuer": "O=LabDeck Test Fixtures,CN=LabDeck Test Root CA",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "FC0323E18F5BE98C6342C2531A98365755AD669DB1B0E6F3DC5A41E47EF2C300",
+      "sha256_spki": "CEBDCED9B08E300950FAF356B19A331B068281EAD3CCB2492C8B11EC7238ACFC",
+      "has_private_key": false
+    },
+    "evilca_leaf": {
+      "note": "Leaf for svc.example.lab from evilca_root (issuer name collides)",
+      "subject": "O=LabDeck Test Fixtures,CN=svc.example.lab",
+      "issuer": "O=LabDeck Test Fixtures,CN=LabDeck Test Root CA",
+      "notBefore": "2026-01-01T00:00:00+00:00",
+      "notAfter": "2046-01-01T00:00:00+00:00",
+      "sha256_cert": "94718EFF83A74122F60E3C4526283582A2260523AE55EA95AD8394DAD233CE36",
+      "sha256_spki": "5CAC610FC798243132C1ABBAC81346BE6D9FFF7AAC0F58DEAA3D223BC7DBB367",
+      "has_private_key": true
+    }
+  }
+}

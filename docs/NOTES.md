@@ -182,3 +182,17 @@ Phase 1 review items folded in here:
 - Colors are Graphite (`docs/DESIGN.md` §4). `surfaceTint` is transparent so the greys do not pick up a violet elevation tint. Material You is still off unless the user turns it on.
 - A denied local-network permission does not force Unknown while a VPN is connected. VPN traffic is outside that permission. `vpnActive()` is any VPN transport, not a check that the tunnel is the saved homelab CIDR.
 - Template addresses in `192.168.1.0/24` are not a save blacklist. Only a host of `example.lab` skips live checks.
+
+## Phase 3 — browser and pins
+
+Pins are per host and port. The default is an exact SHA-256 of the leaf. A renewal that keeps the same SPKI is stored as `AUTO_RENEWED_SAME_KEY` and announced with a banner. A different key is a mismatch: the pane shows both fingerprints and Approve / Reject. Reject leaves the old pin in place.
+
+An imported CA is accepted only when `basicConstraints` says it is a CA. The path is ordered by signature, not by subject name, then checked with `CertPathValidator`. That is what stops the evil-CA fixture, whose name matches the real root and whose key does not. The CA applies only after LanGate has allowed the host.
+
+WebView privacy meta-data from Phase 1 stays. JavaScript is on. Third-party cookies, file access, and content access are off. There is no `addJavascriptInterface`. Navigation off the allowlist is blocked and logged. Copy link is immediate. The system browser opens only after a second confirm.
+
+Cookie isolation uses `androidx.webkit` profiles named `svc-<id>` when the device WebView supports them. Older WebViews share one cookie jar. About does not yet print the WebView version.
+
+Without the loopback relay, WebSockets and WebRTC are not seen by LanGate. A page can open a socket only after its own navigation was allowed. Service workers on a self-signed host do not get a cert callback, so offline or PWA behavior on those hosts will fail. The relay stays off (`LanGateRelay.ENABLED_BY_DEFAULT` is false) until Nick runs P-3 on the Fold and the WebView answers proxy 407s for pages and WebSocket upgrades. Tools shows that status. Do not flip the saved switch expecting a proxy; this build does not open the port.
+
+Android 17 Certificate Transparency applies to the platform trust manager. Leaf pins and imported CAs do not go through that manager, so a private or self-signed certificate is not failed for lacking a public CT log. ECH needs a public HTTPS record. LAN addresses and `.lab` names do not have one, and the probe omits SNI for IP literals. A LAN host that did publish ECH could be seen differently by WebView than by the probe. That case is not handled here.

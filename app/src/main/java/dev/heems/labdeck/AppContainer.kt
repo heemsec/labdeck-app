@@ -13,9 +13,16 @@ import dev.heems.labdeck.data.loadTemplate
 import dev.heems.labdeck.net.LanPolicy
 import dev.heems.labdeck.net.gatedClient
 import dev.heems.labdeck.net.LanGate
+import dev.heems.labdeck.net.tls.AndroidSystemTrust
+import dev.heems.labdeck.net.tls.CertProbe
+import dev.heems.labdeck.net.tls.LocalCaVerifier
+import dev.heems.labdeck.net.tls.TrustEvaluator
+import dev.heems.labdeck.security.pin.PinRepository
+import dev.heems.labdeck.security.pin.TrustedCaRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicReference
 
@@ -26,6 +33,18 @@ class AppContainer(context: Context) {
     private val policy = AtomicReference(settings.readNow().toPolicy())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val gate = LanGate(policy::get)
+    val renewalNotice = MutableStateFlow<String?>(null)
+    val trustedCas = TrustedCaRepository(database.trustedCas(), scope)
+    val pins = PinRepository(database.pins(), database.pinEvents(), scope) { host ->
+        renewalNotice.value = "Certificate renewed for $host (same key)"
+    }
+    val evaluator = TrustEvaluator(
+        localCa = LocalCaVerifier(trustedCas::roots, trustedCas::intermediates, System::currentTimeMillis),
+        system = AndroidSystemTrust(),
+        clock = System::currentTimeMillis,
+        autoAcceptSameKey = { settings.readNow().autoAcceptSameKey },
+    )
+    val probe = CertProbe(gate, ::recordBlocked)
     val repository = LabDeckRepository(database, gate)
     val templateExamples = loadTemplate(applicationContext).services
     val engine = CheckEngine(

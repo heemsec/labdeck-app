@@ -62,8 +62,35 @@ interface CertPinDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(pin: CertPinEntity)
 
-    @Query("SELECT * FROM cert_pins WHERE host = :host")
-    suspend fun get(host: String): CertPinEntity?
+    @Query("SELECT * FROM cert_pin")
+    fun observeAll(): Flow<List<CertPinEntity>>
+
+    @Query("SELECT * FROM cert_pin WHERE host = :host AND port = :port")
+    suspend fun get(host: String, port: Int): CertPinEntity?
+
+    @Query("DELETE FROM cert_pin WHERE host = :host AND port = :port")
+    suspend fun delete(host: String, port: Int)
+}
+
+@Dao
+interface TrustedCaDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(ca: TrustedCaEntity): Long
+
+    @Query("SELECT * FROM trusted_ca")
+    fun observeAll(): Flow<List<TrustedCaEntity>>
+
+    @Query("SELECT * FROM trusted_ca WHERE sha256 = :sha256")
+    suspend fun bySha256(sha256: String): TrustedCaEntity?
+}
+
+@Dao
+interface PinEventDao {
+    @Insert
+    suspend fun insert(event: PinEventEntity)
+
+    @Query("SELECT * FROM pin_event WHERE host = :host AND port = :port ORDER BY at DESC")
+    fun observe(host: String, port: Int): Flow<List<PinEventEntity>>
 }
 
 @Dao
