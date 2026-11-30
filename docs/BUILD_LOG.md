@@ -76,3 +76,15 @@ Replaced the placeholder with the Pulse-L adaptive icon. The concept SVGs became
 ### Verification
 
 JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. Unit tests: 319, 0 failures (`LanGateVectorTest` 310, `StatusRulesTest` 5, `HttpChecksTest` 2, `DestinationTest` 1, `StatusColorTest` 1). Lint: 0 errors. The merged debug manifest has the five app permissions plus `dev.heems.labdeck.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature). `ProfileInstallReceiver` is exported with `DUMP`. `stripDebugDebugSymbols` still packages `libandroidx.graphics.path.so` and now also `libdatastore_shared_counter.so`.
+
+### Review fixes and Graphite
+
+- Allowed IP literals now return `connectIps`, so `LanGate.decide` and `LanDns` can connect to `192.168.1.1`, ULA, and unwrapped IPv4-mapped addresses. Tests cover `decide` and `LanDns`, not only `GateEval`.
+- The vector file is locked at version 2 and 310 cases. The TTL rebinding sequence runs on one `LanGate` with a resolver that changes between steps.
+- `http://192.168.1.1` can be saved and checked. Only `example.lab` skips live checks.
+- TCP, REACH, the home probe, and `LanDns` write blocked requests.
+- A VPN still runs checks when local-network permission is denied. The probe uses the configured port or scheme, and otherwise the reach policy.
+- The gate is seeded from the saved settings before the first check.
+- `kotlinx-coroutines-android` is 1.11.0.
+- Colors are the Graphite palette. `surfaceTint` is transparent. Up is the palette teal (`#8FD3C1` / `#0F6E5A`), not a separate green. Slow is warning, Down is error, Unknown is `onSurfaceVariant`, and info is secondary. Contrast ratios are in `docs/DESIGN.md` §4. The Pulse-L mark is `#A99BFA` on a graphite background. Layout, type, and shapes are unchanged.
+- LanGate vectors are v2.1 (`vectorCount` and the section counts live in the file). Every ALLOW asserts `connectIps` through `LanGate.decide` and `LanDns`.

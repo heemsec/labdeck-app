@@ -8,7 +8,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.net.UnknownHostException
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
@@ -30,14 +33,16 @@ class LanGateVectorTest(
     private fun checkGate(root: JsonObject, vector: JsonObject) {
         val input = vector.obj("input")
         val expected = vector.obj("expected")
-        val result = GateEval.evaluate(request(input), policy(root.obj("defaultConfig"), input.objOrNull("config")))
-        assertEquals(expected.str("verdict"), result.verdict.name)
-        assertEquals(expected.str("reasonCode"), result.reasonCode.name)
-        expected.boolOrNull("resolveCalled")?.let { assertEquals(it, result.resolveCalled) }
-        expected.arrayOrNull("connectIps")?.let { ips ->
-            assertEquals(ips.map { it.jsonPrimitive.content }, result.connectIps)
-        }
-        expected.strOrNull("canonicalHost")?.let { assertEquals(it, result.canonicalHost) }
+        assertGate(
+            raw = if (input.containsKey("url")) input.str("url") else input.str("host"),
+            asUrl = input.containsKey("url"),
+            policy = policy(root.obj("defaultConfig"), input.objOrNull("config")),
+            resolvedIps = input.arrayOrNull("resolvedIps")?.map { it.jsonPrimitive.content } ?: emptyList(),
+            resolveError = input.strOrNull("resolveError") != null,
+            mode = if (input.strOrNull("mode") == "webviewPreflight") EvalMode.WEBVIEW_PREFLIGHT else EvalMode.DNS,
+            expected = expected,
+            dnsHost = dnsHost(input),
+        )
     }
 
     private fun checkConfig(vector: JsonObject) {
@@ -80,31 +85,96 @@ class LanGateVectorTest(
         if (normalized != null) {
             assertEquals(normalized, actual.normalized)
             val gateExpected = expected.obj("gate")
-            val gate = GateEval.evaluate(
-                GateRequest(
-                    raw = normalized,
-                    isUrl = true,
-                    resolvedIps = input.arrayOrNull("resolvedIps")?.map { it.jsonPrimitive.content } ?: emptyList(),
-                ),
-                policy(root.obj("defaultConfig"), null),
+            assertGate(
+                raw = normalized,
+                asUrl = true,
+                policy = policy(root.obj("defaultConfig"), null),
+                resolvedIps = input.arrayOrNull("resolvedIps")?.map { it.jsonPrimitive.content } ?: emptyList(),
+                resolveError = false,
+                mode = EvalMode.DNS,
+                expected = gateExpected,
+                dnsHost = dnsHostFromUrl(normalized),
             )
-            assertEquals(gateExpected.str("verdict"), gate.verdict.name)
-            assertEquals(gateExpected.str("reasonCode"), gate.reasonCode.name)
         }
+    }
+
+    private fun assertGate(
+        raw: String,
+        asUrl: Boolean,
+        policy: LanPolicy,
+        resolvedIps: List<String>,
+        resolveError: Boolean,
+        mode: EvalMode,
+        expected: JsonObject,
+        dnsHost: String?,
+    ) {
+        val calls = AtomicInteger()
+        val gate = LanGate(
+            policy = { policy },
+            resolver = HostResolver {
+                calls.incrementAndGet()
+                if (resolveError) throw UnknownHostException(it)
+                resolvedIps
+            },
+        )
+        val before = calls.get()
+        val decision = gate.decide(raw, mode, asUrl = asUrl)
+        assertEquals(expected.str("verdict") == "ALLOW", decision.allowed)
+        assertEquals(expected.str("reasonCode"), decision.reasonCode.name)
+        expected.boolOrNull("resolveCalled")?.let { assertEquals(it, calls.get() > before) }
+        expected.arrayOrNull("connectIps")?.let { ips ->
+            assertEquals(ips.map { it.jsonPrimitive.content }, decision.connectIps)
+        }
+        expected.strOrNull("canonicalHost")?.let { assertEquals(it, decision.host) }
+        if (mode == EvalMode.DNS) {
+            val dns = LanDns(gate)
+            if (!asUrl) {
+                if (decision.allowed) {
+                    assertDns(dns, raw, decision)
+                } else {
+                    assertThrows(UnknownHostException::class.java) { dns.lookup(raw) }
+                }
+            } else if (dnsHost != null && decision.allowed) {
+                assertDns(dns, dnsHost, decision)
+            } else if (dnsHost != null && !gate.decide(dnsHost).allowed) {
+                assertThrows(UnknownHostException::class.java) { dns.lookup(dnsHost) }
+            } else if (dnsHost != null) {
+                dns.lookup(dnsHost)
+            }
+        }
+    }
+
+    private fun assertDns(dns: LanDns, host: String, decision: dev.heems.labdeck.net.GateDecision) {
+        val lookedUp = dns.lookup(host)
+        assertEquals(decision.connectIps.size, lookedUp.size)
+        assertEquals(
+            decision.addresses.map { it.address.toList() },
+            lookedUp.map { it.address.toList() },
+        )
     }
 
     private fun vector(root: JsonObject, name: String): JsonObject =
         root.array(name).map { it.jsonObject }.first { it.str("id") == id }
 
-    private fun request(input: JsonObject): GateRequest {
-        val isUrl = input.containsKey("url")
-        return GateRequest(
-            raw = if (isUrl) input.str("url") else input.str("host"),
-            isUrl = isUrl,
-            resolvedIps = input.arrayOrNull("resolvedIps")?.map { it.jsonPrimitive.content } ?: emptyList(),
-            resolveError = input.strOrNull("resolveError") != null,
-            mode = if (input.strOrNull("mode") == "webviewPreflight") EvalMode.WEBVIEW_PREFLIGHT else EvalMode.DNS,
-        )
+    private fun dnsHost(input: JsonObject): String? {
+        input.strOrNull("host")?.let { return cleanHost(it) }
+        return input.strOrNull("url")?.let(::dnsHostFromUrl)
+    }
+
+    private fun dnsHostFromUrl(url: String): String? {
+        val trimmed = url.trim()
+        if ("://" !in trimmed) return null
+        val auth = trimmed.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+        if (auth.isEmpty() || '@' in auth) return null
+        return cleanHost(auth.substringBefore(':').let { if (auth.startsWith("[")) auth else it })
+    }
+
+    private fun cleanHost(raw: String): String? {
+        var host = raw.trim()
+        if (host.startsWith("[") && "]" in host) host = host.substring(1, host.indexOf(']'))
+        host = host.substringBefore('%')
+        if (host.isBlank() || host.any { it <= ' ' }) return null
+        return host
     }
 
     private fun policy(defaults: JsonObject, override: JsonObject?): LanPolicy {

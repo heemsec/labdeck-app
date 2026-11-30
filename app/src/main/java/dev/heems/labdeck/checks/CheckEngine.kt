@@ -4,6 +4,8 @@ import dev.heems.labdeck.data.CheckResultEntity
 import dev.heems.labdeck.data.LabDeckDatabase
 import dev.heems.labdeck.data.ServiceEntity
 import dev.heems.labdeck.data.SettingsStore
+import dev.heems.labdeck.data.isPlaceholderUrl
+import dev.heems.labdeck.net.GateDecision
 import dev.heems.labdeck.net.LanGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +34,7 @@ class CheckEngine(
     private val http: OkHttpClient,
     private val permitted: () -> Boolean,
     private val vpnActive: () -> Boolean,
+    private val onBlocked: (String, String) -> Unit,
 ) {
     private val mutex = Mutex()
     private val _phase = MutableStateFlow(CheckPhase())
@@ -52,7 +55,8 @@ class CheckEngine(
         withContext(Dispatchers.IO) {
             val service = database.services().get(id) ?: return@withContext
             val snapshot = snapshot()
-            checkOne(service, snapshot.home || snapshot.vpn, snapshot.permitted)
+            val atHome = (snapshot.permitted && snapshot.home) || snapshot.vpn
+            checkOne(service, atHome, permissionOff = !snapshot.permitted && !snapshot.vpn)
         }
     }
 
@@ -63,15 +67,20 @@ class CheckEngine(
         val vpn = vpnActive()
         val home = allowed && current.probeHost.isNotBlank() && hostAnswers(current.probeHost, 1_500)
         _phase.value = _phase.value.copy(home = home, vpn = vpn, permitted = allowed)
-        val atHome = allowed && (home || vpn)
-        services.forEach { service -> checkOne(service, atHome, allowed) }
+        val atHome = (allowed && home) || vpn
+        services.forEach { service -> checkOne(service, atHome, permissionOff = !allowed && !vpn) }
     }
 
     private suspend fun snapshot(): CheckPhase = _phase.value
 
-    private suspend fun checkOne(service: ServiceEntity, atHome: Boolean, allowed: Boolean) {
-        if (!allowed || !atHome) {
-            write(service, Status.UNKNOWN, 0, null, null, if (!allowed) "Local network permission is off" else "Away")
+    private suspend fun checkOne(service: ServiceEntity, atHome: Boolean, permissionOff: Boolean) {
+        if (!atHome) {
+            val reason = if (permissionOff) "Local network permission is off" else "Away"
+            write(service, Status.UNKNOWN, 0, null, null, reason)
+            return
+        }
+        if (isPlaceholderUrl(service.url)) {
+            write(service, Status.UNKNOWN, service.failureStreak, null, null, "Example address")
             return
         }
         if (service.checkType == dev.heems.labdeck.data.CheckType.HA_ENTITY.name) {
@@ -104,7 +113,10 @@ class CheckEngine(
         val target = endpoint(raw, explicitPort) ?: return HttpSample(null, 0, null, "invalid address")
         val started = System.nanoTime()
         val decision = gate.decide(target.host)
-        if (!decision.allowed) return HttpSample(null, 0, null, decision.reason)
+        if (!decision.allowed) {
+            recordBlock(decision, target.host)
+            return HttpSample(null, 0, null, decision.reason)
+        }
         val address = decision.addresses.firstOrNull() ?: return HttpSample(null, 0, null, "did not resolve")
         val ok = connect(address, target.port, timeoutMs.toInt())
         val latency = ((System.nanoTime() - started) / 1_000_000L).coerceAtLeast(0)
@@ -115,7 +127,10 @@ class CheckEngine(
         val target = endpoint(raw, explicitPort = false) ?: return HttpSample(null, 0, null, "invalid address")
         if (target.explicit) return tcpSample(raw, timeoutMs, explicitPort = true)
         val decision = gate.decide(target.host)
-        if (!decision.allowed) return HttpSample(null, 0, null, decision.reason)
+        if (!decision.allowed) {
+            recordBlock(decision, target.host)
+            return HttpSample(null, 0, null, decision.reason)
+        }
         val address = decision.addresses.firstOrNull() ?: return HttpSample(null, 0, null, "did not resolve")
         val started = System.nanoTime()
         val reachable = try {
@@ -135,11 +150,28 @@ class CheckEngine(
         return HttpSample(null, ((System.nanoTime() - started) / 1_000_000L).coerceAtLeast(0), null, "No reply")
     }
 
-    private fun hostAnswers(host: String, timeoutMs: Int): Boolean {
-        val decision = gate.decide(host)
-        if (!decision.allowed) return false
+    private fun hostAnswers(raw: String, timeoutMs: Int): Boolean {
+        val target = endpoint(raw, explicitPort = false) ?: return false
+        val decision = gate.decide(target.host)
+        if (!decision.allowed) {
+            recordBlock(decision, target.host)
+            return false
+        }
         val address = decision.addresses.firstOrNull() ?: return false
+        if (target.explicit || "://" in raw.trim()) {
+            return connect(address, target.port, timeoutMs)
+        }
+        val reachable = try {
+            address.isReachable(timeoutMs.coerceAtMost(1_500))
+        } catch (_: Exception) {
+            false
+        }
+        if (reachable) return true
         return connect(address, 80, timeoutMs) || connect(address, 443, timeoutMs)
+    }
+
+    private fun recordBlock(decision: GateDecision, fallbackHost: String) {
+        onBlocked(decision.host.ifBlank { fallbackHost }, decision.reason)
     }
 
     private fun connect(address: InetAddress, port: Int, timeoutMs: Int): Boolean {

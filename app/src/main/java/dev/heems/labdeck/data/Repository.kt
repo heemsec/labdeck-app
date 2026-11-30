@@ -8,7 +8,6 @@ import java.util.UUID
 class LabDeckRepository(
     private val database: LabDeckDatabase,
     private val gate: LanGate,
-    private val exampleUrls: Set<String>,
 ) {
     val services = database.services().observe()
     val latestResults = database.results().observeLatest()
@@ -16,10 +15,12 @@ class LabDeckRepository(
 
     suspend fun save(service: ServiceEntity): GateDecision {
         val normalized = service.url.trim()
-        if (exampleUrls.contains(normalized.lowercase())) {
-            return GateDecision(false, normalized, LanReasonCode.BLOCKED_MALFORMED)
+        if (isPlaceholderUrl(normalized)) {
+            val sort = if (service.sortOrder == 0) database.services().maxSort() + 1 else service.sortOrder
+            database.services().upsert(service.copy(url = normalized, sortOrder = sort))
+            return GateDecision(true, "example.lab", LanReasonCode.ALLOWED_NAME_RESOLVED_PRIVATE)
         }
-        val decision = gate.decide(normalized)
+        val decision = gate.decide(normalized, asUrl = true)
         if (!decision.allowed) {
             database.blocked().insert(
                 BlockedRequestEntity(

@@ -1,16 +1,25 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "LabDeck LanGate test vectors",
-  "version": 2,
+  "version": 2.1,
   "generated": "2026-11-30",
+  "vectorCount": 311,
+  "gateVectorCount": 236,
+  "configVectorCount": 56,
+  "normalizationVectorCount": 19,
   "sources": [
     "SPEC.md section 2 rule 1",
     "PHASE2.md scope 1",
     "helper/feasibility.md 6.1, 6.6, 6.7, 6.11",
-    "LabDeck App decisions 2026-11-30 (v2): fe80 blocked, up to 4 VPN CIDRs, public CIDR needs confirmation, defaults lab/home.arpa/internal, subdomains only, no bundled PSL, editor https:// auto-prefix"
+    "LabDeck App decisions 2026-11-30 (v2): fe80 blocked, up to 4 VPN CIDRs, public CIDR needs confirmation, defaults lab/home.arpa/internal, subdomains only, no bundled PSL, editor https:// auto-prefix",
+    "LabDeck App decisions 2026-11-30 (v2.1): every ALLOW states expected.connectIps (IP literals canonicalized, IPv4-mapped unwrapped; names use the allowed answers) and IP literals set resolveCalled false"
   ],
   "schemaDescription": {
-    "vectors[]": "Gate evaluations. Feed input to LanGate and compare every field present in expected; absent fields are unspecified.",
+    "vectorCount": "Total of vectors + configVectors + normalizationVectors. Assert this and the per-section counts in the Kotlin test.",
+    "gateVectorCount": "len(vectors).",
+    "configVectorCount": "len(configVectors).",
+    "normalizationVectorCount": "len(normalizationVectors).",
+    "vectors[]": "Gate evaluations. Feed input to LanGate and compare every field present in expected; absent fields are unspecified. In v2.1 every ALLOW includes connectIps.",
     "configVectors[]": "Settings/import-time validation of one user suffix (input.suffix) or the whole VPN CIDR list (input.vpnCidrs, input.userConfirmedPublic default false).",
     "normalizationVectors[]": "Service-editor normalisation of a typed URL (input.raw) before save. expected.normalized is the exact stored string; expected.gate is LanGate's verdict on that string (with input.resolvedIps for names). LanGate itself never adds a scheme.",
     "id": "Stable id '<category>-NNN'. Retired ids are never reused (see langate-vectors.md CHANGELOG).",
@@ -23,8 +32,8 @@
     "input.config": "Overrides defaultConfig: suffixes (list, without leading dot) and vpnCidrs (list of 0-4 CIDR strings). The gate trusts the stored config; validation happens at save/import time (configVectors).",
     "expected.verdict": "ALLOW | BLOCK (proposed; PHASE2.md defines no enum).",
     "expected.reasonCode": "See reasonCodes. Also what the blocked-requests log stores.",
-    "expected.resolveCalled": "false = decided without any DNS query. true = a lookup happens.",
-    "expected.connectIps": "dns mode only: the exact list Dns.lookup returns to OkHttp.",
+    "expected.resolveCalled": "false = decided without any DNS query (always false for an IP literal). true = a lookup happens. Present on every ALLOW in v2.1.",
+    "expected.connectIps": "The exact list Dns.lookup returns to OkHttp. Required on every ALLOW. For an IP literal: a one-element list of the address, canonicalized (IPv6 compressed lowercase, brackets and zone ids dropped, IPv4-mapped ::ffff: unwrapped to IPv4). For a name: the allowed answers in resolver order (dns mode filters; webviewPreflight has no ALLOW with mixed answers). Omitted on BLOCK.",
     "expected.canonicalHost": "Normalised host the gate matched on (lowercase, one trailing dot stripped, punycode).",
     "configVectors expected": "result VALID | WARN_CONFIRM_REQUIRED | INVALID; canonical (string for a suffix, list for vpnCidrs); warnings (list of codes for a suffix, list of {index, code} for vpnCidrs); reasonCode and index (offending entry) when not VALID.",
     "sequence": "Vectors sharing sequence.group run in step order against one LanGate instance with a resolver whose answer changes between steps.",
@@ -126,7 +135,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": false
       },
       "reason": "Typical LAN host in 192.168/16."
     },
@@ -138,7 +151,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "10.0.0.5"
+        ],
+        "resolveCalled": false
       },
       "reason": "10/8 host."
     },
@@ -150,7 +167,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "172.20.0.3"
+        ],
+        "resolveCalled": false
       },
       "reason": "Docker-style 172.16/12 host."
     },
@@ -162,9 +183,29 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.255"
+        ],
+        "resolveCalled": false
       },
       "reason": "Directed broadcast of a /24 is still inside 192.168/16. LanGate has no subnet mask, so it cannot tell; broadcast handling belongs to the WOL tool, not the gate."
+    },
+    {
+      "id": "ipv4-private-005",
+      "category": "ipv4-private",
+      "input": {
+        "host": "192.168.1.1"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "resolveCalled": false,
+        "connectIps": [
+          "192.168.1.1"
+        ]
+      },
+      "reason": "Typical home-router / home-probe address in 192.168/16."
     },
     {
       "id": "ipv4-private-edge-001",
@@ -174,7 +215,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "10.0.0.0"
+        ],
+        "resolveCalled": false
       },
       "reason": "First address of 10/8."
     },
@@ -186,7 +231,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "10.255.255.255"
+        ],
+        "resolveCalled": false
       },
       "reason": "Last address of 10/8."
     },
@@ -222,7 +271,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "172.16.0.0"
+        ],
+        "resolveCalled": false
       },
       "reason": "First address of 172.16/12."
     },
@@ -234,7 +287,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "172.31.255.255"
+        ],
+        "resolveCalled": false
       },
       "reason": "Last address of 172.16/12."
     },
@@ -270,7 +327,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.0.0"
+        ],
+        "resolveCalled": false
       },
       "reason": "First address of 192.168/16."
     },
@@ -282,7 +343,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.255.255"
+        ],
+        "resolveCalled": false
       },
       "reason": "Last address of 192.168/16."
     },
@@ -570,7 +635,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_IPV6_ULA"
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fd12:3456:789a::10"
+        ],
+        "resolveCalled": false
       },
       "reason": "ULA fd00::/8 (the half of fc00::/7 actually used)."
     },
@@ -582,7 +651,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_IPV6_ULA"
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fc00::1"
+        ],
+        "resolveCalled": false
       },
       "reason": "First /8 of fc00::/7; per PHASE2 the whole /7 is allowed."
     },
@@ -594,7 +667,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_IPV6_ULA"
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"
+        ],
+        "resolveCalled": false
       },
       "reason": "Last address of fc00::/7."
     },
@@ -606,7 +683,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_IPV6_ULA"
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fd00::10"
+        ],
+        "resolveCalled": false
       },
       "reason": "Bracketed literal in a host field is accepted."
     },
@@ -618,7 +699,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_IPV6_ULA"
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fd00::10"
+        ],
+        "resolveCalled": false
       },
       "reason": "Uppercase, uncompressed form canonicalises to fd00::10."
     },
@@ -630,7 +715,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_IPV6_ULA"
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fd7a:115c:a1e0::1"
+        ],
+        "resolveCalled": false
       },
       "reason": "Tailscale's IPv6 range is ULA, so it is allowed even without a VPN CIDR."
     },
@@ -822,7 +911,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": false
       },
       "reason": "IPv4-mapped: unwrap and judge the IPv4 (java.net returns Inet4Address for this; Chromium connects to the IPv4)."
     },
@@ -834,7 +927,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": false
       },
       "reason": "Same mapped address in hex form."
     },
@@ -997,7 +1094,11 @@
       "expected": {
         "verdict": "ALLOW",
         "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
-        "canonicalHost": "nas.lab"
+        "canonicalHost": "nas.lab",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "Suffix match is case-insensitive; canonical lowercase."
     },
@@ -1013,7 +1114,11 @@
       "expected": {
         "verdict": "ALLOW",
         "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
-        "canonicalHost": "nas.lab"
+        "canonicalHost": "nas.lab",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "One trailing dot (FQDN form) is stripped before matching."
     },
@@ -1028,7 +1133,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "Underscore tolerated in labels (common in homelab names; WHATWG and OkHttp accept it)."
     },
@@ -1160,7 +1269,8 @@
         "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
         "connectIps": [
           "fd00::20"
-        ]
+        ],
+        "resolveCalled": true
       },
       "reason": "AAAA-only ULA answer."
     },
@@ -1175,7 +1285,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "::ffff:192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "Mapped private answer is unwrapped."
     },
@@ -1259,7 +1373,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.30"
+        ],
+        "resolveCalled": true
       },
       "reason": "User added .local. mDNS .local resolution may not be available; failure is RESOLVE_FAILED."
     },
@@ -1321,7 +1439,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.40"
+        ],
+        "resolveCalled": true
       },
       "reason": "RFC 8375 home.arpa is a default suffix."
     },
@@ -1357,7 +1479,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "10.1.1.9"
+        ],
+        "resolveCalled": true
       },
       "reason": ".internal (ICANN-reserved private TLD) is a default suffix."
     },
@@ -1409,7 +1535,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": true
       },
       "reason": "User added 'lan'."
     },
@@ -1430,7 +1560,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": true
       },
       "reason": "Stored suffix with leading/trailing dot and caps still matches (normalise at save time; the gate tolerates it)."
     },
@@ -1467,7 +1601,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": true
       },
       "reason": "User suffix for a split-DNS domain, resolving private."
     },
@@ -1531,7 +1669,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": true
       },
       "reason": "Dynamic-DNS user zone as suffix."
     },
@@ -1567,7 +1709,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "A label equal to the suffix is fine as long as it is a subdomain."
     },
@@ -1643,7 +1789,8 @@
         "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
         "connectIps": [
           "192.168.1.20"
-        ]
+        ],
+        "resolveCalled": true
       },
       "reason": "Mixed answers, OkHttp Dns mode: return only vetted IPs, so the socket can only reach 192.168.1.20. Dropped IPs are logged."
     },
@@ -1679,7 +1826,8 @@
         "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
         "connectIps": [
           "192.168.1.20"
-        ]
+        ],
+        "resolveCalled": true
       },
       "reason": "Dual-stack LAN host with an ISP-delegated GUA AAAA: Dns mode filters to the IPv4."
     },
@@ -1713,7 +1861,12 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20",
+          "fd00::20"
+        ],
+        "resolveCalled": true
       },
       "reason": "All answers private: WebView preflight passes."
     },
@@ -1773,7 +1926,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": true
       },
       "reason": "A .lab name that looks like an IP is just a name; judged by its answer."
     },
@@ -1807,7 +1964,8 @@
         "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
         "connectIps": [
           "192.168.1.20"
-        ]
+        ],
+        "resolveCalled": true
       },
       "reason": "Link-local AAAA is dropped (v2 blocks fe80::/10); OkHttp gets only the IPv4."
     },
@@ -1845,7 +2003,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": true
       },
       "reason": "User accepted the nip.io warning: allowed only because the answer is private."
     },
@@ -1929,7 +2091,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": true
       },
       "reason": "Accepted residual risk: a name the user does not control that points at a private IP is allowed. It can only ever reach the LAN, which LanGate allows anyway by IP."
     },
@@ -1965,7 +2131,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "TTL-change sequence step 1: every lookup/connection is judged fresh; never cache a verdict per name (an earlier ALLOW must not carry over, an earlier BLOCK must not stick).",
       "sequence": {
@@ -2005,7 +2175,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "TTL-change sequence step 3: every lookup/connection is judged fresh; never cache a verdict per name (an earlier ALLOW must not carry over, an earlier BLOCK must not stick).",
       "sequence": {
@@ -2027,7 +2201,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_VPN_CIDR"
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "100.101.1.2"
+        ],
+        "resolveCalled": false
       },
       "reason": "Tailscale address with VPN CIDR 100.64.0.0/10 configured."
     },
@@ -2073,7 +2251,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_VPN_CIDR"
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "100.101.1.2"
+        ],
+        "resolveCalled": false
       },
       "reason": "Mapped form unwraps before the VPN check."
     },
@@ -2097,7 +2279,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "100.101.1.2"
+        ],
+        "resolveCalled": true
       },
       "reason": "MagicDNS name via user suffix; resolved IP inside the VPN CIDR counts as private for the rebinding check."
     },
@@ -2135,7 +2321,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "10.8.0.5"
+        ],
+        "resolveCalled": false
       },
       "reason": "WireGuard subnet inside 10/8: already private; reason stays PRIVATE."
     },
@@ -2152,7 +2342,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "10.9.0.5"
+        ],
+        "resolveCalled": false
       },
       "reason": "A VPN CIDR never narrows the RFC1918 allowlist."
     },
@@ -2169,7 +2363,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_VPN_CIDR"
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "2001:db8:abcd::10"
+        ],
+        "resolveCalled": false
       },
       "reason": "IPv6 VPN CIDR (one CIDR total, either family)."
     },
@@ -2220,7 +2418,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_VPN_CIDR"
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "203.0.113.5"
+        ],
+        "resolveCalled": false
       },
       "reason": "Public single-host VPN CIDR the user explicitly confirmed at save time (see config-vpn-cidr). The gate trusts the stored, validated config."
     },
@@ -2255,7 +2457,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_VPN_CIDR"
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "100.101.1.2"
+        ],
+        "resolveCalled": false
       },
       "reason": "Two CIDRs, mixed families: IPv4 entry matches."
     },
@@ -2273,7 +2479,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_VPN_CIDR"
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "2001:db8:abcd::10"
+        ],
+        "resolveCalled": false
       },
       "reason": "Two CIDRs: IPv6 entry matches."
     },
@@ -2311,7 +2521,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_VPN_CIDR"
+        "reasonCode": "ALLOWED_VPN_CIDR",
+        "connectIps": [
+          "203.0.113.9"
+        ],
+        "resolveCalled": false
       },
       "reason": "Matches the 4th (last allowed) entry."
     },
@@ -2389,7 +2603,8 @@
         "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
         "connectIps": [
           "198.51.100.20"
-        ]
+        ],
+        "resolveCalled": true
       },
       "reason": "A resolved IP inside any VPN CIDR counts as private."
     },
@@ -2401,7 +2616,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": false
       },
       "reason": "Ports are not restricted."
     },
@@ -2416,7 +2635,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "Path, query and fragment are ignored."
     },
@@ -2432,7 +2655,11 @@
       "expected": {
         "verdict": "ALLOW",
         "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
-        "canonicalHost": "nas.lab"
+        "canonicalHost": "nas.lab",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "Scheme and host are case-insensitive."
     },
@@ -2444,7 +2671,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": false
       },
       "reason": "Leading/trailing whitespace trimmed, as both OkHttp HttpUrl and WHATWG do."
     },
@@ -2459,7 +2690,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "ws/wss accepted (HA, noVNC, Uptime Kuma use WebSockets; OkHttp maps them to http/https)."
     },
@@ -2471,7 +2706,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.10"
+        ],
+        "resolveCalled": false
       },
       "reason": "wss to a private IP."
     },
@@ -2483,7 +2722,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_IPV6_ULA"
+        "reasonCode": "ALLOWED_IPV6_ULA",
+        "connectIps": [
+          "fd00::10"
+        ],
+        "resolveCalled": false
       },
       "reason": "Bracketed IPv6 with port."
     },
@@ -2495,7 +2738,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": false
       },
       "reason": "Mapped literal in a URL."
     },
@@ -2507,7 +2754,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_PRIVATE_IPV4"
+        "reasonCode": "ALLOWED_PRIVATE_IPV4",
+        "connectIps": [
+          "192.168.1.1"
+        ],
+        "resolveCalled": false
       },
       "reason": "Authority ends at '#': the host really is 192.168.1.1."
     },
@@ -3007,7 +3258,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "63-octet label is the maximum."
     },
@@ -3034,7 +3289,11 @@
       },
       "expected": {
         "verdict": "ALLOW",
-        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+        "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "253-character name (maximum, excluding trailing dot)."
     },
@@ -3254,7 +3513,11 @@
       "expected": {
         "verdict": "ALLOW",
         "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
-        "canonicalHost": "xn--ns-mia.lab"
+        "canonicalHost": "xn--ns-mia.lab",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "IDN label converted with UTS-46 to punycode before matching."
     },
@@ -3270,7 +3533,11 @@
       "expected": {
         "verdict": "ALLOW",
         "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
-        "canonicalHost": "xn--ns-mia.lab"
+        "canonicalHost": "xn--ns-mia.lab",
+        "connectIps": [
+          "192.168.1.20"
+        ],
+        "resolveCalled": true
       },
       "reason": "Already-punycode form."
     },
@@ -4368,7 +4635,11 @@
         "normalized": "https://nas.lab/",
         "gate": {
           "verdict": "ALLOW",
-          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "192.168.1.20"
+          ],
+          "resolveCalled": true
         }
       },
       "reason": "Missing scheme: editor adds https:// and a root path."
@@ -4387,7 +4658,11 @@
         "normalized": "https://nas.lab:8123/",
         "gate": {
           "verdict": "ALLOW",
-          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "192.168.1.20"
+          ],
+          "resolveCalled": true
         }
       },
       "reason": "host:port is not mistaken for a scheme (colon followed by a digit)."
@@ -4403,7 +4678,11 @@
         "normalized": "https://192.168.1.10:8006/",
         "gate": {
           "verdict": "ALLOW",
-          "reasonCode": "ALLOWED_PRIVATE_IPV4"
+          "reasonCode": "ALLOWED_PRIVATE_IPV4",
+          "connectIps": [
+            "192.168.1.10"
+          ],
+          "resolveCalled": false
         }
       },
       "reason": "IPv4 with port."
@@ -4419,7 +4698,11 @@
         "normalized": "https://192.168.1.10:8006/#v1",
         "gate": {
           "verdict": "ALLOW",
-          "reasonCode": "ALLOWED_PRIVATE_IPV4"
+          "reasonCode": "ALLOWED_PRIVATE_IPV4",
+          "connectIps": [
+            "192.168.1.10"
+          ],
+          "resolveCalled": false
         }
       },
       "reason": "Fragment kept; root path inserted before it."
@@ -4438,7 +4721,11 @@
         "normalized": "https://nas.lab/admin",
         "gate": {
           "verdict": "ALLOW",
-          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "192.168.1.20"
+          ],
+          "resolveCalled": true
         }
       },
       "reason": "Trimmed; host lowercased; path kept as typed."
@@ -4457,7 +4744,11 @@
         "normalized": "https://nas.lab/",
         "gate": {
           "verdict": "ALLOW",
-          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "192.168.1.20"
+          ],
+          "resolveCalled": true
         }
       },
       "reason": "Protocol-relative: https: added."
@@ -4476,7 +4767,11 @@
         "normalized": "http://nas.lab/",
         "gate": {
           "verdict": "ALLOW",
-          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "192.168.1.20"
+          ],
+          "resolveCalled": true
         }
       },
       "reason": "An explicit http:// is respected, never upgraded."
@@ -4495,7 +4790,11 @@
         "normalized": "https://grafana.internal:3000/",
         "gate": {
           "verdict": "ALLOW",
-          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE"
+          "reasonCode": "ALLOWED_NAME_RESOLVED_PRIVATE",
+          "connectIps": [
+            "10.1.1.9"
+          ],
+          "resolveCalled": true
         }
       },
       "reason": "Scheme and host lowercased; default suffix .internal."
@@ -4511,7 +4810,11 @@
         "normalized": "https://[fd00::10]:8080/",
         "gate": {
           "verdict": "ALLOW",
-          "reasonCode": "ALLOWED_IPV6_ULA"
+          "reasonCode": "ALLOWED_IPV6_ULA",
+          "connectIps": [
+            "fd00::10"
+          ],
+          "resolveCalled": false
         }
       },
       "reason": "Bracketed IPv6 with port."
@@ -4527,7 +4830,11 @@
         "normalized": "https://[fd00::10]/",
         "gate": {
           "verdict": "ALLOW",
-          "reasonCode": "ALLOWED_IPV6_ULA"
+          "reasonCode": "ALLOWED_IPV6_ULA",
+          "connectIps": [
+            "fd00::10"
+          ],
+          "resolveCalled": false
         }
       },
       "reason": "Bare IPv6 is bracketed (otherwise 'fd00:' would look like a scheme)."

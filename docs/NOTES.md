@@ -178,4 +178,7 @@ Phase 1 review items folded in here:
 - Every Material type role uses Manrope. Data styles stay IBM Plex Mono.
 - About names the OFL fonts, Material Symbols (Apache 2.0), and the modified selfh.st icons, and points takedown requests at a GitHub issue titled Takedown.
 - CI checksums the command-line tools zip before unzip. Actions are pinned by commit SHA with a version comment.
-- CI runs on pull requests and on pushes to `main` and `v*` tags, and cancels a stale run. The Pulse-L end cap and the solid monochrome disc match the source SVG and stay as they are.
+- CI runs on pull requests and on pushes to `main` and `v*` tags, and cancels a stale run. The Pulse-L shape stays. Its background is graphite and the mark is `#A99BFA`.
+- Colors are Graphite (`docs/DESIGN.md` §4). `surfaceTint` is transparent so the greys do not pick up a violet elevation tint. Material You is still off unless the user turns it on.
+- A denied local-network permission does not force Unknown while a VPN is connected. VPN traffic is outside that permission. `vpnActive()` is any VPN transport, not a check that the tunnel is the saved homelab CIDR.
+- Template addresses in `192.168.1.0/24` are not a save blacklist. Only a host of `example.lab` skips live checks.

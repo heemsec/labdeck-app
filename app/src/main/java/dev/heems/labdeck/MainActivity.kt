@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
             SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
         }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
-        window.decorView.setBackgroundColor(if (dark) 0xFF14121A.toInt() else 0xFFFCF8FF.toInt())
+        window.decorView.setBackgroundColor(if (dark) 0xFF0F1012.toInt() else 0xFFF6F6F7.toInt())
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
                 LabDeckRoot()

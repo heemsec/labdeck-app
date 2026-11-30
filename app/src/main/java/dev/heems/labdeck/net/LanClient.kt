@@ -46,7 +46,7 @@ fun gatedClient(
     onBlocked: (String, String) -> Unit,
 ): OkHttpClient {
     return OkHttpClient.Builder()
-        .dns(LanDns(gate))
+        .dns(LanDns(gate, onBlocked))
         .addInterceptor(LanInterceptor(gate, onBlocked = onBlocked))
         .addNetworkInterceptor(LanInterceptor(gate, redirectsOnly = true, onBlocked = onBlocked))
         .build()

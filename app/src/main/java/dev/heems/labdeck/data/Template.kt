@@ -36,5 +36,16 @@ fun loadTemplate(context: Context): TemplateFile {
     return templateJson.decodeFromString(text)
 }
 
-fun exampleUrls(template: TemplateFile): Set<String> =
-    template.services.map { it.url.trim().lowercase() }.toSet()
+fun isPlaceholderUrl(url: String): Boolean {
+    val host = url.trim()
+        .substringAfter("://")
+        .substringBefore("/")
+        .substringBefore("?")
+        .substringBefore("#")
+        .substringAfterLast("@")
+        .removePrefix("[")
+        .substringBefore("]")
+        .substringBefore(":")
+        .lowercase()
+    return host == "example.lab"
+}

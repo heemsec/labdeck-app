@@ -55,10 +55,11 @@ object GateEval {
         when (parsed) {
             is HostKind.Block -> return done(parsed.code, false, emptyList(), null)
             is HostKind.Ip -> {
-                val (allowed, code) = classify(parsed.address, policy.vpnCidrs)
-                return done(code, false, emptyList(), null).let {
-                    if (allowed) it.copy(verdict = LanVerdict.ALLOW) else it
-                }
+                val plain = unwrapMapped(parsed.address)
+                val (allowed, code) = classify(plain, policy.vpnCidrs)
+                val literal = formatLiteral(plain)
+                val ips = if (allowed) listOf(literal) else emptyList()
+                return done(code, false, ips, literal)
             }
             is HostKind.Name -> {
                 if (!suffixMatches(parsed.name, policy.suffixes)) {
@@ -217,22 +218,40 @@ object GateEval {
         return InetAddress.getByAddress(strictBytes(text))
     }
 
-    private fun classify(address: InetAddress, vpns: List<Cidr>): Pair<Boolean, LanReasonCode> {
-        for (rule in deny) {
-            if (rule.cidr.contains(address)) return false to rule.code
+    private fun unwrapMapped(address: InetAddress): InetAddress {
+        if (address !is Inet6Address) return address
+        val bytes = address.address
+        val mappedPrefix = byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff.toByte(), 0xff.toByte())
+        if (!bytes.copyOfRange(0, 12).contentEquals(mappedPrefix)) return address
+        return InetAddress.getByAddress(bytes.copyOfRange(12, 16))
+    }
+
+    private fun formatLiteral(address: InetAddress): String {
+        val bytes = address.address
+        return if (bytes.size == 4) {
+            bytes.joinToString(".") { (it.toInt() and 0xff).toString() }
+        } else {
+            compressIpv6(bytes)
         }
-        val matchedVpn = vpns.any { it.contains(address) }
+    }
+
+    private fun classify(address: InetAddress, vpns: List<Cidr>): Pair<Boolean, LanReasonCode> {
+        val plain = unwrapMapped(address)
+        for (rule in deny) {
+            if (rule.cidr.contains(plain)) return false to rule.code
+        }
+        val matchedVpn = vpns.any { it.contains(plain) }
         if (matchedVpn) {
-            if (address is Inet4Address && private4.any { it.contains(address) }) return true to LanReasonCode.ALLOWED_PRIVATE_IPV4
-            if (address is Inet6Address && ula.contains(address)) return true to LanReasonCode.ALLOWED_IPV6_ULA
+            if (plain is Inet4Address && private4.any { it.contains(plain) }) return true to LanReasonCode.ALLOWED_PRIVATE_IPV4
+            if (plain is Inet6Address && ula.contains(plain)) return true to LanReasonCode.ALLOWED_IPV6_ULA
             return true to LanReasonCode.ALLOWED_VPN_CIDR
         }
-        if (address is Inet4Address) {
-            if (private4.any { it.contains(address) }) return true to LanReasonCode.ALLOWED_PRIVATE_IPV4
-            if (cgnat.contains(address)) return false to LanReasonCode.BLOCKED_CGNAT_NO_VPN
+        if (plain is Inet4Address) {
+            if (private4.any { it.contains(plain) }) return true to LanReasonCode.ALLOWED_PRIVATE_IPV4
+            if (cgnat.contains(plain)) return false to LanReasonCode.BLOCKED_CGNAT_NO_VPN
             return false to LanReasonCode.BLOCKED_NOT_PRIVATE
         }
-        if (ula.contains(address)) return true to LanReasonCode.ALLOWED_IPV6_ULA
+        if (ula.contains(plain)) return true to LanReasonCode.ALLOWED_IPV6_ULA
         return false to LanReasonCode.BLOCKED_NOT_PRIVATE
     }
 

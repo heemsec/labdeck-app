@@ -9,7 +9,6 @@ import dev.heems.labdeck.checks.CheckEngine
 import dev.heems.labdeck.data.LabDeckDatabase
 import dev.heems.labdeck.data.LabDeckRepository
 import dev.heems.labdeck.data.SettingsStore
-import dev.heems.labdeck.data.exampleUrls
 import dev.heems.labdeck.data.loadTemplate
 import dev.heems.labdeck.net.LanPolicy
 import dev.heems.labdeck.net.gatedClient
@@ -24,31 +23,33 @@ class AppContainer(context: Context) {
     val applicationContext: Context = context.applicationContext
     val settings = SettingsStore(applicationContext)
     val database = LabDeckDatabase.open(applicationContext)
-    private val policy = AtomicReference(LanPolicy())
+    private val policy = AtomicReference(settings.readNow().toPolicy())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val gate = LanGate(policy::get)
-    private val examples = exampleUrls(loadTemplate(applicationContext))
-    val repository = LabDeckRepository(database, gate, examples)
+    val repository = LabDeckRepository(database, gate)
     val templateExamples = loadTemplate(applicationContext).services
     val engine = CheckEngine(
         database = database,
         settings = settings,
         gate = gate,
-        http = gatedClient(gate) { host, reason ->
-            scope.launch {
-                database.blocked().insert(
-                    dev.heems.labdeck.data.BlockedRequestEntity(
-                        timestamp = System.currentTimeMillis(),
-                        host = host,
-                        reasonCode = reason,
-                        reason = reason,
-                    ),
-                )
-            }
-        },
+        http = gatedClient(gate, ::recordBlocked),
         permitted = { localNetworkGranted() },
         vpnActive = { vpnActive() },
+        onBlocked = ::recordBlocked,
     )
+
+    private fun recordBlocked(host: String, reason: String) {
+        scope.launch {
+            database.blocked().insert(
+                dev.heems.labdeck.data.BlockedRequestEntity(
+                    timestamp = System.currentTimeMillis(),
+                    host = host,
+                    reasonCode = reason,
+                    reason = reason,
+                ),
+            )
+        }
+    }
 
     init {
         scope.launch {

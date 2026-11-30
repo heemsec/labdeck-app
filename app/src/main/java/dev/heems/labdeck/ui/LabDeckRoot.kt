@@ -168,13 +168,13 @@ private fun labDeckNavigationSuiteType(): NavigationSuiteType {
     return if (compact) NavigationSuiteType.NavigationBar else NavigationSuiteType.NavigationRail
 }
 
-@Preview(name = "Phone", widthDp = 390, heightDp = 844, showBackground = true, backgroundColor = 0xFF14121A)
+@Preview(name = "Phone", widthDp = 390, heightDp = 844, showBackground = true, backgroundColor = 0xFF0F1012)
 @Composable
 private fun LabDeckRootPhonePreview() {
     LabDeckRoot()
 }
 
-@Preview(name = "Unfolded", widthDp = 840, heightDp = 720, showBackground = true, backgroundColor = 0xFF14121A)
+@Preview(name = "Unfolded", widthDp = 840, heightDp = 720, showBackground = true, backgroundColor = 0xFF0F1012)
 @Composable
 private fun LabDeckRootUnfoldedPreview() {
     LabDeckRoot()

@@ -13,13 +13,13 @@
                 android:gradientRadius="70"
                 android:type="radial">
                 <item
-                    android:color="#FF2A2540"
+                    android:color="#FF212226"
                     android:offset="0" />
                 <item
-                    android:color="#FF1C1B23"
+                    android:color="#FF141518"
                     android:offset="0.55" />
                 <item
-                    android:color="#FF14121A"
+                    android:color="#FF0F1012"
                     android:offset="1" />
             </gradient>
         </aapt:attr>
@@ -28,6 +28,6 @@
         android:fillColor="#00000000"
         android:pathData="M18,0V108M27,0V108M36,0V108M45,0V108M54,0V108M63,0V108M72,0V108M81,0V108M90,0V108M0,18H108M0,27H108M0,36H108M0,45H108M0,54H108M0,63H108M0,72H108M0,81H108M0,90H108"
         android:strokeAlpha="0.10"
-        android:strokeColor="#FF6D5CDE"
+        android:strokeColor="#FFA99BFA"
         android:strokeWidth="0.6" />
 </vector>
