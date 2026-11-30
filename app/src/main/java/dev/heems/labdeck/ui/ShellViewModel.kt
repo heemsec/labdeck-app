@@ -1,0 +1,59 @@
+package dev.heems.labdeck.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import dev.heems.labdeck.AppContainer
+import dev.heems.labdeck.data.BlockedRequestEntity
+import dev.heems.labdeck.data.LabSettings
+import dev.heems.labdeck.data.ServiceEntity
+import dev.heems.labdeck.ui.theme.LabDeckThemeMode
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class ShellViewModel(private val container: AppContainer) : ViewModel() {
+    val settings: StateFlow<LabSettings> = container.settings.flow.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        LabSettings(),
+    )
+    val blocked: StateFlow<List<BlockedRequestEntity>> = container.repository.blocked.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        emptyList(),
+    )
+
+    fun setTheme(mode: LabDeckThemeMode) = viewModelScope.launch { container.settings.setTheme(mode) }
+    fun setMaterialYou(enabled: Boolean) = viewModelScope.launch { container.settings.setMaterialYou(enabled) }
+    fun setProbe(host: String) = viewModelScope.launch { container.settings.setProbe(host) }
+    fun setVpn(cidr: String, confirmed: Boolean) = viewModelScope.launch { container.settings.setVpn(cidr, confirmed) }
+    fun setSuffixes(value: String) = viewModelScope.launch { container.settings.setSuffixes(value) }
+    fun finishOnboarding() = viewModelScope.launch { container.settings.setOnboardingDone(true) }
+
+    companion object {
+        fun factory(container: AppContainer) = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = ShellViewModel(container) as T
+        }
+    }
+}
+
+class DashboardViewModel(private val container: AppContainer) : ViewModel() {
+    val services = container.repository.services.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val results = container.repository.latestResults.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val phase = container.engine.phase
+
+    fun refresh() = viewModelScope.launch { container.engine.checkAll() }
+    fun recheck(id: String) = viewModelScope.launch { container.engine.recheck(id) }
+    fun delete(id: String) = viewModelScope.launch { container.repository.delete(id) }
+    suspend fun save(service: ServiceEntity) = container.repository.save(service)
+
+    companion object {
+        fun factory(container: AppContainer) = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = DashboardViewModel(container) as T
+        }
+    }
+}

@@ -8,4 +8,10 @@
     <issue id="ObsoleteSdkInt">
         <ignore path="src/main/res/mipmap-anydpi-v26" />
     </issue>
+    <!-- selfh.st logos converted as-is. Simplifying the paths would change the mark. -->
+    <issue id="VectorPath">
+        <ignore path="src/main/res/drawable/svc_grafana.xml" />
+        <ignore path="src/main/res/drawable/svc_vaultwarden.xml" />
+        <ignore path="src/main/res/drawable/svc_zigbee2mqtt.xml" />
+    </issue>
 </lint>

@@ -1,0 +1,408 @@
+{
+  "_meta": {
+    "source": "selfh.st/icons",
+    "repo": "https://github.com/selfhst/icons",
+    "commit": "b7abf9bc98f22bd2b29993b6260a4e73fcd32a58",
+    "license": "CC-BY-4.0",
+    "note": "'file' = full-color default. 'dark_theme' = variant recommended on LabDeck dark surfaces (#201F27/#35343C). 'light'/'dark' suffix = selfh.st monochrome white/black variants. Unknown key -> monogram fallback (DESIGN.md 7.2)."
+  },
+  "proxmox": {
+    "name": "Proxmox VE",
+    "file": "services/proxmox.svg",
+    "dark_theme": "services/proxmox.svg",
+    "mono_light": "services/proxmox-light.svg",
+    "mono_dark": "services/proxmox-dark.svg",
+    "source_ref": "proxmox"
+  },
+  "home-assistant": {
+    "name": "Home Assistant",
+    "file": "services/home-assistant.svg",
+    "dark_theme": "services/home-assistant.svg",
+    "mono_light": "services/home-assistant-light.svg",
+    "mono_dark": "services/home-assistant-dark.svg",
+    "source_ref": "home-assistant"
+  },
+  "adguard-home": {
+    "name": "AdGuard Home",
+    "file": "services/adguard-home.svg",
+    "dark_theme": "services/adguard-home.svg",
+    "mono_light": "services/adguard-home-light.svg",
+    "mono_dark": "services/adguard-home-dark.svg",
+    "source_ref": "adguard-home"
+  },
+  "pi-hole": {
+    "name": "Pi-hole",
+    "file": "services/pi-hole.svg",
+    "dark_theme": "services/pi-hole.svg",
+    "mono_light": "services/pi-hole-light.svg",
+    "mono_dark": "services/pi-hole-dark.svg",
+    "source_ref": "pi-hole"
+  },
+  "uptime-kuma": {
+    "name": "Uptime Kuma",
+    "file": "services/uptime-kuma.svg",
+    "dark_theme": "services/uptime-kuma.svg",
+    "mono_light": "services/uptime-kuma-light.svg",
+    "mono_dark": "services/uptime-kuma-dark.svg",
+    "source_ref": "uptime-kuma"
+  },
+  "nginx-proxy-manager": {
+    "name": "Nginx Proxy Manager",
+    "file": "services/nginx-proxy-manager.svg",
+    "dark_theme": "services/nginx-proxy-manager.svg",
+    "mono_light": "services/nginx-proxy-manager-light.svg",
+    "mono_dark": "services/nginx-proxy-manager-dark.svg",
+    "source_ref": "nginx-proxy-manager"
+  },
+  "jellyfin": {
+    "name": "Jellyfin",
+    "file": "services/jellyfin.svg",
+    "dark_theme": "services/jellyfin.svg",
+    "mono_light": "services/jellyfin-light.svg",
+    "mono_dark": "services/jellyfin-dark.svg",
+    "source_ref": "jellyfin"
+  },
+  "plex": {
+    "name": "Plex",
+    "file": "services/plex.svg",
+    "dark_theme": "services/plex.svg",
+    "mono_light": "services/plex-light.svg",
+    "mono_dark": "services/plex-dark.svg",
+    "source_ref": "plex"
+  },
+  "sonarr": {
+    "name": "Sonarr",
+    "file": "services/sonarr.svg",
+    "dark_theme": "services/sonarr.svg",
+    "mono_light": "services/sonarr-light.svg",
+    "mono_dark": "services/sonarr-dark.svg",
+    "source_ref": "sonarr"
+  },
+  "radarr": {
+    "name": "Radarr",
+    "file": "services/radarr.svg",
+    "dark_theme": "services/radarr.svg",
+    "mono_light": "services/radarr-light.svg",
+    "mono_dark": "services/radarr-dark.svg",
+    "source_ref": "radarr"
+  },
+  "prowlarr": {
+    "name": "Prowlarr",
+    "file": "services/prowlarr.svg",
+    "dark_theme": "services/prowlarr.svg",
+    "mono_light": "services/prowlarr-light.svg",
+    "mono_dark": "services/prowlarr-dark.svg",
+    "source_ref": "prowlarr"
+  },
+  "bazarr": {
+    "name": "Bazarr",
+    "file": "services/bazarr.svg",
+    "dark_theme": "services/bazarr.svg",
+    "mono_light": "services/bazarr-light.svg",
+    "mono_dark": "services/bazarr-dark.svg",
+    "source_ref": "bazarr"
+  },
+  "lidarr": {
+    "name": "Lidarr",
+    "file": "services/lidarr.svg",
+    "dark_theme": "services/lidarr.svg",
+    "mono_light": "services/lidarr-light.svg",
+    "mono_dark": "services/lidarr-dark.svg",
+    "source_ref": "lidarr"
+  },
+  "jellyseerr": {
+    "name": "Jellyseerr",
+    "file": "services/jellyseerr.svg",
+    "dark_theme": "services/jellyseerr.svg",
+    "mono_light": "services/jellyseerr-light.svg",
+    "mono_dark": "services/jellyseerr-dark.svg",
+    "source_ref": "jellyseerr"
+  },
+  "qbittorrent": {
+    "name": "qBittorrent",
+    "file": "services/qbittorrent.svg",
+    "dark_theme": "services/qbittorrent.svg",
+    "mono_light": "services/qbittorrent-light.svg",
+    "mono_dark": "services/qbittorrent-dark.svg",
+    "source_ref": "qbittorrent"
+  },
+  "truenas": {
+    "name": "TrueNAS (SCALE mark)",
+    "file": "services/truenas.svg",
+    "dark_theme": "services/truenas.svg",
+    "mono_light": "services/truenas-light.svg",
+    "mono_dark": "services/truenas-dark.svg",
+    "source_ref": "truenas-scale"
+  },
+  "unraid": {
+    "name": "Unraid",
+    "file": "services/unraid.svg",
+    "dark_theme": "services/unraid.svg",
+    "mono_light": "services/unraid-light.svg",
+    "mono_dark": "services/unraid-dark.svg",
+    "source_ref": "unraid"
+  },
+  "openmediavault": {
+    "name": "openmediavault",
+    "file": "services/openmediavault.svg",
+    "dark_theme": "services/openmediavault.svg",
+    "mono_light": "services/openmediavault-light.svg",
+    "mono_dark": "services/openmediavault-dark.svg",
+    "source_ref": "openmediavault"
+  },
+  "synology": {
+    "name": "Synology",
+    "file": "services/synology.svg",
+    "dark_theme": "services/synology.svg",
+    "mono_light": "services/synology-light.svg",
+    "mono_dark": "services/synology-dark.svg",
+    "source_ref": "synology"
+  },
+  "portainer": {
+    "name": "Portainer",
+    "file": "services/portainer.svg",
+    "dark_theme": "services/portainer-light.svg",
+    "mono_light": "services/portainer-light.svg",
+    "mono_dark": "services/portainer-dark.svg",
+    "source_ref": "portainer"
+  },
+  "docker": {
+    "name": "Docker",
+    "file": "services/docker.svg",
+    "dark_theme": "services/docker-light.svg",
+    "mono_light": "services/docker-light.svg",
+    "mono_dark": "services/docker-dark.svg",
+    "source_ref": "docker"
+  },
+  "grafana": {
+    "name": "Grafana",
+    "file": "services/grafana.svg",
+    "dark_theme": "services/grafana.svg",
+    "mono_light": "services/grafana-light.svg",
+    "mono_dark": "services/grafana-dark.svg",
+    "source_ref": "grafana"
+  },
+  "prometheus": {
+    "name": "Prometheus",
+    "file": "services/prometheus.svg",
+    "dark_theme": "services/prometheus.svg",
+    "mono_light": "services/prometheus-light.svg",
+    "mono_dark": "services/prometheus-dark.svg",
+    "source_ref": "prometheus"
+  },
+  "nextcloud": {
+    "name": "Nextcloud",
+    "file": "services/nextcloud.svg",
+    "dark_theme": "services/nextcloud.svg",
+    "mono_light": "services/nextcloud-light.svg",
+    "mono_dark": "services/nextcloud-dark.svg",
+    "source_ref": "nextcloud"
+  },
+  "immich": {
+    "name": "Immich",
+    "file": "services/immich.svg",
+    "dark_theme": "services/immich.svg",
+    "mono_light": "services/immich-light.svg",
+    "mono_dark": "services/immich-dark.svg",
+    "source_ref": "immich"
+  },
+  "vaultwarden": {
+    "name": "Vaultwarden",
+    "file": "services/vaultwarden.svg",
+    "dark_theme": "services/vaultwarden.svg",
+    "mono_light": "services/vaultwarden-light.svg",
+    "mono_dark": "services/vaultwarden-dark.svg",
+    "source_ref": "vaultwarden"
+  },
+  "gitea": {
+    "name": "Gitea",
+    "file": "services/gitea.svg",
+    "dark_theme": "services/gitea.svg",
+    "mono_light": "services/gitea-light.svg",
+    "mono_dark": "services/gitea-dark.svg",
+    "source_ref": "gitea"
+  },
+  "forgejo": {
+    "name": "Forgejo",
+    "file": "services/forgejo.svg",
+    "dark_theme": "services/forgejo.svg",
+    "mono_light": "services/forgejo-light.svg",
+    "mono_dark": "services/forgejo-dark.svg",
+    "source_ref": "forgejo"
+  },
+  "traefik": {
+    "name": "Traefik",
+    "file": "services/traefik.svg",
+    "dark_theme": "services/traefik.svg",
+    "mono_light": "services/traefik-light.svg",
+    "mono_dark": "services/traefik-dark.svg",
+    "source_ref": "traefik"
+  },
+  "caddy": {
+    "name": "Caddy",
+    "file": "services/caddy.svg",
+    "dark_theme": "services/caddy.svg",
+    "mono_light": "services/caddy-light.svg",
+    "mono_dark": "services/caddy-dark.svg",
+    "source_ref": "caddy"
+  },
+  "authentik": {
+    "name": "authentik",
+    "file": "services/authentik.svg",
+    "dark_theme": "services/authentik.svg",
+    "mono_light": "services/authentik-light.svg",
+    "mono_dark": "services/authentik-dark.svg",
+    "source_ref": "authentik"
+  },
+  "tailscale": {
+    "name": "Tailscale",
+    "file": "services/tailscale.svg",
+    "dark_theme": "services/tailscale-light.svg",
+    "mono_light": "services/tailscale-light.svg",
+    "mono_dark": "services/tailscale-dark.svg",
+    "source_ref": "tailscale"
+  },
+  "wireguard": {
+    "name": "WireGuard",
+    "file": "services/wireguard.svg",
+    "dark_theme": "services/wireguard.svg",
+    "mono_light": "services/wireguard-light.svg",
+    "mono_dark": "services/wireguard-dark.svg",
+    "source_ref": "wireguard"
+  },
+  "unifi": {
+    "name": "UniFi",
+    "file": "services/unifi.svg",
+    "dark_theme": "services/unifi.svg",
+    "mono_light": "services/unifi-light.svg",
+    "mono_dark": "services/unifi-dark.svg",
+    "source_ref": "ubiquiti-unifi"
+  },
+  "pfsense": {
+    "name": "pfSense",
+    "file": "services/pfsense.svg",
+    "dark_theme": "services/pfsense.svg",
+    "mono_light": "services/pfsense-light.svg",
+    "mono_dark": "services/pfsense-dark.svg",
+    "source_ref": "pfsense"
+  },
+  "opnsense": {
+    "name": "OPNsense",
+    "file": "services/opnsense.svg",
+    "dark_theme": "services/opnsense.svg",
+    "mono_light": "services/opnsense-light.svg",
+    "mono_dark": "services/opnsense-dark.svg",
+    "source_ref": "opnsense"
+  },
+  "frigate": {
+    "name": "Frigate",
+    "file": "services/frigate.svg",
+    "dark_theme": "services/frigate-light.svg",
+    "mono_light": "services/frigate-light.svg",
+    "mono_dark": "services/frigate-dark.svg",
+    "source_ref": "frigate"
+  },
+  "node-red": {
+    "name": "Node-RED",
+    "file": "services/node-red.svg",
+    "dark_theme": "services/node-red.svg",
+    "mono_light": "services/node-red-light.svg",
+    "mono_dark": "services/node-red-dark.svg",
+    "source_ref": "node-red"
+  },
+  "zigbee2mqtt": {
+    "name": "Zigbee2MQTT",
+    "file": "services/zigbee2mqtt.svg",
+    "dark_theme": "services/zigbee2mqtt.svg",
+    "mono_light": "services/zigbee2mqtt-light.svg",
+    "mono_dark": "services/zigbee2mqtt-dark.svg",
+    "source_ref": "zigbee2mqtt"
+  },
+  "mosquitto": {
+    "name": "Eclipse Mosquitto",
+    "file": "services/mosquitto.svg",
+    "dark_theme": "services/mosquitto.svg",
+    "mono_light": "services/mosquitto-light.svg",
+    "mono_dark": "services/mosquitto-dark.svg",
+    "source_ref": "mosquitto"
+  },
+  "esphome": {
+    "name": "ESPHome",
+    "file": "services/esphome.svg",
+    "dark_theme": "services/esphome.svg",
+    "mono_light": "services/esphome-light.svg",
+    "mono_dark": "services/esphome-dark.svg",
+    "source_ref": "esphome"
+  },
+  "paperless-ngx": {
+    "name": "Paperless-ngx",
+    "file": "services/paperless-ngx.svg",
+    "dark_theme": "services/paperless-ngx-light.svg",
+    "mono_light": "services/paperless-ngx-light.svg",
+    "mono_dark": "services/paperless-ngx-dark.svg",
+    "source_ref": "paperless-ngx"
+  },
+  "syncthing": {
+    "name": "Syncthing",
+    "file": "services/syncthing.svg",
+    "dark_theme": "services/syncthing.svg",
+    "mono_light": "services/syncthing-light.svg",
+    "mono_dark": "services/syncthing-dark.svg",
+    "source_ref": "syncthing"
+  },
+  "homarr": {
+    "name": "Homarr",
+    "file": "services/homarr.svg",
+    "dark_theme": "services/homarr.svg",
+    "mono_light": "services/homarr-light.svg",
+    "mono_dark": "services/homarr-dark.svg",
+    "source_ref": "homarr"
+  },
+  "sunshine": {
+    "name": "Sunshine (game-stream host)",
+    "file": "services/sunshine.svg",
+    "dark_theme": "services/sunshine.svg",
+    "mono_light": "services/sunshine-light.svg",
+    "mono_dark": "services/sunshine-dark.svg",
+    "source_ref": "sunshine"
+  },
+  "windows": {
+    "name": "Microsoft Windows",
+    "file": "services/windows.svg",
+    "dark_theme": "services/windows.svg",
+    "mono_light": "services/windows-light.svg",
+    "mono_dark": "services/windows-dark.svg",
+    "source_ref": "microsoft-windows"
+  },
+  "linux": {
+    "name": "Linux (Tux)",
+    "file": "services/linux.svg",
+    "dark_theme": "services/linux.svg",
+    "mono_light": "services/linux-light.svg",
+    "mono_dark": "services/linux-dark.svg",
+    "source_ref": "linux"
+  },
+  "ubuntu": {
+    "name": "Ubuntu",
+    "file": "services/ubuntu.svg",
+    "dark_theme": "services/ubuntu.svg",
+    "mono_light": "services/ubuntu-light.svg",
+    "mono_dark": "services/ubuntu-dark.svg",
+    "source_ref": "ubuntu"
+  },
+  "debian": {
+    "name": "Debian",
+    "file": "services/debian.svg",
+    "dark_theme": "services/debian-light.svg",
+    "mono_light": "services/debian-light.svg",
+    "mono_dark": "services/debian-dark.svg",
+    "source_ref": "debian"
+  },
+  "moonlight": {
+    "name": "Moonlight",
+    "file": null,
+    "dark_theme": null,
+    "fallback": "monogram",
+    "note": "No licensed mark in selfh.st or dashboard-icons; 'sunshine' (the host) is available."
+  }
+}

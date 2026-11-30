@@ -1,30 +1,231 @@
 package dev.heems.labdeck.ui.dashboard
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.heems.labdeck.R
+import dev.heems.labdeck.checks.CheckPhase
+import dev.heems.labdeck.checks.Status
+import dev.heems.labdeck.data.CheckResultEntity
+import dev.heems.labdeck.data.ServiceEntity
+import dev.heems.labdeck.ui.DashboardViewModel
+import dev.heems.labdeck.ui.LocalAppContainer
 import dev.heems.labdeck.ui.SectionMessage
-import dev.heems.labdeck.ui.navigation.Destination
-import dev.heems.labdeck.ui.navigation.outlinedIcon
-import dev.heems.labdeck.ui.theme.LabDeckTheme
+import dev.heems.labdeck.ui.icons.ServiceMark
+import dev.heems.labdeck.ui.status.StatusChip
+import dev.heems.labdeck.ui.theme.LabDeckLargeIncreased
+import dev.heems.labdeck.ui.theme.LabDeckType
+import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DashboardScreen(modifier: Modifier = Modifier) {
-    SectionMessage(
-        title = stringResource(R.string.nav_dashboard),
-        body = stringResource(R.string.dashboard_empty),
-        icon = painterResource(Destination.Dashboard.outlinedIcon()),
-        modifier = modifier,
-    )
+fun DashboardScreen(
+    onAdd: () -> Unit,
+    onEdit: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val container = LocalAppContainer.current
+    val model: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(container))
+    val services by model.services.collectAsStateWithLifecycle()
+    val results by model.results.collectAsStateWithLifecycle()
+    val phase by model.phase.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        while (true) {
+            model.refresh()
+            delay(30_000)
+        }
+    }
+    if (services.isEmpty()) {
+        Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            SectionMessage(
+                title = stringResource(R.string.nav_dashboard),
+                body = stringResource(R.string.dashboard_empty),
+                icon = painterResource(R.drawable.ic_dashboard),
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onAdd, modifier = Modifier.padding(bottom = 24.dp)) {
+                Text(stringResource(R.string.dashboard_add))
+            }
+        }
+        return
+    }
+    val latest = results.associateBy { it.targetId }
+    PullToRefreshBox(
+        isRefreshing = phase.checking,
+        onRefresh = { model.refresh() },
+        modifier = modifier.fillMaxSize(),
+    ) {
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item { HealthHeader(services, latest, phase, onAdd) }
+            val groups = services.groupBy { it.groupName }.toSortedMap()
+            items(groups.keys.toList(), key = { it }) { group ->
+                GroupSection(
+                    name = group,
+                    services = groups.getValue(group).sortedWith(compareBy<ServiceEntity> { statusOf(latest[it.id]) != Status.DOWN }.thenBy { it.sortOrder }),
+                    latest = latest,
+                    onEdit = onEdit,
+                    onRecheck = model::recheck,
+                    onDelete = model::delete,
+                )
+            }
+        }
+    }
 }
 
-@Preview
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DashboardScreenPreview() {
-    LabDeckTheme {
-        DashboardScreen()
+private fun HealthHeader(
+    services: List<ServiceEntity>,
+    latest: Map<String, CheckResultEntity>,
+    phase: CheckPhase,
+    onAdd: () -> Unit,
+) {
+    val up = services.count { statusOf(latest[it.id]).let { status -> status == Status.UP || status == Status.SLOW } }
+    Surface(shape = LabDeckLargeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("$up / ${services.size}", style = LabDeckType.dataLarge, color = MaterialTheme.colorScheme.onSurface)
+                Column(Modifier.weight(1f)) {
+                    Text(verdict(up, services.size, phase), style = MaterialTheme.typography.titleSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (phase.permitted && !phase.home) {
+                            Icon(painterResource(R.drawable.ic_wifi_off), contentDescription = null, modifier = Modifier.size(14.dp))
+                        }
+                        Text(when {
+                            !phase.permitted -> stringResource(R.string.dashboard_permission)
+                            phase.home -> stringResource(R.string.dashboard_home)
+                            else -> stringResource(R.string.dashboard_away)
+                        }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                TextButton(onClick = onAdd) { Text(stringResource(R.string.dashboard_add)) }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                services.forEach { service ->
+                    StatusChip(statusOf(latest[service.id]))
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun GroupSection(
+    name: String,
+    services: List<ServiceEntity>,
+    latest: Map<String, CheckResultEntity>,
+    onEdit: (String) -> Unit,
+    onRecheck: (String) -> Unit,
+    onDelete: (String) -> Unit,
+) {
+    var open by rememberSaveable(name) { mutableStateOf(true) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Icon(painterResource(groupIcon(name)), null, Modifier.size(20.dp))
+            Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 8.dp).weight(1f))
+            Text("${services.count { statusOf(latest[it.id]) == Status.UP || statusOf(latest[it.id]) == Status.SLOW }}/${services.size}", style = LabDeckType.dataSmall)
+            TextButton(onClick = { open = !open }) {
+                Text(stringResource(if (open) R.string.dashboard_hide else R.string.dashboard_show))
+            }
+        }
+        if (open) {
+            services.forEach { service ->
+                ServiceCard(service, latest[service.id], onEdit, onRecheck, onDelete)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServiceCard(
+    service: ServiceEntity,
+    result: CheckResultEntity?,
+    onEdit: (String) -> Unit,
+    onRecheck: (String) -> Unit,
+    onDelete: (String) -> Unit,
+) {
+    val status = statusOf(result)
+    var menu by rememberSaveable { mutableStateOf(false) }
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(if (status == Status.DOWN) 2.dp else 1.dp, if (status == Status.DOWN) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ServiceMark(service.iconKey, service.name)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(service.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(latency(result), style = LabDeckType.dataMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                Text("—", style = LabDeckType.dataSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            StatusChip(status)
+            IconButton(onClick = { menu = true }) {
+                Icon(painterResource(R.drawable.ic_settings), contentDescription = null)
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Recheck") }, onClick = { menu = false; onRecheck(service.id) })
+                    DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit(service.id) })
+                    DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete(service.id) })
+                }
+            }
+        }
+    }
+}
+
+private fun statusOf(result: CheckResultEntity?): Status =
+    result?.status?.let { runCatching { Status.valueOf(it) }.getOrNull() } ?: Status.UNKNOWN
+
+private fun latency(result: CheckResultEntity?): String =
+    result?.latencyMs?.let { "$it ms" } ?: "—"
+
+private fun verdict(up: Int, total: Int, phase: CheckPhase): String = when {
+    !phase.permitted || (!phase.home && !phase.vpn) -> "Away"
+    up == total -> "All systems up"
+    else -> "${total - up} not up"
+}
+
+private fun groupIcon(name: String): Int = when (name.lowercase()) {
+    "server" -> R.drawable.ic_dns
+    "monitoring" -> R.drawable.ic_monitoring
+    "network" -> R.drawable.ic_lan
+    "home" -> R.drawable.ic_home_symbol
+    "desktop" -> R.drawable.ic_desktop_windows
+    else -> R.drawable.ic_dns
 }

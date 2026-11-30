@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -24,7 +26,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.BuildConfig
 import dev.heems.labdeck.R
+import dev.heems.labdeck.data.BlockedRequestEntity
+import dev.heems.labdeck.net.ConfigResult
+import dev.heems.labdeck.net.LanConfig
 import dev.heems.labdeck.ui.LocalAppContainer
+import dev.heems.labdeck.ui.theme.LabDeckType
 import dev.heems.labdeck.ui.theme.LabDeckDesign
 import dev.heems.labdeck.ui.theme.LabDeckLargeIncreased
 import dev.heems.labdeck.ui.theme.LabDeckThemeMode
@@ -35,6 +41,15 @@ fun SettingsScreen(
     onThemeModeChange: (LabDeckThemeMode) -> Unit,
     useMaterialYou: Boolean,
     onUseMaterialYouChange: (Boolean) -> Unit,
+    probeHost: String,
+    onProbeHostChange: (String) -> Unit,
+    vpnCidr: String,
+    vpnConfirmed: Boolean,
+    onVpnCidrChange: (String) -> Unit,
+    onVpnConfirm: () -> Unit,
+    suffixes: String,
+    onSuffixesChange: (String) -> Unit,
+    blocked: List<BlockedRequestEntity>,
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
@@ -102,6 +117,111 @@ fun SettingsScreen(
                     colors = transparentItem,
                 ) {
                     Text(stringResource(R.string.settings_material_you))
+                }
+            }
+        }
+        SectionLabel(
+            text = stringResource(R.string.settings_section_network),
+            modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2),
+        )
+        Surface(
+            shape = LabDeckLargeIncreased,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = hairline,
+        ) {
+            Column(
+                modifier = Modifier.padding(spacing.space4),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing.space3),
+            ) {
+                OutlinedTextField(
+                    value = probeHost,
+                    onValueChange = onProbeHostChange,
+                    label = { Text(stringResource(R.string.settings_probe)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = vpnCidr,
+                    onValueChange = onVpnCidrChange,
+                    label = { Text(stringResource(R.string.settings_vpn)) },
+                    supportingText = { Text(stringResource(R.string.settings_vpn_hint)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val vpnEntries = vpnCidr.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+                val vpnCheck = LanConfig.vpnList(vpnEntries, confirmed = vpnConfirmed)
+                when (vpnCheck.result) {
+                    ConfigResult.WARN_CONFIRM_REQUIRED -> {
+                        Text(
+                            stringResource(R.string.settings_vpn_confirm),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Button(onClick = onVpnConfirm) {
+                            Text(stringResource(R.string.settings_vpn_confirm_action))
+                        }
+                    }
+                    ConfigResult.INVALID -> Text(
+                        vpnCheck.reasonCode.orEmpty(),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    else -> vpnCheck.indexedWarnings.forEach { warning ->
+                        Text(
+                            stringResource(R.string.settings_suffix_warning, warning.index, warning.code),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = suffixes,
+                    onValueChange = onSuffixesChange,
+                    label = { Text(stringResource(R.string.settings_suffixes)) },
+                    supportingText = {
+                        val notes = suffixes.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+                            .map { LanConfig.suffix(it) }
+                            .filter { it.warnings.isNotEmpty() || it.result == ConfigResult.INVALID }
+                        if (notes.isNotEmpty()) {
+                            Text(
+                                notes.joinToString("\n") { check ->
+                                    val code = check.warnings.joinToString(", ").ifEmpty { check.reasonCode.orEmpty() }
+                                    "${check.canonical ?: ""} $code".trim()
+                                },
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        SectionLabel(
+            text = stringResource(R.string.settings_section_blocked),
+            modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2),
+        )
+        Surface(
+            shape = LabDeckLargeIncreased,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = hairline,
+        ) {
+            Column {
+                if (blocked.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_blocked_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(spacing.space4),
+                    )
+                } else {
+                    blocked.take(20).forEach { item ->
+                        ListItem(
+                            supportingContent = {
+                                Text(item.reason, style = LabDeckType.dataSmall)
+                            },
+                            colors = transparentItem,
+                        ) {
+                            Text(item.host, style = LabDeckType.dataMedium)
+                        }
+                    }
                 }
             }
         }

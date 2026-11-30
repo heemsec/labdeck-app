@@ -74,6 +74,7 @@ object LabDeckColors {
     val lightInverseSurface = Color(0xFF312F38)
     val lightInverseOnSurface = Color(0xFFF4EFFA)
     val lightInversePrimary = Color(0xFFC7BFFF)
+    val lightSurfaceTint = Color(0xFF5B49CB)
 
     val scrim = Color(0x80000000)
 }
@@ -179,7 +180,7 @@ internal fun labDeckLightColorScheme() = lightColorScheme(
     onSurface = LabDeckColors.lightOnBackground,
     surfaceVariant = LabDeckColors.lightSurfaceVariant,
     onSurfaceVariant = LabDeckColors.lightOnSurfaceVariant,
-    surfaceTint = LabDeckColors.lightInversePrimary,
+    surfaceTint = LabDeckColors.lightSurfaceTint,
     inverseSurface = LabDeckColors.lightInverseSurface,
     inverseOnSurface = LabDeckColors.lightInverseOnSurface,
     outline = LabDeckColors.lightOutline,

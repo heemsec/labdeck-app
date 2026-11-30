@@ -14,10 +14,13 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaul
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -25,6 +28,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.window.core.layout.WindowSizeClass
 import dev.heems.labdeck.ui.dashboard.DashboardScreen
 import dev.heems.labdeck.ui.devices.DevicesScreen
+import dev.heems.labdeck.ui.editor.ServiceEditorScreen
+import dev.heems.labdeck.ui.onboarding.OnboardingScreen
 import dev.heems.labdeck.ui.navigation.Destination
 import dev.heems.labdeck.ui.navigation.filledIcon
 import dev.heems.labdeck.ui.navigation.outlinedIcon
@@ -36,15 +41,20 @@ import dev.heems.labdeck.ui.tools.ToolsScreen
 
 @Composable
 fun LabDeckRoot() {
+    val container = LocalAppContainer.current
+    val shell: ShellViewModel = viewModel(factory = ShellViewModel.factory(container))
+    val dashboard: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(container))
+    val settings by shell.settings.collectAsStateWithLifecycle()
+    val blocked by shell.blocked.collectAsStateWithLifecycle()
+    val services by dashboard.services.collectAsState()
     var destinationName by rememberSaveable { mutableStateOf(Destination.Dashboard.name) }
-    var themeModeName by rememberSaveable { mutableStateOf(LabDeckThemeMode.Dark.name) }
-    var useMaterialYou by rememberSaveable { mutableStateOf(false) }
+    var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     val destination = Destination.valueOf(destinationName)
-    val themeMode = LabDeckThemeMode.valueOf(themeModeName)
+    val themeMode = settings.themeMode
 
     LabDeckTheme(
         themeMode = themeMode,
-        useMaterialYou = useMaterialYou,
+        useMaterialYou = settings.materialYou,
     ) {
         val itemColors = NavigationSuiteDefaults.itemColors(
             navigationBarItemColors = NavigationBarItemDefaults.colors(
@@ -105,17 +115,39 @@ fun LabDeckRoot() {
                     .fillMaxSize()
                     .statusBarsPadding(),
             ) {
-                when (destination) {
-                    Destination.Dashboard -> DashboardScreen(Modifier.fillMaxWidth())
-                    Destination.Devices -> DevicesScreen(Modifier.fillMaxWidth())
-                    Destination.Tools -> ToolsScreen(Modifier.fillMaxWidth())
-                    Destination.Settings -> SettingsScreen(
-                        themeMode = themeMode,
-                        onThemeModeChange = { themeModeName = it.name },
-                        useMaterialYou = useMaterialYou,
-                        onUseMaterialYouChange = { useMaterialYou = it },
-                        modifier = Modifier.fillMaxWidth(),
+                when {
+                    !settings.onboardingDone -> OnboardingScreen(shell, dashboard, Modifier.fillMaxSize())
+                    editorId != null -> ServiceEditorScreen(
+                        existing = services.firstOrNull { it.id == editorId },
+                        model = dashboard,
+                        onDone = { editorId = null },
+                        modifier = Modifier.fillMaxSize(),
                     )
+                    else -> when (destination) {
+                        Destination.Dashboard -> DashboardScreen(
+                            onAdd = { editorId = "new" },
+                            onEdit = { editorId = it },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Destination.Devices -> DevicesScreen(Modifier.fillMaxWidth())
+                        Destination.Tools -> ToolsScreen(Modifier.fillMaxWidth())
+                        Destination.Settings -> SettingsScreen(
+                            themeMode = themeMode,
+                            onThemeModeChange = shell::setTheme,
+                            useMaterialYou = settings.materialYou,
+                            onUseMaterialYouChange = shell::setMaterialYou,
+                            probeHost = settings.probeHost,
+                            onProbeHostChange = shell::setProbe,
+                            vpnCidr = settings.vpnCidr,
+                            vpnConfirmed = settings.vpnConfirmed,
+                            onVpnCidrChange = { shell.setVpn(it, confirmed = false) },
+                            onVpnConfirm = { shell.setVpn(settings.vpnCidr, confirmed = true) },
+                            suffixes = settings.suffixes,
+                            onSuffixesChange = shell::setSuffixes,
+                            blocked = blocked,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }

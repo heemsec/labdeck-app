@@ -60,7 +60,11 @@ private fun data(
 )
 
 internal val LabDeckTypography = Typography(
+    displayLarge = ui(FontWeight.Normal, 57, 64, -0.25f),
+    displayMedium = ui(FontWeight.Normal, 45, 52, 0f),
     displaySmall = ui(FontWeight.Bold, 36, 44, 0f),
+    headlineLarge = ui(FontWeight.Normal, 32, 40, 0f),
+    headlineMedium = ui(FontWeight.Normal, 28, 36, 0f),
     headlineSmall = ui(FontWeight.SemiBold, 24, 32, 0f),
     titleLarge = ui(FontWeight.SemiBold, 22, 28, 0f),
     titleMedium = ui(FontWeight.SemiBold, 16, 24, 0.15f),

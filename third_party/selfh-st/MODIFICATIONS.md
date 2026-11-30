@@ -1,0 +1,1 @@
+The SVG files from selfh.st/icons commit b7abf9bc98f22bd2b29993b6260a4e73fcd32a58 were converted to Android vector drawables for bundling. Paths and colors are unchanged. The Windows logo files were not bundled; LabDeck uses a Material desktop glyph for that key.

@@ -14,16 +14,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Install Android SDK
         run: .github/scripts/install-android-sdk.sh
+
+      - name: Lint and unit tests
+        run: ./gradlew lint testDebugUnitTest --no-daemon
+
+      - name: Require the tag to match versionName
+        run: |
+          set -euo pipefail
+          expected="${GITHUB_REF_NAME#v}"
+          actual="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          if [ -z "${actual}" ] || [ "${actual}" != "${expected}" ]; then
+            echo "versionName '${actual}' does not match tag '${expected}'"
+            exit 1
+          fi
 
       - name: Decode keystore
         env:
@@ -34,7 +47,7 @@ jobs:
             echo "Missing secret KEYSTORE_BASE64"
             exit 1
           fi
-          echo "${KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/labdeck.keystore"
+          printf '%s\n' "${KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/labdeck.keystore"
 
       - name: Assemble release
         env:
@@ -62,10 +75,13 @@ jobs:
             exit 1
           fi
           cp "${apks[0]}" "labdeck-${version}.apk"
+          sha256sum "labdeck-${version}.apk" > "labdeck-${version}.apk.sha256"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@28ab305d0ffa26d60ec4bd614126329e26c7a0ec # v3.0.4
         with:
-          files: labdeck-*.apk
+          files: |
+            labdeck-*.apk
+            labdeck-*.apk.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
