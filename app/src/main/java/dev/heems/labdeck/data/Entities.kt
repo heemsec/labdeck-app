@@ -52,12 +52,43 @@ data class CheckResultEntity(
     val error: String?,
 )
 
-@Entity(tableName = "cert_pins")
+@Entity(tableName = "cert_pin", primaryKeys = ["host", "port"])
 data class CertPinEntity(
-    @PrimaryKey val host: String,
-    val sha256: String,
+    val host: String,
+    val port: Int,
+    val mode: String,
+    val certSha256: String?,
+    val spkiSha256: String?,
+    val subject: String,
+    val issuer: String,
+    val notBefore: Long,
+    val notAfter: Long,
+    val allowExpired: Boolean = false,
     val approvedAt: Long,
-    val notAfter: Long?,
+    val caId: Long? = null,
+)
+
+@Entity(tableName = "trusted_ca")
+data class TrustedCaEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val label: String,
+    val subject: String,
+    val sha256: String,
+    val isRoot: Boolean,
+    val der: ByteArray,
+    val notAfter: Long,
+    val addedAt: Long,
+)
+
+@Entity(tableName = "pin_event")
+data class PinEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val host: String,
+    val port: Int,
+    val at: Long,
+    val action: String,
+    val oldSha256: String?,
+    val newSha256: String?,
 )
 
 @Entity(tableName = "blocked_requests")

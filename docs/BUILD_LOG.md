@@ -88,3 +88,25 @@ JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. Unit
 - `kotlinx-coroutines-android` is 1.11.0.
 - Colors are the Graphite palette. `surfaceTint` is transparent. Up is the palette teal (`#8FD3C1` / `#0F6E5A`), not a separate green. Slow is warning, Down is error, Unknown is `onSurfaceVariant`, and info is secondary. Contrast ratios are in `docs/DESIGN.md` §4. The Pulse-L mark is `#A99BFA` on a graphite background. Layout, type, and shapes are unchanged.
 - LanGate vectors are v2.1 (`vectorCount` and the section counts live in the file). Every ALLOW asserts `connectIps` through `LanGate.decide` and `LanDns`.
+
+## 2026-11-30 — Phase 3: browser and certificate pins
+
+### What was built
+
+- One trust decision for OkHttp and the WebView: exact SHA-256 leaf pin, same-key renewal, or an imported CA checked with `CertPathValidator`.
+- A browser with a slim bar, a trust sheet, a certificate-changed pane (Approve / Reject), and a blocked-link pane (Copy link, then confirm before the system browser).
+- Per-service WebView profile when `MULTI_PROFILE` is supported. No `addJavascriptInterface`. File and content access stay off.
+- The loopback WebSocket relay is a disabled stub. Tools shows that it stays off until the on-device P-3 test passes.
+- The dashboard summary card uses the full width.
+
+### Decisions
+
+- A renewed certificate with the same public key is accepted and the pin is updated. The dashboard banner says it happened. The setting defaults to on.
+- A changed key always blocks and shows the old and new fingerprints.
+- `handler.proceed()` is called only after that trust decision.
+- Cleartext is still allowed by the network security config because it cannot name CIDRs. LanGate is what refuses a host that is not allowlisted, including cleartext.
+- Android 17 turns Certificate Transparency and ECH on for the platform stack. A leaf pin and an imported CA use our own trust manager, so a self-signed LAN certificate is not rejected for missing public CT logs. The system verifier still applies CT to publicly trusted chains. ECH is not used for an IP address or a name with no public HTTPS record, which is the usual LAN case. The probe sets SNI only for names.
+
+### Verification
+
+JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 335 unit tests, 0 failures. Lint: 0 errors.

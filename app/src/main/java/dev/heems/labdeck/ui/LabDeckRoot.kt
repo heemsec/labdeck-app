@@ -26,6 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.window.core.layout.WindowSizeClass
+import dev.heems.labdeck.ui.browser.BrowserScreen
 import dev.heems.labdeck.ui.dashboard.DashboardScreen
 import dev.heems.labdeck.ui.devices.DevicesScreen
 import dev.heems.labdeck.ui.editor.ServiceEditorScreen
@@ -49,6 +50,7 @@ fun LabDeckRoot() {
     val services by dashboard.services.collectAsState()
     var destinationName by rememberSaveable { mutableStateOf(Destination.Dashboard.name) }
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
+    var browserId by rememberSaveable { mutableStateOf<String?>(null) }
     val destination = Destination.valueOf(destinationName)
     val themeMode = settings.themeMode
 
@@ -117,6 +119,23 @@ fun LabDeckRoot() {
             ) {
                 when {
                     !settings.onboardingDone -> OnboardingScreen(shell, dashboard, Modifier.fillMaxSize())
+                    browserId != null -> {
+                        val service = services.firstOrNull { it.id == browserId }
+                        if (service == null) {
+                            browserId = null
+                        } else {
+                            BrowserScreen(
+                                service = service,
+                                gate = container.gate,
+                                pins = container.pins,
+                                evaluator = container.evaluator,
+                                probe = container.probe,
+                                autoAcceptSameKey = settings.autoAcceptSameKey,
+                                onRenewed = { container.renewalNotice.value = "Certificate renewed for $it (same key)" },
+                                onClose = { browserId = null },
+                            )
+                        }
+                    }
                     editorId != null -> ServiceEditorScreen(
                         existing = services.firstOrNull { it.id == editorId },
                         model = dashboard,
@@ -127,6 +146,7 @@ fun LabDeckRoot() {
                         Destination.Dashboard -> DashboardScreen(
                             onAdd = { editorId = "new" },
                             onEdit = { editorId = it },
+                            onOpen = { browserId = it },
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Destination.Devices -> DevicesScreen(Modifier.fillMaxWidth())

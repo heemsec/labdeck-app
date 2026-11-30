@@ -55,6 +55,7 @@ import kotlinx.coroutines.delay
 fun DashboardScreen(
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
+    onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
@@ -92,7 +93,7 @@ fun DashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item { HealthHeader(services, latest, phase, onAdd) }
+            item { HealthHeader(services, latest, phase, onAdd, Modifier.fillMaxWidth()) }
             val groups = services.groupBy { it.groupName }.toSortedMap()
             items(groups.keys.toList(), key = { it }) { group ->
                 GroupSection(
@@ -100,6 +101,7 @@ fun DashboardScreen(
                     services = groups.getValue(group).sortedWith(compareBy<ServiceEntity> { statusOf(latest[it.id]) != Status.DOWN }.thenBy { it.sortOrder }),
                     latest = latest,
                     onEdit = onEdit,
+                    onOpen = onOpen,
                     onRecheck = model::recheck,
                     onDelete = model::delete,
                 )
@@ -115,9 +117,10 @@ private fun HealthHeader(
     latest: Map<String, CheckResultEntity>,
     phase: CheckPhase,
     onAdd: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val up = services.count { statusOf(latest[it.id]).let { status -> status == Status.UP || status == Status.SLOW } }
-    Surface(shape = LabDeckLargeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = LabDeckLargeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("$up / ${services.size}", style = LabDeckType.dataLarge, color = MaterialTheme.colorScheme.onSurface)
@@ -151,6 +154,7 @@ private fun GroupSection(
     services: List<ServiceEntity>,
     latest: Map<String, CheckResultEntity>,
     onEdit: (String) -> Unit,
+    onOpen: (String) -> Unit,
     onRecheck: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
@@ -166,7 +170,7 @@ private fun GroupSection(
         }
         if (open) {
             services.forEach { service ->
-                ServiceCard(service, latest[service.id], onEdit, onRecheck, onDelete)
+                ServiceCard(service, latest[service.id], onEdit, onOpen, onRecheck, onDelete)
             }
         }
     }
@@ -177,6 +181,7 @@ private fun ServiceCard(
     service: ServiceEntity,
     result: CheckResultEntity?,
     onEdit: (String) -> Unit,
+    onOpen: (String) -> Unit,
     onRecheck: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
@@ -200,6 +205,7 @@ private fun ServiceCard(
             IconButton(onClick = { menu = true }) {
                 Icon(painterResource(R.drawable.ic_settings), contentDescription = null)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Open") }, onClick = { menu = false; onOpen(service.id) })
                     DropdownMenuItem(text = { Text("Recheck") }, onClick = { menu = false; onRecheck(service.id) })
                     DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit(service.id) })
                     DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete(service.id) })

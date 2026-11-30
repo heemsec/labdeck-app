@@ -26,6 +26,8 @@ data class LabSettings(
     val vpnCidr: String = "",
     val suffixes: String = "lab, home.arpa, internal",
     val vpnConfirmed: Boolean = false,
+    val autoAcceptSameKey: Boolean = true,
+    val relayEnabled: Boolean = false,
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -69,6 +71,8 @@ class SettingsStore(context: Context) {
             vpnCidr = prefs[Keys.vpn] ?: "",
             suffixes = prefs[Keys.suffixes] ?: "lab, home.arpa, internal",
             vpnConfirmed = prefs[Keys.vpnConfirmed] ?: false,
+            autoAcceptSameKey = prefs[Keys.autoAcceptSameKey] ?: true,
+            relayEnabled = prefs[Keys.relayEnabled] ?: false,
         )
     }
 
@@ -83,6 +87,8 @@ class SettingsStore(context: Context) {
         it[Keys.vpnConfirmed] = confirmed
     }
     suspend fun setSuffixes(value: String) = edit { it[Keys.suffixes] = value.trim() }
+    suspend fun setAutoAcceptSameKey(enabled: Boolean) = edit { it[Keys.autoAcceptSameKey] = enabled }
+    suspend fun setRelayEnabled(enabled: Boolean) = edit { it[Keys.relayEnabled] = enabled }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         store.edit(block)
@@ -96,5 +102,7 @@ class SettingsStore(context: Context) {
         val vpn = stringPreferencesKey("vpn_cidr")
         val vpnConfirmed = booleanPreferencesKey("vpn_confirmed")
         val suffixes = stringPreferencesKey("suffixes")
+        val autoAcceptSameKey = booleanPreferencesKey("auto_accept_same_key")
+        val relayEnabled = booleanPreferencesKey("websocket_relay")
     }
 }
