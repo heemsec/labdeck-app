@@ -1,0 +1,72 @@
+{
+  "services": [
+    {
+      "name": "Example server",
+      "group": "Server",
+      "url": "https://example.lab",
+      "iconKey": "server",
+      "checkType": "HTTP",
+      "timeoutMs": 5000,
+      "slowThresholdMs": 1000,
+      "favorite": false,
+      "muted": false,
+      "integration": "NONE"
+    },
+    {
+      "name": "Example monitor",
+      "group": "Monitoring",
+      "url": "http://192.168.1.10",
+      "iconKey": "monitor",
+      "checkType": "HTTP",
+      "timeoutMs": 5000,
+      "slowThresholdMs": 1000,
+      "favorite": false,
+      "muted": false,
+      "integration": "NONE"
+    },
+    {
+      "name": "Example router",
+      "group": "Network",
+      "url": "http://192.168.1.1",
+      "iconKey": "network",
+      "checkType": "REACH",
+      "timeoutMs": 5000,
+      "slowThresholdMs": 1000,
+      "favorite": false,
+      "muted": false,
+      "integration": "NONE"
+    },
+    {
+      "name": "Example home",
+      "group": "Home",
+      "url": "http://192.168.1.20",
+      "iconKey": "home",
+      "checkType": "TCP",
+      "timeoutMs": 5000,
+      "slowThresholdMs": 1000,
+      "favorite": false,
+      "muted": false,
+      "integration": "NONE"
+    },
+    {
+      "name": "Example desktop",
+      "group": "Desktop",
+      "url": "http://192.168.1.30",
+      "iconKey": "desktop",
+      "checkType": "TCP",
+      "timeoutMs": 5000,
+      "slowThresholdMs": 1000,
+      "favorite": false,
+      "muted": false,
+      "integration": "NONE"
+    }
+  ],
+  "devices": [
+    {
+      "name": "Example desktop",
+      "host": "192.168.1.30",
+      "checkType": "TCP",
+      "actions": ["WAKE"]
+    }
+  ]
+}

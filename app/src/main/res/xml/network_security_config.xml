@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        Cleartext is permitted at the platform layer because some LAN services
+        are plain HTTP. Destination checks belong in LanGate (a later phase).
+        Trust anchors stay on system CAs. A user-supplied local CA is not
+        installed from here.
+        InsecureBaseConfiguration is ignored on purpose: this file cannot
+        express a private CIDR, and the spec requires cleartext to be possible.
+    -->
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
