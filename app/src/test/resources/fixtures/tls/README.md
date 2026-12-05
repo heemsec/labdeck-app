@@ -1,6 +1,8 @@
 # TLS fixtures (Phase 3: pinning, local CA, WebView SSL)
 
-TEST-ONLY material. The private keys here are throwaway, generated on the shared box on 2026-11-30, and protect nothing. Hosts are placeholders (`svc.example.lab`, `192.168.1.10`). Never reuse them outside tests.
+**Test only.** The `*.key.pem` files in this folder are throwaway keys generated for unit tests. They must never be used for a real host, service, or deployment. They were generated on 2026-11-30, protect nothing, and use placeholder hosts (`svc.example.lab`, `192.168.1.10`).
+
+Gitleaks skips `app/src/test/resources/fixtures/tls/*.key.pem` through the path allowlist in the repository `.gitleaks.toml`. That allowlist does not cover any other path.
 
 - EC P-256 keys and SHA-256 signatures. Valid certs run 2026-01-01 to 2046-01-01, so tests won't rot. The `*_expired` certs ran 2020-01-01 to 2021-01-01.
 - Every cert has `.crt.pem`, `.crt.der`, and a `.key.pem` (PKCS#8) where a server needs one.

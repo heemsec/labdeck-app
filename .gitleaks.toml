@@ -1,0 +1,13 @@
+title = "LabDeck"
+
+# Keep the default rules. This file only allowlists the throwaway TLS
+# keys under the unit-test fixtures. Gitleaks loads it automatically
+# from the repository root (config precedence step 4).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Throwaway PKCS#8 keys generated for unit tests. See app/src/test/resources/fixtures/tls/README.md. Do not widen this path."
+paths = [
+  '''(?:^|/)app/src/test/resources/fixtures/tls/[^/]+\.key\.pem$''',
+]
