@@ -17,6 +17,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,7 +80,7 @@ fun ServicesScreen(
         }
         return
     }
-    val sections = groupServices(services, query)
+    val sections = if (query.isBlank()) groupServices(services) else listOf(ServiceSection("Results", rankServices(services, query)))
     Column(modifier.fillMaxSize()) {
         OutlinedTextField(
             value = query,
@@ -89,22 +90,23 @@ fun ServicesScreen(
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = {
-                singleMatch(services, query)?.let(onOpen)
+                rankServices(services, query).firstOrNull()?.let(onOpen)
             }),
         )
         TextButton(onClick = { onGridChange(!grid) }, modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(if (grid) "List" else "Grid")
         }
         BoxWithConstraints(Modifier.weight(1f)) {
-            val columns = launcherColumns(maxWidth.value.toInt(), grid)
+            val font = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val list = !grid || font >= 1.3f
             LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
+                columns = GridCells.Adaptive(if (list) 280.dp else 96.dp),
                 contentPadding = PaddingValues(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 sections.forEach { section ->
-                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(columns) }) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                         Text(section.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
                     }
                     items(section.services, key = { it.id }) { service ->
@@ -147,8 +149,7 @@ fun ServicesScreen(
         confirmExternal?.let { service ->
             Text("Open ${service.name} outside LabDeck?", modifier = Modifier.padding(horizontal = 16.dp))
             TextButton(onClick = {
-                val web = service.url.startsWith("http://") || service.url.startsWith("https://")
-                if (web) {
+                if (dev.heems.labdeck.net.externalOpenAllowed(service.url)) {
                     runCatching {
                         context.startActivity(
                             Intent(Intent.ACTION_VIEW, service.url.toUri())
@@ -189,17 +190,20 @@ private fun ServiceTile(
             Status.UNKNOWN -> palette.unknownForeground
         }
     }
-    Surface(shape = LabDeckLargeIncreased, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        shape = LabDeckLargeIncreased,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = if (status == Status.DOWN) BorderStroke(2.dp, LabDeckDesign.status.downForeground) else null,
+    ) {
         Column(
             Modifier
                 .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ServiceMark(service.iconKey, service.name)
+            ServiceMark(service.iconKey, service.name, service.id)
             Text(service.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
             Text(serviceHost(service.url), style = LabDeckType.dataSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Sparkline(samples, status, onClick = onHistory)
             Text("●", color = dot, style = MaterialTheme.typography.labelLarge)
             DropdownMenu(expanded = menuOpen, onDismissRequest = onDismiss) {
                 DropdownMenuItem(text = { Text("History") }, onClick = { onDismiss(); onHistory() })

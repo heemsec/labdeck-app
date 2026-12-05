@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CheckHourlyEntity::class,
         CheckDailyEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class LabDeckDatabase : RoomDatabase() {
@@ -130,12 +130,18 @@ abstract class LabDeckDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cert_pin ADD COLUMN observedNotAfter INTEGER")
+            }
+        }
+
         fun open(context: Context): LabDeckDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 LabDeckDatabase::class.java,
                 "labdeck.db",
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
         }
     }
 }

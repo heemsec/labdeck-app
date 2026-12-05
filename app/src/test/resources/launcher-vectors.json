@@ -1,0 +1,1758 @@
+{
+ "_meta": {
+  "for": "helper/launcher-notes.md",
+  "generator": "helper/launcher-tools/gen_launcher.py",
+  "count": 113,
+  "note": "Fixture hosts are example.lab and 192.168.1.x placeholders. Pane/grid inputs for Fold 8 / Fold 8 Ultra are third-party measurements (windowinsets.info) and marked [VERIFY] in the notes.",
+  "searchFixture": [
+   {
+    "id": "pve",
+    "name": "Proxmox VE",
+    "group": "Server",
+    "host": "pve.example.lab",
+    "tags": [
+     "virtualization",
+     "hypervisor"
+    ],
+    "favorite": true,
+    "lastOpened": 1000
+   },
+   {
+    "id": "ha",
+    "name": "Home Assistant",
+    "group": "Home",
+    "host": "ha.example.lab",
+    "tags": [
+     "automation",
+     "smart home"
+    ],
+    "favorite": false,
+    "lastOpened": null
+   },
+   {
+    "id": "adg",
+    "name": "AdGuard Home",
+    "group": "Network",
+    "host": "192.168.1.2",
+    "tags": [
+     "dns",
+     "ads"
+    ],
+    "favorite": false,
+    "lastOpened": null
+   },
+   {
+    "id": "pih",
+    "name": "Pi-hole",
+    "group": "Network",
+    "host": "192.168.1.3",
+    "tags": [
+     "dns",
+     "ads"
+    ],
+    "favorite": false,
+    "lastOpened": 2000
+   },
+   {
+    "id": "kuma",
+    "name": "Uptime Kuma",
+    "group": "Monitoring",
+    "host": "kuma.example.lab",
+    "tags": [
+     "status"
+    ],
+    "favorite": false,
+    "lastOpened": null
+   },
+   {
+    "id": "npm",
+    "name": "Nginx Proxy Manager",
+    "group": "Network",
+    "host": "npm.example.lab",
+    "tags": [
+     "proxy",
+     "reverse proxy"
+    ],
+    "favorite": false,
+    "lastOpened": null
+   },
+   {
+    "id": "graf",
+    "name": "Grafana",
+    "group": "Monitoring",
+    "host": "grafana.example.lab",
+    "tags": [
+     "dashboards",
+     "metrics"
+    ],
+    "favorite": true,
+    "lastOpened": 5000
+   },
+   {
+    "id": "nas",
+    "name": "TrueNAS",
+    "group": "Server",
+    "host": "nas.example.lab",
+    "tags": [
+     "storage",
+     "zfs"
+    ],
+    "favorite": false,
+    "lastOpened": null
+   },
+   {
+    "id": "jf",
+    "name": "Jellyfin",
+    "group": "Media",
+    "host": "jellyfin.example.lab",
+    "tags": [
+     "movies",
+     "tv",
+     "music"
+    ],
+    "favorite": false,
+    "lastOpened": 3000
+   },
+   {
+    "id": "pc",
+    "name": "Desktop PC",
+    "group": "Desktop",
+    "host": "192.168.1.50",
+    "tags": [],
+    "favorite": false,
+    "lastOpened": null
+   }
+  ]
+ },
+ "vectors": [
+  {
+   "id": "grid-fold8-cover",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 475.43,
+    "fontScale": 1.0,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "GRID",
+    "columns": 4,
+    "cellWidthDp": 101.9,
+    "tileHeightDp": 104,
+    "padDp": 16,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-ultra-cover",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 360,
+    "fontScale": 1.0,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "GRID",
+    "columns": 3,
+    "cellWidthDp": 101.3,
+    "tileHeightDp": 104,
+    "padDp": 16,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-fold8-inner-list-pane-400",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 400,
+    "fontScale": 1.0,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "GRID",
+    "columns": 3,
+    "cellWidthDp": 114.7,
+    "tileHeightDp": 104,
+    "padDp": 16,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-fold8-inner-portrait-single",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 624,
+    "fontScale": 1.0,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "GRID",
+    "columns": 5,
+    "cellWidthDp": 107.2,
+    "tileHeightDp": 104,
+    "padDp": 20,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-ultra-inner-portrait-single",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 672,
+    "fontScale": 1.0,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "GRID",
+    "columns": 5,
+    "cellWidthDp": 116.8,
+    "tileHeightDp": 104,
+    "padDp": 20,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-ultra-inner-landscape-list-pane",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 351,
+    "fontScale": 1.0,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "GRID",
+    "columns": 3,
+    "cellWidthDp": 98.3,
+    "tileHeightDp": 104,
+    "padDp": 16,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-fold8-cover-font-1.3-auto-list",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 475.43,
+    "fontScale": 1.3,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "LIST",
+    "columns": 1,
+    "cellWidthDp": 443.4,
+    "tileHeightDp": 64,
+    "padDp": 16,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-fold8-cover-font-1.15-grid",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 475.43,
+    "fontScale": 1.15,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "GRID",
+    "columns": 4,
+    "cellWidthDp": 101.9,
+    "tileHeightDp": 104,
+    "padDp": 16,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-fold8-cover-font-1.5-forced-list",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 475.43,
+    "fontScale": 1.5,
+    "mode": "GRID"
+   },
+   "expected": {
+    "kind": "LIST",
+    "columns": 1,
+    "cellWidthDp": 443.4,
+    "tileHeightDp": 64,
+    "padDp": 16,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-fold8-cover-dense",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 475.43,
+    "fontScale": 1.0,
+    "mode": "DENSE"
+   },
+   "expected": {
+    "kind": "DENSE",
+    "columns": 5,
+    "cellWidthDp": 82.3,
+    "tileHeightDp": 84,
+    "padDp": 16,
+    "gapDp": 8
+   }
+  },
+  {
+   "id": "grid-fold8-inner-portrait-list-mode",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 624,
+    "fontScale": 1.0,
+    "mode": "LIST"
+   },
+   "expected": {
+    "kind": "LIST",
+    "columns": 2,
+    "cellWidthDp": 286.0,
+    "tileHeightDp": 64,
+    "padDp": 20,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-narrow-split-300",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 300,
+    "fontScale": 1.0,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "GRID",
+    "columns": 2,
+    "cellWidthDp": 128.0,
+    "tileHeightDp": 104,
+    "padDp": 16,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-narrow-240",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 240,
+    "fontScale": 1.0,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "GRID",
+    "columns": 2,
+    "cellWidthDp": 98.0,
+    "tileHeightDp": 104,
+    "padDp": 16,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-tiny-200",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 200,
+    "fontScale": 1.0,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "GRID",
+    "columns": 1,
+    "cellWidthDp": 168.0,
+    "tileHeightDp": 104,
+    "padDp": 16,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-font-2.0-wide-list",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 672,
+    "fontScale": 2.0,
+    "mode": "AUTO"
+   },
+   "expected": {
+    "kind": "LIST",
+    "columns": 2,
+    "cellWidthDp": 310.0,
+    "tileHeightDp": 64,
+    "padDp": 20,
+    "gapDp": 12
+   }
+  },
+  {
+   "id": "grid-dense-ultra-cover",
+   "kind": "grid",
+   "input": {
+    "paneWidthDp": 360,
+    "fontScale": 1.0,
+    "mode": "DENSE"
+   },
+   "expected": {
+    "kind": "DENSE",
+    "columns": 4,
+    "cellWidthDp": 76.0,
+    "tileHeightDp": 84,
+    "padDp": 16,
+    "gapDp": 8
+   }
+  },
+  {
+   "id": "pane-fold8-cover-portrait",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 475.43,
+    "windowHeightDp": 751.24,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": false,
+    "nav": "BAR",
+    "launcherPaneDp": 475.4,
+    "detailPaneDp": 0
+   }
+  },
+  {
+   "id": "pane-fold8-cover-landscape",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 751.24,
+    "windowHeightDp": 475.43,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": false,
+    "nav": "BAR",
+    "launcherPaneDp": 751.2,
+    "detailPaneDp": 0
+   }
+  },
+  {
+   "id": "pane-fold8-inner-landscape",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 932.57,
+    "windowHeightDp": 704,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": true,
+    "nav": "RAIL",
+    "launcherPaneDp": 392,
+    "detailPaneDp": 436.6
+   }
+  },
+  {
+   "id": "pane-fold8-inner-portrait",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 704,
+    "windowHeightDp": 932.57,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": false,
+    "nav": "RAIL",
+    "launcherPaneDp": 624.0,
+    "detailPaneDp": 0
+   }
+  },
+  {
+   "id": "pane-ultra-cover-portrait",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 360,
+    "windowHeightDp": 840,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": false,
+    "nav": "BAR",
+    "launcherPaneDp": 360.0,
+    "detailPaneDp": 0
+   }
+  },
+  {
+   "id": "pane-ultra-cover-landscape",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 840,
+    "windowHeightDp": 360,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": false,
+    "nav": "BAR",
+    "launcherPaneDp": 840.0,
+    "detailPaneDp": 0
+   }
+  },
+  {
+   "id": "pane-ultra-inner-landscape",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 834.67,
+    "windowHeightDp": 752,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": true,
+    "nav": "RAIL",
+    "launcherPaneDp": 351,
+    "detailPaneDp": 379.7
+   }
+  },
+  {
+   "id": "pane-ultra-inner-portrait",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 752,
+    "windowHeightDp": 834.67,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": false,
+    "nav": "RAIL",
+    "launcherPaneDp": 672.0,
+    "detailPaneDp": 0
+   }
+  },
+  {
+   "id": "pane-fold8-inner-landscape-half-split",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 466.29,
+    "windowHeightDp": 704,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": false,
+    "nav": "BAR",
+    "launcherPaneDp": 466.3,
+    "detailPaneDp": 0
+   }
+  },
+  {
+   "id": "pane-fold8-inner-tabletop",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 704,
+    "windowHeightDp": 932.57,
+    "tabletop": true
+   },
+   "expected": {
+    "twoPane": false,
+    "nav": "BAR",
+    "launcherPaneDp": 704.0,
+    "detailPaneDp": 0
+   }
+  },
+  {
+   "id": "pane-800-edge",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 800,
+    "windowHeightDp": 600,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": true,
+    "nav": "RAIL",
+    "launcherPaneDp": 336,
+    "detailPaneDp": 360.0
+   }
+  },
+  {
+   "id": "pane-799-edge",
+   "kind": "pane",
+   "input": {
+    "windowWidthDp": 799,
+    "windowHeightDp": 600,
+    "tabletop": false
+   },
+   "expected": {
+    "twoPane": false,
+    "nav": "RAIL",
+    "launcherPaneDp": 719.0,
+    "detailPaneDp": 0
+   }
+  },
+  {
+   "id": "search-prefix-name-then-word",
+   "kind": "search",
+   "input": {
+    "query": "prox"
+   },
+   "expected": [
+    [
+     90.0,
+     "pve"
+    ],
+    [
+     80.0,
+     "npm"
+    ]
+   ]
+  },
+  {
+   "id": "search-tag-exact-recency-beats-name",
+   "kind": "search",
+   "input": {
+    "query": "dns"
+   },
+   "expected": [
+    [
+     85.0,
+     "pih"
+    ],
+    [
+     85.0,
+     "adg"
+    ]
+   ]
+  },
+  {
+   "id": "search-name-prefix-vs-word",
+   "kind": "search",
+   "input": {
+    "query": "home"
+   },
+   "expected": [
+    [
+     90.0,
+     "ha"
+    ],
+    [
+     80.0,
+     "adg"
+    ]
+   ]
+  },
+  {
+   "id": "search-subsequence",
+   "kind": "search",
+   "input": {
+    "query": "grfna"
+   },
+   "expected": [
+    [
+     30.0,
+     "graf"
+    ]
+   ]
+  },
+  {
+   "id": "search-hyphen-forgiving-subsequence",
+   "kind": "search",
+   "input": {
+    "query": "pihole"
+   },
+   "expected": [
+    [
+     30.0,
+     "pih"
+    ]
+   ]
+  },
+  {
+   "id": "search-two-tokens-and",
+   "kind": "search",
+   "input": {
+    "query": "kuma up"
+   },
+   "expected": [
+    [
+     85.0,
+     "kuma"
+    ]
+   ]
+  },
+  {
+   "id": "search-ip-literal-tokens",
+   "kind": "search",
+   "input": {
+    "query": "192.168.1.5"
+   },
+   "expected": [
+    [
+     46.75,
+     "pc"
+    ]
+   ]
+  },
+  {
+   "id": "search-single-char-favorite-first",
+   "kind": "search",
+   "input": {
+    "query": "p"
+   },
+   "expected": [
+    [
+     90.0,
+     "pve"
+    ],
+    [
+     90.0,
+     "pih"
+    ],
+    [
+     80.0,
+     "pc"
+    ],
+    [
+     80.0,
+     "npm"
+    ]
+   ]
+  },
+  {
+   "id": "search-single-char-multi-field",
+   "kind": "search",
+   "input": {
+    "query": "m"
+   },
+   "expected": [
+    [
+     80.0,
+     "npm"
+    ],
+    [
+     76.5,
+     "graf"
+    ],
+    [
+     76.5,
+     "jf"
+    ],
+    [
+     54.0,
+     "kuma"
+    ]
+   ]
+  },
+  {
+   "id": "search-tag-prefix-fav-recency-name",
+   "kind": "search",
+   "input": {
+    "query": "d"
+   },
+   "expected": [
+    [
+     90.0,
+     "pc"
+    ],
+    [
+     76.5,
+     "graf"
+    ],
+    [
+     76.5,
+     "pih"
+    ],
+    [
+     76.5,
+     "adg"
+    ]
+   ]
+  },
+  {
+   "id": "search-diacritics",
+   "kind": "search",
+   "input": {
+    "query": "jéllyfin"
+   },
+   "expected": [
+    [
+     100.0,
+     "jf"
+    ]
+   ]
+  },
+  {
+   "id": "search-typo-transposition",
+   "kind": "search",
+   "input": {
+    "query": "jellyifn"
+   },
+   "expected": [
+    [
+     40.0,
+     "jf"
+    ]
+   ]
+  },
+  {
+   "id": "search-no-match",
+   "kind": "search",
+   "input": {
+    "query": "xyz"
+   },
+   "expected": []
+  },
+  {
+   "id": "search-empty",
+   "kind": "search",
+   "input": {
+    "query": ""
+   },
+   "expected": []
+  },
+  {
+   "id": "search-whitespace-only",
+   "kind": "search",
+   "input": {
+    "query": "   "
+   },
+   "expected": []
+  },
+  {
+   "id": "search-substring",
+   "kind": "search",
+   "input": {
+    "query": "nas"
+   },
+   "expected": [
+    [
+     60.0,
+     "nas"
+    ]
+   ]
+  },
+  {
+   "id": "search-group",
+   "kind": "search",
+   "input": {
+    "query": "mon"
+   },
+   "expected": [
+    [
+     54.0,
+     "graf"
+    ],
+    [
+     54.0,
+     "kuma"
+    ]
+   ]
+  },
+  {
+   "id": "icon-user-wins",
+   "kind": "icon",
+   "input": {
+    "user_icon": true,
+    "icon_key": "proxmox",
+    "integration": "NONE",
+    "favicon_present": true,
+    "favicon_host_matches": true,
+    "name": "Proxmox VE",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "USER"
+  },
+  {
+   "id": "icon-bundled-by-key",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": "grafana",
+    "integration": "NONE",
+    "favicon_present": true,
+    "favicon_host_matches": true,
+    "name": "Metrics",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "BUNDLED:grafana"
+  },
+  {
+   "id": "icon-bundled-beats-favicon",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": "grafana",
+    "integration": "NONE",
+    "favicon_present": true,
+    "favicon_host_matches": true,
+    "name": "x",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "BUNDLED:grafana"
+  },
+  {
+   "id": "icon-integration-implied",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": null,
+    "integration": "PROXMOX",
+    "favicon_present": false,
+    "favicon_host_matches": false,
+    "name": "Hypervisor",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "BUNDLED:proxmox"
+  },
+  {
+   "id": "icon-name-match",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": null,
+    "integration": "NONE",
+    "favicon_present": false,
+    "favicon_host_matches": false,
+    "name": "Pi-hole",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "BUNDLED:pi-hole"
+  },
+  {
+   "id": "icon-name-match-spaces",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": null,
+    "integration": "NONE",
+    "favicon_present": false,
+    "favicon_host_matches": false,
+    "name": "Home Assistant",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "BUNDLED:home-assistant"
+  },
+  {
+   "id": "icon-favicon-when-no-mark",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": null,
+    "integration": "NONE",
+    "favicon_present": true,
+    "favicon_host_matches": true,
+    "name": "Wiki",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "FAVICON"
+  },
+  {
+   "id": "icon-favicon-wrong-host-ignored",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": null,
+    "integration": "NONE",
+    "favicon_present": true,
+    "favicon_host_matches": false,
+    "name": "Wiki",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "MONOGRAM"
+  },
+  {
+   "id": "icon-unknown-key-falls-through",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": "not-a-real-key",
+    "integration": "NONE",
+    "favicon_present": false,
+    "favicon_host_matches": false,
+    "name": "Wiki",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "MONOGRAM"
+  },
+  {
+   "id": "icon-moonlight-has-no-mark",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": "moonlight",
+    "integration": "NONE",
+    "favicon_present": true,
+    "favicon_host_matches": true,
+    "name": "Moonlight",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "FAVICON"
+  },
+  {
+   "id": "icon-moonlight-no-favicon",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": "moonlight",
+    "integration": "NONE",
+    "favicon_present": false,
+    "favicon_host_matches": false,
+    "name": "Moonlight",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "MONOGRAM"
+  },
+  {
+   "id": "icon-force-favicon",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": "@favicon",
+    "integration": "PROXMOX",
+    "favicon_present": true,
+    "favicon_host_matches": true,
+    "name": "Proxmox",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "FAVICON"
+  },
+  {
+   "id": "icon-force-favicon-missing-falls-to-auto",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": "@favicon",
+    "integration": "PROXMOX",
+    "favicon_present": false,
+    "favicon_host_matches": false,
+    "name": "Proxmox",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "BUNDLED:proxmox"
+  },
+  {
+   "id": "icon-force-monogram",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": "@monogram",
+    "integration": "PROXMOX",
+    "favicon_present": true,
+    "favicon_host_matches": true,
+    "name": "Proxmox",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "MONOGRAM"
+  },
+  {
+   "id": "icon-nothing",
+   "kind": "icon",
+   "input": {
+    "user_icon": false,
+    "icon_key": null,
+    "integration": "NONE",
+    "favicon_present": false,
+    "favicon_host_matches": false,
+    "name": "Wiki",
+    "iconMapSource": "helper/icons/icon-map.json (key -> has bundled mark)"
+   },
+   "expected": "MONOGRAM"
+  },
+  {
+   "id": "mono-00",
+   "kind": "monogram",
+   "input": {
+    "name": "Proxmox VE"
+   },
+   "expected": "P"
+  },
+  {
+   "id": "mono-01",
+   "kind": "monogram",
+   "input": {
+    "name": "adguard"
+   },
+   "expected": "A"
+  },
+  {
+   "id": "mono-02",
+   "kind": "monogram",
+   "input": {
+    "name": "éclair"
+   },
+   "expected": "É"
+  },
+  {
+   "id": "mono-03",
+   "kind": "monogram",
+   "input": {
+    "name": "3D Printer"
+   },
+   "expected": "3"
+  },
+  {
+   "id": "mono-04",
+   "kind": "monogram",
+   "input": {
+    "name": "  -- nas"
+   },
+   "expected": "N"
+  },
+  {
+   "id": "mono-05",
+   "kind": "monogram",
+   "input": {
+    "name": "ß-box"
+   },
+   "expected": "S"
+  },
+  {
+   "id": "mono-06",
+   "kind": "monogram",
+   "input": {
+    "name": "•••"
+   },
+   "expected": "•"
+  },
+  {
+   "id": "mono-07",
+   "kind": "monogram",
+   "input": {
+    "name": ""
+   },
+   "expected": "•"
+  },
+  {
+   "id": "mono-08",
+   "kind": "monogram",
+   "input": {
+    "name": "🏠 Home"
+   },
+   "expected": "H"
+  },
+  {
+   "id": "mono-09",
+   "kind": "monogram",
+   "input": {
+    "name": "²fa"
+   },
+   "expected": "F"
+  },
+  {
+   "id": "mono-10",
+   "kind": "monogram",
+   "input": {
+    "name": "İstanbul"
+   },
+   "expected": "İ"
+  },
+  {
+   "id": "mono-11",
+   "kind": "monogram",
+   "input": {
+    "name": "ホーム"
+   },
+   "expected": "ホ"
+  },
+  {
+   "id": "fresh-none",
+   "kind": "freshness",
+   "input": {
+    "ageMs": null
+   },
+   "expected": "UNKNOWN"
+  },
+  {
+   "id": "fresh-5s",
+   "kind": "freshness",
+   "input": {
+    "ageMs": 5000
+   },
+   "expected": "LIVE"
+  },
+  {
+   "id": "fresh-120s",
+   "kind": "freshness",
+   "input": {
+    "ageMs": 120000
+   },
+   "expected": "LIVE"
+  },
+  {
+   "id": "fresh-121s",
+   "kind": "freshness",
+   "input": {
+    "ageMs": 121000
+   },
+   "expected": "RECENT"
+  },
+  {
+   "id": "fresh-15min",
+   "kind": "freshness",
+   "input": {
+    "ageMs": 900000
+   },
+   "expected": "RECENT"
+  },
+  {
+   "id": "fresh-30min",
+   "kind": "freshness",
+   "input": {
+    "ageMs": 1800000
+   },
+   "expected": "RECENT"
+  },
+  {
+   "id": "fresh-31min",
+   "kind": "freshness",
+   "input": {
+    "ageMs": 1860000
+   },
+   "expected": "STALE"
+  },
+  {
+   "id": "shortcut-top4",
+   "kind": "shortcuts",
+   "input": {
+    "favorites": [
+     [
+      "c",
+      2
+     ],
+     [
+      "a",
+      0
+     ],
+     [
+      "e",
+      4
+     ],
+     [
+      "b",
+      1
+     ],
+     [
+      "d",
+      3
+     ],
+     [
+      "f",
+      5
+     ]
+    ],
+    "maxCountPerActivity": 15,
+    "staticCount": 1
+   },
+   "expected": [
+    [
+     "a",
+     0
+    ],
+    [
+     "b",
+     1
+    ],
+    [
+     "c",
+     2
+    ],
+    [
+     "d",
+     3
+    ]
+   ]
+  },
+  {
+   "id": "shortcut-max-3-static-1",
+   "kind": "shortcuts",
+   "input": {
+    "favorites": [
+     [
+      "c",
+      2
+     ],
+     [
+      "a",
+      0
+     ],
+     [
+      "e",
+      4
+     ],
+     [
+      "b",
+      1
+     ],
+     [
+      "d",
+      3
+     ],
+     [
+      "f",
+      5
+     ]
+    ],
+    "maxCountPerActivity": 3,
+    "staticCount": 1
+   },
+   "expected": [
+    [
+     "a",
+     0
+    ],
+    [
+     "b",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "shortcut-max-equals-static",
+   "kind": "shortcuts",
+   "input": {
+    "favorites": [
+     [
+      "c",
+      2
+     ],
+     [
+      "a",
+      0
+     ],
+     [
+      "e",
+      4
+     ],
+     [
+      "b",
+      1
+     ],
+     [
+      "d",
+      3
+     ],
+     [
+      "f",
+      5
+     ]
+    ],
+    "maxCountPerActivity": 1,
+    "staticCount": 1
+   },
+   "expected": []
+  },
+  {
+   "id": "shortcut-fewer-than-4",
+   "kind": "shortcuts",
+   "input": {
+    "favorites": [
+     [
+      "c",
+      2
+     ],
+     [
+      "a",
+      0
+     ]
+    ],
+    "maxCountPerActivity": 15,
+    "staticCount": 1
+   },
+   "expected": [
+    [
+     "a",
+     0
+    ],
+    [
+     "c",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "shortcut-rank-tie-by-id",
+   "kind": "shortcuts",
+   "input": {
+    "favorites": [
+     [
+      "z",
+      0
+     ],
+     [
+      "y",
+      0
+     ],
+     [
+      "x",
+      1
+     ]
+    ],
+    "maxCountPerActivity": 15,
+    "staticCount": 0
+   },
+   "expected": [
+    [
+     "y",
+     0
+    ],
+    [
+     "z",
+     1
+    ],
+    [
+     "x",
+     2
+    ]
+   ]
+  },
+  {
+   "id": "shortcut-no-favorites",
+   "kind": "shortcuts",
+   "input": {
+    "favorites": [],
+    "maxCountPerActivity": 15,
+    "staticCount": 1
+   },
+   "expected": []
+  },
+  {
+   "id": "widget-small-4",
+   "kind": "widget",
+   "input": {
+    "services": [
+     [
+      "a",
+      1,
+      "UP",
+      5
+     ],
+     [
+      "b",
+      null,
+      "DOWN",
+      3
+     ],
+     [
+      "c",
+      0,
+      "UP",
+      9
+     ],
+     [
+      "d",
+      null,
+      "UP",
+      1
+     ],
+     [
+      "e",
+      null,
+      "DOWN",
+      2
+     ],
+     [
+      "f",
+      null,
+      "UP",
+      0
+     ]
+    ],
+    "n": 4
+   },
+   "expected": [
+    "c",
+    "a",
+    "e",
+    "b"
+   ]
+  },
+  {
+   "id": "widget-large-8",
+   "kind": "widget",
+   "input": {
+    "services": [
+     [
+      "a",
+      1,
+      "UP",
+      5
+     ],
+     [
+      "b",
+      null,
+      "DOWN",
+      3
+     ],
+     [
+      "c",
+      0,
+      "UP",
+      9
+     ],
+     [
+      "d",
+      null,
+      "UP",
+      1
+     ],
+     [
+      "e",
+      null,
+      "DOWN",
+      2
+     ],
+     [
+      "f",
+      null,
+      "UP",
+      0
+     ]
+    ],
+    "n": 8
+   },
+   "expected": [
+    "c",
+    "a",
+    "e",
+    "b",
+    "f",
+    "d"
+   ]
+  },
+  {
+   "id": "widget-1",
+   "kind": "widget",
+   "input": {
+    "services": [
+     [
+      "a",
+      1,
+      "UP",
+      5
+     ],
+     [
+      "b",
+      null,
+      "DOWN",
+      3
+     ],
+     [
+      "c",
+      0,
+      "UP",
+      9
+     ],
+     [
+      "d",
+      null,
+      "UP",
+      1
+     ],
+     [
+      "e",
+      null,
+      "DOWN",
+      2
+     ],
+     [
+      "f",
+      null,
+      "UP",
+      0
+     ]
+    ],
+    "n": 1
+   },
+   "expected": [
+    "c"
+   ]
+  },
+  {
+   "id": "ext-00",
+   "kind": "external-open",
+   "input": {
+    "url": "http://192.168.1.10:8123/"
+   },
+   "expected": true
+  },
+  {
+   "id": "ext-01",
+   "kind": "external-open",
+   "input": {
+    "url": "https://pve.example.lab:8006"
+   },
+   "expected": true
+  },
+  {
+   "id": "ext-02",
+   "kind": "external-open",
+   "input": {
+    "url": "HTTP://NAS.example.lab/"
+   },
+   "expected": true
+  },
+  {
+   "id": "ext-03",
+   "kind": "external-open",
+   "input": {
+    "url": "https://[fd00::1]:443/x?y=1#z"
+   },
+   "expected": true
+  },
+  {
+   "id": "ext-04",
+   "kind": "external-open",
+   "input": {
+    "url": "http://nas/"
+   },
+   "expected": true
+  },
+  {
+   "id": "ext-05",
+   "kind": "external-open",
+   "input": {
+    "url": "javascript:alert(1)"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-06",
+   "kind": "external-open",
+   "input": {
+    "url": "intent://scan/#Intent;scheme=zxing;end"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-07",
+   "kind": "external-open",
+   "input": {
+    "url": "file:///sdcard/x"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-08",
+   "kind": "external-open",
+   "input": {
+    "url": "content://media/1"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-09",
+   "kind": "external-open",
+   "input": {
+    "url": "market://details?id=a.b"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-10",
+   "kind": "external-open",
+   "input": {
+    "url": "tel:+10000000000"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-11",
+   "kind": "external-open",
+   "input": {
+    "url": "mailto:a@example.lab"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-12",
+   "kind": "external-open",
+   "input": {
+    "url": "ftp://nas.example.lab/"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-13",
+   "kind": "external-open",
+   "input": {
+    "url": "http://user:pw@nas.example.lab/"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-14",
+   "kind": "external-open",
+   "input": {
+    "url": "http://@nas.example.lab/"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-15",
+   "kind": "external-open",
+   "input": {
+    "url": "https:///path"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-16",
+   "kind": "external-open",
+   "input": {
+    "url": "https://"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-17",
+   "kind": "external-open",
+   "input": {
+    "url": ""
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-18",
+   "kind": "external-open",
+   "input": {
+    "url": "https://nas.example.lab/a b"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-19",
+   "kind": "external-open",
+   "input": {
+    "url": "https://nas.example.lab\\evil"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-20",
+   "kind": "external-open",
+   "input": {
+    "url": "https://nas.example.lab:99999/"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-21",
+   "kind": "external-open",
+   "input": {
+    "url": "https://nas.example.lab:80a/"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-22",
+   "kind": "external-open",
+   "input": {
+    "url": "//nas.example.lab/"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-23",
+   "kind": "external-open",
+   "input": {
+    "url": "https://-bad.example.lab/"
+   },
+   "expected": false
+  },
+  {
+   "id": "ext-24",
+   "kind": "external-open",
+   "input": {
+    "url": "https://nas.example.lab/aaaaaaaaaaaaaaaa...(2100 chars)"
+   },
+   "expected": false
+  }
+ ]
+}

@@ -67,6 +67,7 @@ data class CertPinEntity(
     val allowExpired: Boolean = false,
     val approvedAt: Long,
     val caId: Long? = null,
+    val observedNotAfter: Long? = null,
 )
 
 @Entity(

@@ -52,7 +52,10 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
 
     fun refresh() = viewModelScope.launch { container.engine.checkAll() }
     fun recheck(id: String) = viewModelScope.launch { container.engine.recheck(id) }
-    fun delete(id: String) = viewModelScope.launch { container.repository.delete(id) }
+    fun delete(id: String) = viewModelScope.launch {
+        container.repository.delete(id)
+        dev.heems.labdeck.checks.cancelHomelabAlert(container.applicationContext, "target:$id")
+    }
     fun setFavorite(service: ServiceEntity, favorite: Boolean) = viewModelScope.launch {
         container.repository.setFavorite(service, favorite)
     }

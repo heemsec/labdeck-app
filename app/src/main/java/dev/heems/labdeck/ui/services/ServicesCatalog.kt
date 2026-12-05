@@ -32,6 +32,14 @@ fun groupServices(services: List<ServiceEntity>, query: String = ""): List<Servi
     }
 }
 
+fun rankServices(services: List<ServiceEntity>, query: String): List<ServiceEntity> {
+    val hits = searchServices(services.map {
+        SearchService(it.id, it.name, it.groupName, serviceHost(it.url), emptyList(), it.favorite, it.lastOpenedAt)
+    }, query)
+    val byId = services.associateBy { it.id }
+    return hits.mapNotNull { byId[it.second] }
+}
+
 fun singleMatch(services: List<ServiceEntity>, query: String): ServiceEntity? {
     val matched = services.filter { serviceMatches(it, query) }
     return matched.singleOrNull()

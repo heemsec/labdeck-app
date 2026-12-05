@@ -210,3 +210,9 @@ Quiet hours, the flap guard, and same-day cert escalation decide what `StatusWor
 `StatusWorker` is periodic WorkManager work, 15 minutes, connected network, no foreground service, and it does not call `retry()`.
 
 Services is a top-level destination. Search, grouping, favorite order, column counts, and the LanGate launch decision are plain functions with unit tests. The grid choice is `services_grid` in DataStore. The static shortcut id is `services`. Phase 5 still owns the widget and the Quick Settings tile.
+
+Nick's icon order is user image, then the bundled selfh.st mark, then a favicon cached from that service on the LAN, then the monogram. Favicons are not fetched from a public service and are not crawled in the background.
+
+## Phase 5 — panes
+
+Two panes only when the window is at least 800 dp wide and 480 dp tall, and not tabletop. Below that the launcher uses the full width. This is not applied in Phase 4.

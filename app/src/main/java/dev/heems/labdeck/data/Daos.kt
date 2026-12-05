@@ -62,6 +62,9 @@ interface CheckResultDao {
 
     @Query("SELECT * FROM check_results ORDER BY timestamp DESC LIMIT 500")
     fun observeWindow(): Flow<List<CheckResultEntity>>
+
+    @Query("DELETE FROM check_results WHERE targetId = :targetId")
+    suspend fun deleteFor(targetId: String)
 }
 
 @Dao
@@ -71,6 +74,9 @@ interface TargetAlertDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(row: TargetAlertEntity)
+
+    @Query("DELETE FROM target_alert WHERE targetId = :targetId")
+    suspend fun delete(targetId: String)
 }
 
 @Dao
@@ -95,6 +101,9 @@ interface CertPinDao {
 
     @Query("DELETE FROM cert_pin WHERE host = :host AND port = :port")
     suspend fun delete(host: String, port: Int)
+
+    @Query("UPDATE cert_pin SET observedNotAfter = :notAfter WHERE host = :host AND port = :port")
+    suspend fun setObservedNotAfter(host: String, port: Int, notAfter: Long)
 }
 
 @Dao
@@ -157,6 +166,15 @@ abstract class HistoryDao {
 
     @Query("DELETE FROM check_results WHERE timestamp < :cutoff")
     abstract suspend fun pruneResults(cutoff: Long)
+
+    @Query("DELETE FROM check_sample WHERE targetId = :targetId")
+    abstract suspend fun deleteSamplesFor(targetId: String)
+
+    @Query("DELETE FROM check_hourly WHERE targetId = :targetId")
+    abstract suspend fun deleteHoursFor(targetId: String)
+
+    @Query("DELETE FROM check_daily WHERE targetId = :targetId")
+    abstract suspend fun deleteDaysFor(targetId: String)
 
     @Transaction
     open suspend fun rewrite(

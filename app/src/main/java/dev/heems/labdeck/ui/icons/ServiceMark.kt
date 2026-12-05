@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.R
@@ -23,8 +24,12 @@ import dev.heems.labdeck.R
 fun ServiceMark(
     iconKey: String,
     name: String,
+    serviceId: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val user = serviceId?.let { FaviconStore.userFile(context, it) }?.takeIf { it.exists() }
+    val favicon = serviceId?.let { FaviconStore.faviconFile(context, it) }?.takeIf { it.exists() }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val shape = RoundedCornerShape(12.dp)
     Box(
@@ -35,6 +40,11 @@ fun ServiceMark(
         contentAlignment = Alignment.Center,
     ) {
         when {
+            user != null -> androidx.compose.ui.viewinterop.AndroidView(
+                factory = { android.widget.ImageView(it).apply { scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } },
+                update = { it.setImageBitmap(android.graphics.BitmapFactory.decodeFile(user.absolutePath)) },
+                modifier = Modifier.fillMaxSize().padding(4.dp),
+            )
             iconKey == "windows" -> Icon(
                 painter = painterResource(if (dark) R.drawable.ic_desktop_windows_filled else R.drawable.ic_desktop_windows),
                 contentDescription = null,
@@ -52,6 +62,11 @@ fun ServiceMark(
                         .padding(4.dp),
                 )
             }
+            favicon != null -> androidx.compose.ui.viewinterop.AndroidView(
+                factory = { android.widget.ImageView(it).apply { scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } },
+                update = { it.setImageBitmap(android.graphics.BitmapFactory.decodeFile(favicon.absolutePath)) },
+                modifier = Modifier.fillMaxSize().padding(4.dp),
+            )
             else -> Text(
                 text = name.trim().firstOrNull()?.uppercase() ?: "?",
                 style = MaterialTheme.typography.titleMedium,

@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.core.net.toUri
 import android.webkit.WebView
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import dev.heems.labdeck.net.tls.ObservedCert
 import dev.heems.labdeck.net.tls.PinMode
 import dev.heems.labdeck.net.tls.TrustDecision
 import dev.heems.labdeck.net.tls.TrustEvaluator
+import dev.heems.labdeck.net.tls.digestsEqual
 import dev.heems.labdeck.net.tls.toObserved
 import dev.heems.labdeck.net.tls.formatFingerprint
 import dev.heems.labdeck.security.pin.PinRepository
@@ -65,6 +67,7 @@ fun BrowserScreen(
     val scope = rememberCoroutineScope()
     var phase by remember(service.id) { mutableStateOf<BrowserPhase>(BrowserPhase.Checking) }
     var blockedUrl by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var review by remember { mutableStateOf<Pair<HostKey, TrustDecision>?>(null) }
     val key = HostKey.from(service.url)
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
@@ -90,7 +93,15 @@ fun BrowserScreen(
                                 onBlocked = onBlocked,
                                 onNavigationBlocked = { url, reason -> blockedUrl = url to reason },
                                 onTrust = { hostKey, decision, main ->
-                                    phase = if (main) BrowserPhase.Mismatch(hostKey, decision) else BrowserPhase.Review(hostKey, decision)
+                                    if (main) {
+                                        phase = if (decision is TrustDecision.NeedsApproval) {
+                                            BrowserPhase.Approve(decision)
+                                        } else {
+                                            BrowserPhase.Mismatch(hostKey, decision)
+                                        }
+                                    } else {
+                                        review = hostKey to decision
+                                    }
                                 },
                                 onRenewed = { decision ->
                                     scope.launch {
@@ -130,20 +141,39 @@ fun BrowserScreen(
                     scope.launch {
                         val fresh = withContext(Dispatchers.IO) { probe.handshake(current.host) }
                         val observed = (fresh as? dev.heems.labdeck.net.tls.ProbeResult.Ok)?.chain?.firstOrNull()?.toObserved()
-                            ?: mismatch.observed
+                        if (observed == null) {
+                            phase = BrowserPhase.Failed("Couldn't read the certificate again. Nothing was pinned.")
+                            return@launch
+                        }
+                        if (!digestsEqual(observed.certSha256, mismatch.observed.certSha256)) {
+                            phase = BrowserPhase.Mismatch(
+                                current.host,
+                                TrustDecision.Mismatch(mismatch.pin, observed, mismatch.sameKey, mismatch.reason),
+                            )
+                            return@launch
+                        }
                         pins.repin(current.host, observed)
                         phase = BrowserPhase.Page
                     }
                 },
             )
-            is BrowserPhase.Review -> Text(
-                "Blocked content from ${current.host.value}. Review it from Certificates in Settings.",
-                modifier = Modifier.padding(16.dp),
-            )
+            is BrowserPhase.Review -> SideEffect {
+                review = current.host to current.decision
+                phase = BrowserPhase.Page
+            }
             is BrowserPhase.Blocked -> BlockedLinkPane(url = current.url, reason = current.reason)
             is BrowserPhase.Failed -> Text(current.message, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
         }
     }
+        review?.let { (host, decision) ->
+            Column(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(16.dp)) {
+                Text("Blocked content from ${host.value}")
+                TextButton(onClick = {
+                    review = null
+                    phase = if (decision is TrustDecision.NeedsApproval) BrowserPhase.Approve(decision) else BrowserPhase.Mismatch(host, decision)
+                }) { Text("Review") }
+            }
+        }
         val overlay = blockedUrl
         if (overlay != null) {
             BlockedLinkPane(url = overlay.first, reason = overlay.second, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
@@ -271,7 +301,7 @@ fun BlockedLinkPane(url: String, reason: String, modifier: Modifier = Modifier) 
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var confirm by remember { mutableStateOf(false) }
-    val web = url.startsWith("http://") || url.startsWith("https://")
+    val web = dev.heems.labdeck.net.externalOpenAllowed(url)
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Blocked", style = MaterialTheme.typography.headlineSmall)
         Text(url, style = LabDeckType.dataSmall)

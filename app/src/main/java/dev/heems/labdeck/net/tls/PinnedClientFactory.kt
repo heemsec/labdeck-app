@@ -5,6 +5,7 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.security.cert.X509Certificate
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.SSLContext
@@ -23,7 +24,7 @@ class PinnedClientFactory(
     private val evaluator: TrustEvaluator,
     private val onRenewed: (TrustDecision.RenewedSameKey) -> Unit = {},
 ) {
-    private val cache = mutableMapOf<Pair<HostKey, Long>, OkHttpClient>()
+    private val cache = ConcurrentHashMap<HostKey, Pair<Long, OkHttpClient>>()
 
     fun forUrl(url: String): OkHttpClient {
         val key = HostKey.from(url) ?: throw IOException("unsupported url")
@@ -34,18 +35,24 @@ class PinnedClientFactory(
                 .addNetworkInterceptor(BoundHostInterceptor(key))
                 .build()
         }
-        val cacheKey = key to pins.version.value
-        return cache.getOrPut(cacheKey) {
-            val manager = PinningTrustManager(key, { pins.peek(key) }, evaluator, onRenewed)
-            val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(manager), null) }
-            base.newBuilder()
-                .followRedirects(false)
-                .followSslRedirects(false)
-                .sslSocketFactory(context.socketFactory, manager)
-                .hostnameVerifier(verifier(key))
-                .addNetworkInterceptor(BoundHostInterceptor(key))
-                .build()
+        val version = pins.version.value
+        cache[key]?.let { (cachedVersion, client) ->
+            if (cachedVersion == version) return client
         }
+        val manager = PinningTrustManager(key, { pins.peek(key) }, evaluator, onRenewed)
+        val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(manager), null) }
+        val client = base.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .sslSocketFactory(context.socketFactory, manager)
+            .hostnameVerifier(verifier(key))
+            .addNetworkInterceptor(BoundHostInterceptor(key))
+            .build()
+        cache[key] = version to client
+        if (cache.size > 32) {
+            cache.keys.firstOrNull()?.let { cache.remove(it) }
+        }
+        return client
     }
 
     private fun verifier(key: HostKey) = HostnameVerifier { host, session ->

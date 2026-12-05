@@ -41,6 +41,11 @@ class LabDeckRepository(
 
     suspend fun delete(id: String) {
         database.services().delete(id)
+        database.alerts().delete(id)
+        database.results().deleteFor(id)
+        database.history().deleteSamplesFor(id)
+        database.history().deleteHoursFor(id)
+        database.history().deleteDaysFor(id)
     }
 
     suspend fun setFavorite(service: ServiceEntity, favorite: Boolean) {

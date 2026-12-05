@@ -20,11 +20,25 @@ fun cancelHomelabAlert(context: Context, tag: String) {
     context.getSystemService(NotificationManager::class.java)?.cancel(tag, 0)
 }
 
+fun alertsEnabled(context: Context): Boolean {
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+    if (Build.VERSION.SDK_INT >= 33 && !manager.areNotificationsEnabled()) return false
+    val channel = manager.getNotificationChannel("status_down")
+    return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+}
+
+fun ensureHomelabChannels(context: Context) {
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return
+    ensureChannels(manager)
+}
+
 private fun ensureChannels(manager: NotificationManager) {
     manager.createNotificationChannelGroup(NotificationChannelGroup("homelab", "Homelab"))
     manager.createNotificationChannel(channel("status_down", "Service down", NotificationManager.IMPORTANCE_HIGH))
     manager.createNotificationChannel(channel("status_recovered", "Service recovered", NotificationManager.IMPORTANCE_DEFAULT))
     manager.createNotificationChannel(channel("cert_expiry", "Certificate expiry", NotificationManager.IMPORTANCE_DEFAULT))
+    manager.createNotificationChannel(channel("cert_change", "Certificate changes", NotificationManager.IMPORTANCE_DEFAULT))
+    manager.createNotificationChannel(channel("device_actions", "Device actions", NotificationManager.IMPORTANCE_DEFAULT))
 }
 
 private fun channel(id: String, name: String, importance: Int) =

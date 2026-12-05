@@ -88,7 +88,13 @@ class SchemaMigrationTest {
 
     private fun open(context: android.content.Context, name: String): LabDeckDatabase {
         return Room.databaseBuilder(context, LabDeckDatabase::class.java, name)
-            .addMigrations(LabDeckDatabase.MIGRATION_1_2, LabDeckDatabase.MIGRATION_2_3, LabDeckDatabase.MIGRATION_3_4)
+            .addMigrations(
+                LabDeckDatabase.MIGRATION_1_2,
+                LabDeckDatabase.MIGRATION_2_3,
+                LabDeckDatabase.MIGRATION_3_4,
+                LabDeckDatabase.MIGRATION_4_5,
+                LabDeckDatabase.MIGRATION_5_6,
+            )
             .build()
             .also { it.openHelper.writableDatabase }
     }

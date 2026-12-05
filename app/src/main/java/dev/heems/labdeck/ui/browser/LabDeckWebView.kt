@@ -115,7 +115,8 @@ class BrowserClient(
 
     private fun logWeb(url: Uri, reason: String) {
         val key = HostKey.from(url.toString())
-        onBlocked.record(key?.host ?: url.host.orEmpty(), key?.port ?: url.port, reason, "webview")
+        val port = key?.port ?: url.port.takeIf { it > 0 } ?: if (url.scheme == "http") 80 else 443
+        onBlocked.record(key?.host ?: url.host.orEmpty(), port, reason, "webview")
     }
 }
 
@@ -133,24 +134,38 @@ private fun blocked() = WebResourceResponse(
     ByteArrayInputStream(ByteArray(0)),
 )
 
+private class ProfileWorker(
+    private val gate: LanGate,
+    private val log: BlockedRecorder,
+) : android.webkit.ServiceWorkerClient() {
+    override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? =
+        gateWorker(gate, log, request)
+}
+
 private class LanGateServiceWorkerClient(
     private val gate: LanGate,
     private val log: BlockedRecorder,
 ) : ServiceWorkerClientCompat() {
-    override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? {
-        val host = request.url?.host
-        if (!interceptAllows(gate, host)) {
-            val key = request.url?.let { HostKey.from(it.toString()) }
-            log.record(key?.host ?: host.orEmpty(), key?.port ?: 0, "BLOCKED", "webview")
-            return blocked()
-        }
-        return null
+    override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? =
+        gateWorker(gate, log, request)
+}
+
+private fun gateWorker(gate: LanGate, log: BlockedRecorder, request: WebResourceRequest): WebResourceResponse? {
+    val host = request.url?.host
+    val decision = gate.decide(host ?: "", dev.heems.labdeck.net.EvalMode.WEBVIEW_PREFLIGHT)
+    if (!decision.allowed) {
+        val key = request.url?.let { HostKey.from(it.toString()) }
+        val port = key?.port ?: request.url?.port?.takeIf { it > 0 } ?: if (request.url?.scheme == "http") 80 else 443
+        log.record(key?.host ?: host.orEmpty(), port, decision.reason, "webview")
+        return blocked()
     }
+    return null
 }
 
 @SuppressLint("SetJavaScriptEnabled")
 fun configureWebView(webView: WebView, serviceId: String, client: BrowserClient, gate: LanGate, log: BlockedRecorder) {
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+    val profiled = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+    if (profiled) {
         WebViewCompat.setProfile(webView, "svc-$serviceId")
     }
     val cookies = if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
@@ -179,8 +194,16 @@ fun configureWebView(webView: WebView, serviceId: String, client: BrowserClient,
         override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
             request.deny()
         }
+
+        override fun onReceivedIcon(view: WebView, icon: android.graphics.Bitmap) {
+            dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(view.context, serviceId, icon, favicon = true)
+        }
     }
     if (WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)) {
-        ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(LanGateServiceWorkerClient(gate, log))
+        if (profiled) {
+            WebViewCompat.getProfile(webView).serviceWorkerController.setServiceWorkerClient(ProfileWorker(gate, log))
+        } else {
+            ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(LanGateServiceWorkerClient(gate, log))
+        }
     }
 }

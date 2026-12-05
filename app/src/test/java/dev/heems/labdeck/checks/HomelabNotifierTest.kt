@@ -38,8 +38,9 @@ class HomelabNotifierTest {
         val manager = context.getSystemService(NotificationManager::class.java)
         val notes = shadowOf(manager).allNotifications
         assertEquals(1, notes.size)
-        assertEquals("cert_renewed", notes.single().channelId)
+        assertEquals("cert_change", notes.single().channelId)
         assertEquals("Certificate renewed for nas.example.lab:443 (same key)", notes.single().extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
-        assertEquals(NotificationManager.IMPORTANCE_LOW, manager.getNotificationChannel("cert_renewed").importance)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, manager.getNotificationChannel("cert_change").importance)
+        assertEquals("homelab", manager.getNotificationChannel("cert_change").group)
     }
 }

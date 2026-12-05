@@ -90,7 +90,7 @@ class CheckEngine(
     }
 
     suspend fun recheck(id: String) {
-        withContext(Dispatchers.IO) {
+        mutex.withLock { withContext(Dispatchers.IO) {
             val service = database.services().get(id) ?: return@withContext
             val snapshot = snapshot()
             val atHome = (snapshot.permitted && snapshot.home) || snapshot.vpn
@@ -103,7 +103,7 @@ class CheckEngine(
                 quiet = quietHours(current.quietStartMinutes, current.quietEndMinutes),
             )
             if (note != null) postAlerts(listOf(planStatusAlert(service.id, service.name, note)))
-        }
+        } }
     }
 
     private suspend fun runChecks() {
@@ -119,9 +119,15 @@ class CheckEngine(
         val planned = mutableListOf<PlannedAlert>()
         val kinds = mutableListOf<String>()
         services.forEach { service ->
-            val note = runCatching {
-                checkOne(service, atHome, permissionOff = !allowed && !vpn, zone = zone, quiet = quiet)
-            }.getOrNull()
+            val note = try {
+                kotlinx.coroutines.withTimeout(45_000) {
+                    checkOne(service, atHome, permissionOff = !allowed && !vpn, zone = zone, quiet = quiet)
+                }
+            } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
+                null
+            } catch (_: Exception) {
+                null
+            }
             if (note != null) {
                 planned += planStatusAlert(service.id, service.name, note)
                 kinds += note.kind
@@ -129,10 +135,12 @@ class CheckEngine(
         }
         val now = System.currentTimeMillis()
         pins.snapshot.value.forEach { (key, pin) ->
+            val seen = pin.observedNotAfter ?: if (pin.mode == dev.heems.labdeck.net.tls.PinMode.LEAF.name) pin.notAfter else null
+            if (seen == null) return@forEach
             val last = database.certAlerts().get(key.value)
             val decision = certAlert(
                 isoUtc(now),
-                isoUtc(pin.notAfter),
+                isoUtc(seen),
                 zone,
                 last?.lastLocalDate,
                 last?.lastLevel,
@@ -192,6 +200,10 @@ class CheckEngine(
         }
         val note = advanceAlert(state, event, config)
         saveState(service.id, state)
+        if (sample.success && sample.certNotAfter != null) {
+            val key = dev.heems.labdeck.net.tls.HostKey.from(normalizeHttp(service.url))
+            if (key != null) database.pins().setObservedNotAfter(key.host, key.port, sample.certNotAfter)
+        }
         val status = runCatching { Status.valueOf(state.status) }.getOrDefault(Status.UNKNOWN)
         val error = if (sample.success) sample.error else sample.error ?: "No reply"
         write(service, status, state.fails, sample.latencyMs, error)
