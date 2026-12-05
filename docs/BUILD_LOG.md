@@ -137,3 +137,23 @@ JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 335 
 - **S9 fixed.** The system browser is offered only for `http` and `https`, with `CATEGORY_BROWSABLE` and `runCatching`. The pane shows the real reason code.
 - **S10 deferred.** There is no retained WebView to call `clearSslPreferences` on after a re-pin, and the certificate list is not a settings section yet.
 - **S11 fixed.** IP literals, including IPv6, do not get an SNI name. Hostname checks use `OkHostnameVerifier`.
+
+### Check history
+
+- `HistoryModel` matches the 60 vectors in `phase4-vectors.json`: raw samples for 7 days, hourly for 90 local days, daily for 400 local days, flap after 3 outages in 60 minutes, silent quiet hours, and same-day cert escalation only when the level rises.
+- `certNotAfter` stays on the existing check row for this build. The pin record already stores `notAfter`, and new health samples still copy the leaf date onto the check row. Moving the column is deferred so the Phase 1 and Phase 2 migration tests keep a stable `check_results` shape.
+- Charts are Compose `Canvas` sparklines and uptime bars. Up is teal. There is no chart library.
+- `StatusWorker` is a 15-minute `PeriodicWorkRequest` that requires a network connection. It does not call `setForeground` or `retry()`. The next period is the retry.
+- Posting DOWN, RECOVERED, and cert-expiry notifications from that worker is deferred. Same-key renewal already posts a silent notification. Recovered alerts are specified to use `setTimeoutAfter(6 hours)`; that call is not wired yet.
+- The history screen opens from the shell when a history id is set. The Services launcher does not add a history action in this build, so the screen is reached only if a later caller sets that id.
+
+### Services launcher
+
+- Services is its own destination in `NavigationSuiteScaffold`, between Dashboard and Devices.
+- The page lists every configured service with the bundled icon or a monogram, the name, the host, and a status dot from the latest check.
+- Favorites stay on top and can move up. Other groups sort A–Z, and names sort A–Z inside a group.
+- Search filters name, host, and group. Enter opens the service when one row matches.
+- A tap opens the in-app browser after `LanGate` runs on a background thread. Long-press copies the URL, edits, pins a favorite, or opens the system browser after a confirm, and only for `http` or `https`.
+- The grid is 3 columns under 400dp, 4 under 600dp, and at least 6 when wider. List or grid is stored in DataStore.
+- The empty state links to Add service. Example hosts in tests are `example.lab` and `192.168.1.x`.
+- A static shortcut named Services opens `labdeck://services`. The widget and Quick Settings tile stay for Phase 5.

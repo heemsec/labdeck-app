@@ -55,6 +55,9 @@ interface CheckResultDao {
 
     @Query("SELECT MAX(timestamp) FROM check_results")
     fun observeNewest(): Flow<Long?>
+
+    @Query("SELECT * FROM check_results WHERE targetId = :targetId ORDER BY timestamp DESC LIMIT 48")
+    fun observeRecent(targetId: String): Flow<List<CheckResultEntity>>
 }
 
 @Dao

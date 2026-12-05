@@ -28,6 +28,7 @@ data class LabSettings(
     val vpnConfirmed: Boolean = false,
     val autoAcceptSameKey: Boolean = true,
     val relayEnabled: Boolean = false,
+    val servicesGrid: Boolean = true,
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -73,6 +74,7 @@ class SettingsStore(context: Context) {
             vpnConfirmed = prefs[Keys.vpnConfirmed] ?: false,
             autoAcceptSameKey = prefs[Keys.autoAcceptSameKey] ?: true,
             relayEnabled = prefs[Keys.relayEnabled] ?: false,
+            servicesGrid = prefs[Keys.servicesGrid] ?: true,
         )
     }
 
@@ -89,6 +91,7 @@ class SettingsStore(context: Context) {
     suspend fun setSuffixes(value: String) = edit { it[Keys.suffixes] = value.trim() }
     suspend fun setAutoAcceptSameKey(enabled: Boolean) = edit { it[Keys.autoAcceptSameKey] = enabled }
     suspend fun setRelayEnabled(enabled: Boolean) = edit { it[Keys.relayEnabled] = enabled }
+    suspend fun setServicesGrid(grid: Boolean) = edit { it[Keys.servicesGrid] = grid }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         store.edit(block)
@@ -104,5 +107,6 @@ class SettingsStore(context: Context) {
         val suffixes = stringPreferencesKey("suffixes")
         val autoAcceptSameKey = booleanPreferencesKey("auto_accept_same_key")
         val relayEnabled = booleanPreferencesKey("websocket_relay")
+        val servicesGrid = booleanPreferencesKey("services_grid")
     }
 }

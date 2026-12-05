@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">LabDeck</string>
     <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_services">Services</string>
+    <string name="services_shortcut">Services</string>
     <string name="nav_devices">Devices</string>
     <string name="nav_tools">Tools</string>
     <string name="nav_settings">Settings</string>

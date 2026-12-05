@@ -43,6 +43,16 @@ class LabDeckRepository(
         database.services().delete(id)
     }
 
+    suspend fun setFavorite(service: ServiceEntity, favorite: Boolean) {
+        database.services().upsert(service.copy(favorite = favorite))
+    }
+
+    suspend fun saveOrder(services: List<ServiceEntity>) {
+        services.forEach { database.services().upsert(it) }
+    }
+
+    fun recent(targetId: String) = database.results().observeRecent(targetId)
+
     fun newService(): ServiceEntity = ServiceEntity(
         id = UUID.randomUUID().toString(),
         name = "",

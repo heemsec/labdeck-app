@@ -31,6 +31,7 @@ class ShellViewModel(private val container: AppContainer) : ViewModel() {
     fun setVpn(cidr: String, confirmed: Boolean) = viewModelScope.launch { container.settings.setVpn(cidr, confirmed) }
     fun setSuffixes(value: String) = viewModelScope.launch { container.settings.setSuffixes(value) }
     fun finishOnboarding() = viewModelScope.launch { container.settings.setOnboardingDone(true) }
+    fun setServicesGrid(grid: Boolean) = viewModelScope.launch { container.settings.setServicesGrid(grid) }
 
     companion object {
         fun factory(container: AppContainer) = object : ViewModelProvider.Factory {
@@ -48,6 +49,19 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     fun refresh() = viewModelScope.launch { container.engine.checkAll() }
     fun recheck(id: String) = viewModelScope.launch { container.engine.recheck(id) }
     fun delete(id: String) = viewModelScope.launch { container.repository.delete(id) }
+    fun setFavorite(service: ServiceEntity, favorite: Boolean) = viewModelScope.launch {
+        container.repository.setFavorite(service, favorite)
+    }
+    fun recent(id: String?) = if (id.isNullOrBlank()) {
+        kotlinx.coroutines.flow.flowOf(emptyList<dev.heems.labdeck.data.CheckResultEntity>())
+    } else {
+        container.repository.recent(id)
+    }
+
+    fun moveFavorite(services: List<ServiceEntity>, fromId: String, toId: String) = viewModelScope.launch {
+        val favorites = services.filter { it.favorite }
+        container.repository.saveOrder(dev.heems.labdeck.ui.services.reorderFavorites(favorites, fromId, toId))
+    }
     suspend fun save(service: ServiceEntity) = container.repository.save(service)
 
     companion object {
