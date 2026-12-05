@@ -157,3 +157,7 @@ JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 335 
 - The grid is 3 columns under 400dp, 4 under 600dp, and at least 6 when wider. List or grid is stored in DataStore.
 - The empty state links to Add service. Example hosts in tests are `example.lab` and `192.168.1.x`.
 - A static shortcut named Services opens `labdeck://services`. The widget and Quick Settings tile stay for Phase 5.
+
+### Verification
+
+JDK 21 locally (CI still uses 17). `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 349 unit tests, 0 failures. Lint completed with no errors, including `<domainEncryption mode="disabled"/>` on compileSdk 37.2.

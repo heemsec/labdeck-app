@@ -200,3 +200,13 @@ Android 17 Certificate Transparency applies to the platform trust manager. Leaf 
 `base-config` sets `<domainEncryption mode="disabled"/>`. That stops platform ECH GREASE on target 37. OkHttp is not given `AndroidDns` or `DnsOverHttps`, so it does not enable ECH either. `LanDns` remains the only resolver. The probe omits SNI for IP literals, including IPv6. Hostname checks use OkHttp's verifier, which covers a single-label wildcard and IP canonicalization.
 
 Phase 6, not this build: the Sunshine confirm-up default port is 47989, and the user can edit it.
+
+## Phase 4 — history, alerts, and the Services launcher
+
+The rollup and the alert state machine live in `HistoryModel` and are checked against all 60 vectors. Storage of the three tiers is not a new Room schema yet: the existing `check_results` row still has `certNotAfter`. The pin record is the place that already keeps the certificate end date. Dropping the check-row column waits until a migration can do it without changing the Phase 1 table shape the upgrade tests build by hand.
+
+Quiet hours, the flap guard, and same-day cert escalation are decisions in that model. The worker does not post those alerts yet. Same-key renewal does post a silent notification. A recovered alert is supposed to dismiss itself after 6 hours; that timeout is not attached yet.
+
+`StatusWorker` is periodic WorkManager work, 15 minutes, connected network, no foreground service, and it does not call `retry()`.
+
+Services is a top-level destination. Search, grouping, favorite order, column counts, and the LanGate launch decision are plain functions with unit tests. The grid choice is `services_grid` in DataStore. The static shortcut id is `services`. Phase 5 still owns the widget and the Quick Settings tile.
