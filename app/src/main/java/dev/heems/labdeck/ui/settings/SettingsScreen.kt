@@ -7,7 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -47,8 +52,10 @@ import dev.heems.labdeck.ui.LocalAppContainer
 import dev.heems.labdeck.ui.theme.LabDeckType
 import dev.heems.labdeck.ui.theme.LabDeckDesign
 import dev.heems.labdeck.ui.theme.LabDeckLargeIncreased
+import dev.heems.labdeck.checks.formatQuietMinutes
 import dev.heems.labdeck.ui.theme.LabDeckThemeMode
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     themeMode: LabDeckThemeMode,
@@ -241,8 +248,9 @@ fun SettingsScreen(
         }
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
-        var quietStart by remember { mutableStateOf(container.settings.readNow().quietStart) }
-        var quietEnd by remember { mutableStateOf(container.settings.readNow().quietEnd) }
+        var quietStart by remember { mutableStateOf(container.settings.readNow().quietStartMinutes) }
+        var quietEnd by remember { mutableStateOf(container.settings.readNow().quietEndMinutes) }
+        var picking by remember { mutableStateOf<String?>(null) }
         var notifyDenied by remember { mutableStateOf(false) }
         val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             notifyDenied = !granted
@@ -265,26 +273,40 @@ fun SettingsScreen(
                 )
             }) { Text("Open settings") }
         }
-        OutlinedTextField(
-            value = quietStart,
-            onValueChange = {
-                quietStart = it
-                scope.launch { container.settings.setQuietHours(it, quietEnd) }
-            },
-            label = { Text("Quiet hours start") },
-            supportingText = { Text("Local time, 22:00. Leave blank to post with sound.") },
-            modifier = Modifier.fillMaxWidth().padding(top = spacing.space2),
-        )
-        OutlinedTextField(
-            value = quietEnd,
-            onValueChange = {
-                quietEnd = it
-                scope.launch { container.settings.setQuietHours(quietStart, it) }
-            },
-            label = { Text("Quiet hours end") },
-            supportingText = { Text("Local time, 07:00. A range that passes midnight is fine.") },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        TextButton(onClick = { picking = "start" }) {
+            Text("Quiet hours start: ${formatQuietMinutes(quietStart) ?: "Off"}")
+        }
+        TextButton(onClick = { picking = "end" }) {
+            Text("Quiet hours end: ${formatQuietMinutes(quietEnd) ?: "Off"}")
+        }
+        TextButton(onClick = {
+            quietStart = null
+            quietEnd = null
+            scope.launch { container.settings.setQuietHours(null, null) }
+        }) { Text("Clear quiet hours") }
+        if (picking != null) {
+            val current = if (picking == "start") quietStart else quietEnd
+            val state = rememberTimePickerState(
+                initialHour = (current ?: 22 * 60) / 60,
+                initialMinute = (current ?: 0) % 60,
+                is24Hour = true,
+            )
+            AlertDialog(
+                onDismissRequest = { picking = null },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val minutes = state.hour * 60 + state.minute
+                        if (picking == "start") quietStart = minutes else quietEnd = minutes
+                        val start = if (picking == "start") minutes else quietStart
+                        val end = if (picking == "end") minutes else quietEnd
+                        scope.launch { container.settings.setQuietHours(start, end) }
+                        picking = null
+                    }) { Text("Save") }
+                },
+                dismissButton = { TextButton(onClick = { picking = null }) { Text("Cancel") } },
+                text = { TimePicker(state) },
+            )
+        }
         SectionLabel(
             text = stringResource(R.string.settings_section_about),
             modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2),

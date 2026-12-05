@@ -295,10 +295,33 @@ private fun stepAlert(state: AlertState, event: Map<String, Any?>, threshold: Lo
 
 private fun inQuiet(t: Long, zone: String, quiet: Map<*, *>?): Boolean {
     if (quiet == null) return false
+    val start = quietMinutes(quiet["start"]) ?: return false
+    val end = quietMinutes(quiet["end"]) ?: return false
     val time = Instant.ofEpochMilli(t).atZone(ZoneId.of(zone)).toLocalTime()
-    val start = LocalTime.parse(quiet["start"] as String)
-    val end = LocalTime.parse(quiet["end"] as String)
-    return if (start < end) !time.isBefore(start) && time.isBefore(end) else !time.isBefore(start) || time.isBefore(end)
+    val minute = time.hour * 60 + time.minute
+    return if (start < end) minute in start until end else minute >= start || minute < end
+}
+
+/** Minutes since midnight, or null when the stored value is blank or not a clock time. */
+fun quietMinutes(value: Any?): Int? = when (value) {
+    is Number -> value.toInt().takeIf { it in 0..1439 }
+    is String -> parseQuietClock(value)
+    else -> null
+}
+
+fun parseQuietClock(text: String?): Int? {
+    val trimmed = text?.trim().orEmpty()
+    if (trimmed.isEmpty()) return null
+    trimmed.toIntOrNull()?.let { if (it in 0..1439) return it }
+    val parsed = runCatching {
+        LocalTime.parse(trimmed, java.time.format.DateTimeFormatter.ofPattern("H:mm"))
+    }.getOrNull() ?: return null
+    return parsed.hour * 60 + parsed.minute
+}
+
+fun formatQuietMinutes(minutes: Int?): String? {
+    val value = minutes?.takeIf { it in 0..1439 } ?: return null
+    return "%02d:%02d".format(value / 60, value % 60)
 }
 
 fun certAlert(

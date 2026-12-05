@@ -2,6 +2,7 @@ package dev.heems.labdeck.checks
 
 import dev.heems.labdeck.data.CertAlertEntity
 import dev.heems.labdeck.data.CheckResultEntity
+import dev.heems.labdeck.data.CheckSampleEntity
 import dev.heems.labdeck.data.LabDeckDatabase
 import dev.heems.labdeck.data.TargetAlertEntity
 import dev.heems.labdeck.data.ServiceEntity
@@ -45,7 +46,7 @@ internal suspend fun healthHttpSample(
         }
         return HttpChecks.execute(pinnedClient(url), url, timeout)
     }
-    return HttpChecks.execute(http, url, timeout)
+        return HttpChecks.execute(pinnedClient(url), url, timeout)
 }
 
 data class CheckPhase(
@@ -78,7 +79,10 @@ class CheckEngine(
         if (!mutex.tryLock()) return
         try {
             _phase.value = _phase.value.copy(checking = true)
-            withContext(Dispatchers.IO) { runChecks() }
+            withContext(Dispatchers.IO) {
+                runChecks()
+                HistoryStore(database).maintain()
+            }
         } finally {
             _phase.value = _phase.value.copy(checking = false, checkedAt = System.currentTimeMillis())
             mutex.unlock()
@@ -96,7 +100,7 @@ class CheckEngine(
                 atHome,
                 permissionOff = !snapshot.permitted && !snapshot.vpn,
                 zone = java.time.ZoneId.systemDefault().id,
-                quiet = quietHours(current.quietStart, current.quietEnd),
+                quiet = quietHours(current.quietStartMinutes, current.quietEndMinutes),
             )
             if (note != null) postAlerts(listOf(planStatusAlert(service.id, service.name, note)))
         }
@@ -111,11 +115,13 @@ class CheckEngine(
         _phase.value = _phase.value.copy(home = home, vpn = vpn, permitted = allowed)
         val atHome = (allowed && home) || vpn
         val zone = java.time.ZoneId.systemDefault().id
-        val quiet = quietHours(current.quietStart, current.quietEnd)
+        val quiet = quietHours(current.quietStartMinutes, current.quietEndMinutes)
         val planned = mutableListOf<PlannedAlert>()
         val kinds = mutableListOf<String>()
         services.forEach { service ->
-            val note = checkOne(service, atHome, permissionOff = !allowed && !vpn, zone = zone, quiet = quiet)
+            val note = runCatching {
+                checkOne(service, atHome, permissionOff = !allowed && !vpn, zone = zone, quiet = quiet)
+            }.getOrNull()
             if (note != null) {
                 planned += planStatusAlert(service.id, service.name, note)
                 kinds += note.kind
@@ -320,23 +326,37 @@ class CheckEngine(
         latencyMs: Long?,
         error: String?,
     ) {
+        val now = System.currentTimeMillis()
         database.results().insert(
             CheckResultEntity(
                 targetId = service.id,
-                timestamp = System.currentTimeMillis(),
+                timestamp = now,
                 status = status.name,
                 latencyMs = latencyMs,
                 error = error,
+            ),
+        )
+        val outcome = when {
+            error == "Away" || error == "Local network permission is off" -> "AWAY"
+            status == Status.UP || status == Status.SLOW -> "OK"
+            else -> "FAIL"
+        }
+        HistoryStore(database).record(
+            CheckSampleEntity(
+                targetId = service.id,
+                ts = now,
+                outcome = outcome,
+                status = status.name,
+                latencyMs = latencyMs,
             ),
         )
         database.services().setStreak(service.id, streak)
     }
 }
 
-private fun quietHours(start: String, end: String): Map<String, String>? {
-    val open = start.trim()
-    val close = end.trim()
-    if (open.isEmpty() || close.isEmpty()) return null
+private fun quietHours(start: Int?, end: Int?): Map<String, String>? {
+    val open = formatQuietMinutes(start) ?: return null
+    val close = formatQuietMinutes(end) ?: return null
     return mapOf("start" to open, "end" to close)
 }
 

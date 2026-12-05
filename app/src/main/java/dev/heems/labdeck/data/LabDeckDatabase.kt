@@ -18,8 +18,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BlockedRequestEntity::class,
         TargetAlertEntity::class,
         CertAlertEntity::class,
+        CheckSampleEntity::class,
+        CheckHourlyEntity::class,
+        CheckDailyEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class LabDeckDatabase : RoomDatabase() {
@@ -32,6 +35,7 @@ abstract class LabDeckDatabase : RoomDatabase() {
     abstract fun blocked(): BlockedRequestDao
     abstract fun alerts(): TargetAlertDao
     abstract fun certAlerts(): CertAlertDao
+    abstract fun history(): HistoryDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -99,12 +103,39 @@ abstract class LabDeckDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE services ADD COLUMN favoriteRank INTEGER")
+                db.execSQL("ALTER TABLE services ADD COLUMN lastOpenedAt INTEGER")
+                db.execSQL("UPDATE services SET favoriteRank = sortOrder WHERE favorite = 1")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `check_sample` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`targetId` TEXT NOT NULL, `ts` INTEGER NOT NULL, `outcome` TEXT NOT NULL, `status` TEXT NOT NULL, `latencyMs` INTEGER)",
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_check_sample_targetId_ts` ON `check_sample` (`targetId`, `ts`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `check_hourly` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `targetId` TEXT NOT NULL, " +
+                        "`hourStart` INTEGER NOT NULL, `nTotal` INTEGER NOT NULL, `nUp` INTEGER NOT NULL, `nSlow` INTEGER NOT NULL, " +
+                        "`nDown` INTEGER NOT NULL, `nUnknown` INTEGER NOT NULL, `nFail` INTEGER NOT NULL, `latN` INTEGER NOT NULL, " +
+                        "`latSum` INTEGER NOT NULL, `latMin` INTEGER, `latMax` INTEGER)",
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_check_hourly_targetId_hourStart` ON `check_hourly` (`targetId`, `hourStart`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `check_daily` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `targetId` TEXT NOT NULL, " +
+                        "`localDate` TEXT NOT NULL, `nTotal` INTEGER NOT NULL, `nUp` INTEGER NOT NULL, `nSlow` INTEGER NOT NULL, " +
+                        "`nDown` INTEGER NOT NULL, `nUnknown` INTEGER NOT NULL, `nFail` INTEGER NOT NULL, `latN` INTEGER NOT NULL, " +
+                        "`latSum` INTEGER NOT NULL, `latMin` INTEGER, `latMax` INTEGER)",
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_check_daily_targetId_localDate` ON `check_daily` (`targetId`, `localDate`)")
+            }
+        }
+
         fun open(context: Context): LabDeckDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 LabDeckDatabase::class.java,
                 "labdeck.db",
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
         }
     }
 }

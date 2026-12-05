@@ -32,7 +32,9 @@ class ShellViewModel(private val container: AppContainer) : ViewModel() {
     fun setSuffixes(value: String) = viewModelScope.launch { container.settings.setSuffixes(value) }
     fun finishOnboarding() = viewModelScope.launch { container.settings.setOnboardingDone(true) }
     fun setServicesGrid(grid: Boolean) = viewModelScope.launch { container.settings.setServicesGrid(grid) }
-    fun setQuietHours(start: String, end: String) = viewModelScope.launch { container.settings.setQuietHours(start, end) }
+    fun setQuietHours(startMinutes: Int?, endMinutes: Int?) = viewModelScope.launch {
+        container.settings.setQuietHours(startMinutes, endMinutes)
+    }
 
     companion object {
         fun factory(container: AppContainer) = object : ViewModelProvider.Factory {

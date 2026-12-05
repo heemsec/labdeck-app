@@ -26,6 +26,8 @@ data class ServiceEntity(
     val integration: String = IntegrationKind.NONE.name,
     val integrationSecretRef: String? = null,
     val failureStreak: Int = 0,
+    val favoriteRank: Int? = null,
+    val lastOpenedAt: Long? = null,
 )
 
 @Entity(tableName = "devices")
@@ -112,6 +114,62 @@ data class CertAlertEntity(
     val lastLocalDate: String,
     val lastLevel: String,
 )
+
+@Entity(
+    tableName = "check_sample",
+    indices = [Index(value = ["targetId", "ts"], unique = true)],
+)
+data class CheckSampleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val targetId: String,
+    val ts: Long,
+    val outcome: String,
+    val status: String,
+    val latencyMs: Long?,
+)
+
+@Entity(
+    tableName = "check_hourly",
+    indices = [Index(value = ["targetId", "hourStart"], unique = true)],
+)
+data class CheckHourlyEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val targetId: String,
+    val hourStart: Long,
+    val nTotal: Int,
+    val nUp: Int,
+    val nSlow: Int,
+    val nDown: Int,
+    val nUnknown: Int,
+    val nFail: Int,
+    val latN: Int,
+    val latSum: Long,
+    val latMin: Long?,
+    val latMax: Long?,
+)
+
+@Entity(
+    tableName = "check_daily",
+    indices = [Index(value = ["targetId", "localDate"], unique = true)],
+)
+data class CheckDailyEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val targetId: String,
+    val localDate: String,
+    val nTotal: Int,
+    val nUp: Int,
+    val nSlow: Int,
+    val nDown: Int,
+    val nUnknown: Int,
+    val nFail: Int,
+    val latN: Int,
+    val latSum: Long,
+    val latMin: Long?,
+    val latMax: Long?,
+)
+
+/** Export copies drop lastOpenedAt. Recents stay on the device. */
+fun ServiceEntity.forExport(): ServiceEntity = copy(lastOpenedAt = null)
 
 @Entity(tableName = "blocked_requests")
 data class BlockedRequestEntity(
