@@ -22,12 +22,14 @@ class LabDeckRepository(
         }
         val decision = gate.decide(normalized, asUrl = true)
         if (!decision.allowed) {
+            val key = dev.heems.labdeck.net.tls.HostKey.from(normalized)
             database.blocked().insert(
                 BlockedRequestEntity(
                     timestamp = System.currentTimeMillis(),
-                    host = decision.host,
+                    host = (key?.host ?: decision.host).substringBefore('/').substringBefore('?').substringBefore('#'),
+                    port = key?.port ?: 0,
                     reasonCode = decision.reasonCode.name,
-                    reason = decision.reason,
+                    source = "editor",
                 ),
             )
             return decision

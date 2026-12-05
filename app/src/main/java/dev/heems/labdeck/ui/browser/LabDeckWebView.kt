@@ -1,21 +1,33 @@
 package dev.heems.labdeck.ui.browser
 
 import android.annotation.SuppressLint
-import android.webkit.CookieManager
-import android.webkit.SslErrorHandler
+import android.net.Uri
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import androidx.webkit.ServiceWorkerClientCompat
+import androidx.webkit.ServiceWorkerControllerCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import dev.heems.labdeck.net.EvalMode
 import dev.heems.labdeck.net.LanGate
 import dev.heems.labdeck.net.tls.HostKey
+import dev.heems.labdeck.net.tls.MismatchReason
+import dev.heems.labdeck.net.tls.PinMode
 import dev.heems.labdeck.net.tls.TrustDecision
 import dev.heems.labdeck.net.tls.TrustEvaluator
+import dev.heems.labdeck.net.tls.digestsEqual
+import dev.heems.labdeck.net.tls.sha256Hex
+import dev.heems.labdeck.net.tls.toObserved
 import dev.heems.labdeck.security.pin.PinRepository
 import java.io.ByteArrayInputStream
+
+fun interface BlockedRecorder {
+    fun record(host: String, port: Int, reasonCode: String, source: String)
+}
 
 @android.annotation.SuppressLint("WebViewClientOnReceivedSslError")
 class BrowserClient(
@@ -23,33 +35,33 @@ class BrowserClient(
     private val pins: PinRepository,
     private val evaluator: TrustEvaluator,
     private val autoAcceptSameKey: () -> Boolean,
-    private val onBlocked: (String, String) -> Unit,
-    private val onNavigationBlocked: (String) -> Unit,
-    private val onTrust: (TrustDecision) -> Unit,
+    private val onBlocked: BlockedRecorder,
+    private val onNavigationBlocked: (String, String) -> Unit,
+    private val onTrust: (HostKey, TrustDecision, Boolean) -> Unit,
     private val onRenewed: (TrustDecision.RenewedSameKey) -> Unit,
+    private val mainFrame: () -> HostKey?,
 ) : android.webkit.WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url ?: return true
         val scheme = url.scheme?.lowercase()
         if (scheme != "http" && scheme != "https") {
-            onNavigationBlocked(url.toString())
+            onNavigationBlocked(url.toString(), "BLOCKED_SCHEME")
             return true
         }
-        val host = url.host ?: return true
-        val decision = gate.decide(host)
-        if (!decision.allowed) {
-            onBlocked(decision.host.ifBlank { host }, decision.reason)
-            onNavigationBlocked(url.toString())
+        val syntax = gate.checkSyntax(url.toString(), asUrl = true)
+        if (!syntax.allowed) {
+            logWeb(url, syntax.reason)
+            onNavigationBlocked(url.toString(), syntax.reason)
             return true
         }
         return false
     }
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-        val host = request.url?.host ?: return blocked()
-        val decision = gate.decide(host)
+        val url = request.url ?: return blocked()
+        val decision = gate.decide(url.host ?: "", EvalMode.WEBVIEW_PREFLIGHT)
         if (!decision.allowed) {
-            onBlocked(decision.host.ifBlank { host }, decision.reason)
+            logWeb(url, decision.reason)
             return blocked()
         }
         return null
@@ -57,10 +69,24 @@ class BrowserClient(
 
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean = true
 
+    override fun onPageCommitVisible(view: WebView, url: String) {
+        val key = HostKey.from(url) ?: return
+        if (key != mainFrame()) return
+        val pin = pins.peek(key) ?: return
+        if (pin.mode != PinMode.LEAF.name) return
+        val leaf = view.certificate?.x509Certificate ?: return
+        val cert = sha256Hex(leaf.encoded)
+        val spki = sha256Hex(leaf.publicKey.encoded)
+        if (!digestsEqual(cert, pin.certSha256) && !digestsEqual(spki, pin.spkiSha256)) {
+            view.stopLoading()
+            onTrust(key, TrustDecision.Mismatch(pin, leaf.toObserved(), false, MismatchReason.DIFFERENT_CERT), true)
+        }
+    }
+
     override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: android.net.http.SslError) {
         val key = HostKey.from(error.url)
         val leaf = error.certificate?.x509Certificate
-        if (key == null || leaf == null || !gate.decide(key.host).allowed) {
+        if (key == null || leaf == null || !gate.checkSyntax(key.host).allowed) {
             handler.cancel()
             return
         }
@@ -69,22 +95,33 @@ class BrowserClient(
             return
         }
         val decision = evaluator.evaluate(key, pins.peek(key), listOf(leaf))
+        val main = key == mainFrame()
         val allow = when (decision) {
             is TrustDecision.Trusted -> true
             is TrustDecision.RenewedSameKey -> if (autoAcceptSameKey()) {
                 onRenewed(decision)
                 true
             } else {
-                onTrust(decision)
+                onTrust(key, decision, main)
                 false
             }
             else -> {
-                onTrust(decision)
+                onTrust(key, decision, main)
                 false
             }
         }
         if (allow) handler.proceed() else handler.cancel()
     }
+
+    private fun logWeb(url: Uri, reason: String) {
+        val key = HostKey.from(url.toString())
+        onBlocked.record(key?.host ?: url.host.orEmpty(), key?.port ?: url.port, reason, "webview")
+    }
+}
+
+fun interceptAllows(gate: LanGate, host: String?): Boolean {
+    if (host.isNullOrBlank()) return false
+    return gate.decide(host, EvalMode.WEBVIEW_PREFLIGHT).allowed
 }
 
 private fun blocked() = WebResourceResponse(
@@ -96,12 +133,31 @@ private fun blocked() = WebResourceResponse(
     ByteArrayInputStream(ByteArray(0)),
 )
 
+private class LanGateServiceWorkerClient(
+    private val gate: LanGate,
+    private val log: BlockedRecorder,
+) : ServiceWorkerClientCompat() {
+    override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? {
+        val host = request.url?.host
+        if (!interceptAllows(gate, host)) {
+            val key = request.url?.let { HostKey.from(it.toString()) }
+            log.record(key?.host ?: host.orEmpty(), key?.port ?: 0, "BLOCKED", "webview")
+            return blocked()
+        }
+        return null
+    }
+}
+
 @SuppressLint("SetJavaScriptEnabled")
-fun configureWebView(webView: WebView, serviceId: String, client: BrowserClient) {
+fun configureWebView(webView: WebView, serviceId: String, client: BrowserClient, gate: LanGate, log: BlockedRecorder) {
     if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
         WebViewCompat.setProfile(webView, "svc-$serviceId")
     }
-    val cookies = CookieManager.getInstance()
+    val cookies = if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+        WebViewCompat.getProfile(webView).cookieManager
+    } else {
+        android.webkit.CookieManager.getInstance()
+    }
     cookies.setAcceptCookie(true)
     cookies.setAcceptThirdPartyCookies(webView, false)
     webView.settings.apply {
@@ -109,6 +165,8 @@ fun configureWebView(webView: WebView, serviceId: String, client: BrowserClient)
         domStorageEnabled = true
         allowFileAccess = false
         allowContentAccess = false
+        javaScriptCanOpenWindowsAutomatically = false
+        setSupportMultipleWindows(false)
         setSupportZoom(true)
         builtInZoomControls = true
         displayZoomControls = false
@@ -117,4 +175,12 @@ fun configureWebView(webView: WebView, serviceId: String, client: BrowserClient)
         safeBrowsingEnabled = false
     }
     webView.webViewClient = client
+    webView.webChromeClient = object : android.webkit.WebChromeClient() {
+        override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
+            request.deny()
+        }
+    }
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)) {
+        ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(LanGateServiceWorkerClient(gate, log))
+    }
 }

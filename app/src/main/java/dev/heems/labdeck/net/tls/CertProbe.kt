@@ -27,12 +27,12 @@ sealed interface ProbeResult {
  */
 class CertProbe(
     private val gate: LanGate,
-    private val onBlocked: (String, String) -> Unit,
+    private val onBlocked: (String, Int, String, String) -> Unit,
 ) {
     suspend fun handshake(key: HostKey): ProbeResult = withContext(Dispatchers.IO) {
         val decision = gate.decide(key.host)
         if (!decision.allowed) {
-            onBlocked(decision.host.ifBlank { key.host }, decision.reason)
+            onBlocked(decision.host.ifBlank { key.host }, key.port, decision.reason, "probe")
             return@withContext ProbeResult.Blocked(decision.reason)
         }
         val address = decision.addresses.firstOrNull()
@@ -54,7 +54,7 @@ class CertProbe(
                 tcp.connect(InetSocketAddress(address, key.port), 3_000)
                 tcp.soTimeout = 4_000
                 val ssl = context.socketFactory.createSocket(tcp, key.host, key.port, true) as SSLSocket
-                if (key.host.any { it.isLetter() }) {
+                if (dev.heems.labdeck.net.literalAddress(key.host) == null) {
                     val parameters = ssl.sslParameters
                     parameters.serverNames = listOf(SNIHostName(key.host))
                     ssl.sslParameters = parameters

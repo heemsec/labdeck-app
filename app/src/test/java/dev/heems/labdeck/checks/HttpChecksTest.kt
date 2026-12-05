@@ -41,7 +41,7 @@ class HttpChecksTest {
             val gate = LanGate(policy = { LanPolicy(suffixes = setOf("lab")) })
             val client = OkHttpClient.Builder()
                 .dns(LanDns(gate))
-                .addInterceptor(LanInterceptor(gate) { _, _ -> })
+                .addInterceptor(LanInterceptor(gate) { _, _, _, _ -> })
                 .build()
             val sample = HttpChecks.execute(client, "http://example.com/", 2_000)
             assertTrue(!sample.success)

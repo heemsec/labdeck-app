@@ -110,3 +110,30 @@ JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. Unit
 ### Verification
 
 JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 335 unit tests, 0 failures. Lint: 0 errors.
+
+## 2026-12-05 — Phase 3 review blockers, then Phase 4
+
+### Network security config
+
+- Left Certificate Transparency at the platform default. The file does not set `certificateTransparency` and does not add an app-wide trust anchor.
+- `base-config` now contains `<domainEncryption mode="disabled"/>` so API 37 does not send ECH GREASE. OkHttp ECH, `AndroidDns`, and `DnsOverHttps` stay off. `LanDns` is the only resolver.
+- Phase 6 note: the Sunshine confirm-up default port is 47989, and the user can edit it.
+
+### Phase 3 review
+
+- **B1 fixed.** `LanGate.checkSyntax` does not resolve. WebView `shouldOverrideUrlLoading` and `onReceivedSslError` use it. Opening a page calls `decide` on `Dispatchers.IO`. `shouldInterceptRequest` still resolves.
+- **B2 fixed.** `trusted_ca.sha256` is a unique index on the entity. Schema export is on and `app/schemas` is committed. Robolectric opens a Phase 1 database and a Phase 2 database and migrates both to version 3.
+- **B3 fixed.** `PinnedClientFactory` installs `PinningTrustManager`, a hostname verifier, and `BoundHostInterceptor`, with redirects off. An HTTPS health check with no pin uses `CertProbe` and does not call the platform client. A pinned host uses the pinned client.
+- **B4 fixed.** WebView intercept and the open preflight use `EvalMode.WEBVIEW_PREFLIGHT`. A mixed private and public answer is blocked.
+- **B5 fixed.** Same-key renewal sets `renewalNotice` with host and port, the dashboard reads it, and a silent low-importance notification is posted. The same text is not posted twice.
+- **S1 fixed.** A subresource trust problem does not replace the page. Approve and re-pin use the host key from the error URL.
+- **S2 fixed.** The trust sheet offers the suggested modes, shows subject, issuer, dates, SANs, and fingerprint, and the expired checkbox gates the button. Re-pin probes again.
+- **S3 fixed.** The pin snapshot is updated before `approve`, `renew`, `repin`, and `remove` return. `remove` reads the old fingerprint first.
+- **S4 fixed.** System trust checks the hostname with `OkHostnameVerifier` after `checkServerTrusted`, and the auth type follows the leaf key. The trust manager factory is built once.
+- **S5 fixed.** `onPageCommitVisible` stops a main-frame load when a leaf pin matches neither the certificate nor the key. Subresources stay unchecked there.
+- **S6 fixed.** WebView blocks call `recordBlocked` with source `webview`.
+- **S7 fixed.** Room 3 stores blocked rows as host, port, reason code, and source. The row has no URL, path, or query. A unit test feeds `https://x.lab:8123/api?access_token=SECRET#frag` and the stored fields do not contain the token, `?`, or `/api`.
+- **S8 fixed.** A `ServiceWorkerClient` gates worker fetches with the WebView preflight.
+- **S9 fixed.** The system browser is offered only for `http` and `https`, with `CATEGORY_BROWSABLE` and `runCatching`. The pane shows the real reason code.
+- **S10 deferred.** There is no retained WebView to call `clearSslPreferences` on after a re-pin, and the certificate list is not a settings section yet.
+- **S11 fixed.** IP literals, including IPv6, do not get an SNI name. Hostname checks use `OkHostnameVerifier`.

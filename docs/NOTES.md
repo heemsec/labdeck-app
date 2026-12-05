@@ -195,4 +195,8 @@ Cookie isolation uses `androidx.webkit` profiles named `svc-<id>` when the devic
 
 Without the loopback relay, WebSockets and WebRTC are not seen by LanGate. A page can open a socket only after its own navigation was allowed. Service workers on a self-signed host do not get a cert callback, so offline or PWA behavior on those hosts will fail. The relay stays off (`LanGateRelay.ENABLED_BY_DEFAULT` is false) until Nick runs P-3 on the Fold and the WebView answers proxy 407s for pages and WebSocket upgrades. Tools shows that status. Do not flip the saved switch expecting a proxy; this build does not open the port.
 
-Android 17 Certificate Transparency applies to the platform trust manager. Leaf pins and imported CAs do not go through that manager, so a private or self-signed certificate is not failed for lacking a public CT log. ECH needs a public HTTPS record. LAN addresses and `.lab` names do not have one, and the probe omits SNI for IP literals. A LAN host that did publish ECH could be seen differently by WebView than by the probe. That case is not handled here.
+Android 17 Certificate Transparency applies to the platform trust manager. Leaf pins and imported CAs do not go through that manager, so a private or self-signed certificate is not failed for lacking a public CT log. The network security config leaves CT at that default and does not add `certificateTransparency` or an extra trust anchor.
+
+`base-config` sets `<domainEncryption mode="disabled"/>`. That stops platform ECH GREASE on target 37. OkHttp is not given `AndroidDns` or `DnsOverHttps`, so it does not enable ECH either. `LanDns` remains the only resolver. The probe omits SNI for IP literals, including IPv6. Hostname checks use OkHttp's verifier, which covers a single-label wildcard and IP canonicalization.
+
+Phase 6, not this build: the Sunshine confirm-up default port is 47989, and the user can edit it.

@@ -63,6 +63,7 @@ fun DashboardScreen(
     val services by model.services.collectAsStateWithLifecycle()
     val results by model.results.collectAsStateWithLifecycle()
     val phase by model.phase.collectAsStateWithLifecycle()
+    val renewal by container.renewalNotice.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         while (true) {
             model.refresh()
@@ -93,6 +94,9 @@ fun DashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            renewal?.let { notice ->
+                item { Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth()) }
+            }
             item { HealthHeader(services, latest, phase, onAdd, Modifier.fillMaxWidth()) }
             val groups = services.groupBy { it.groupName }.toSortedMap()
             items(groups.keys.toList(), key = { it }) { group ->

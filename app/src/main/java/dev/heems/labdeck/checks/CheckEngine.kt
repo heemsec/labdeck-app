@@ -7,6 +7,11 @@ import dev.heems.labdeck.data.SettingsStore
 import dev.heems.labdeck.data.isPlaceholderUrl
 import dev.heems.labdeck.net.GateDecision
 import dev.heems.labdeck.net.LanGate
+import dev.heems.labdeck.net.tls.CertProbe
+import dev.heems.labdeck.net.tls.HostKey
+import dev.heems.labdeck.net.tls.PinnedClientFactory
+import dev.heems.labdeck.net.tls.ProbeResult
+import dev.heems.labdeck.security.pin.PinRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +23,28 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URI
+
+internal suspend fun healthHttpSample(
+    url: String,
+    timeout: Long,
+    http: OkHttpClient,
+    pinnedClient: (String) -> OkHttpClient,
+    certProbe: CertProbe,
+    hasPin: (HostKey) -> Boolean,
+): HttpSample {
+    if (url.startsWith("https://")) {
+        val key = HostKey.from(url)
+        if (key != null && !hasPin(key)) {
+            return when (val handshake = certProbe.handshake(key)) {
+                is ProbeResult.Ok -> HttpSample(200, handshake.handshakeMs, handshake.chain.first().notAfter.time, "Approve certificate")
+                is ProbeResult.Blocked -> HttpSample(null, 0, null, handshake.reason)
+                is ProbeResult.Failed -> HttpSample(null, 0, null, handshake.message)
+            }
+        }
+        return HttpChecks.execute(pinnedClient(url), url, timeout)
+    }
+    return HttpChecks.execute(http, url, timeout)
+}
 
 data class CheckPhase(
     val home: Boolean = false,
@@ -32,9 +59,12 @@ class CheckEngine(
     private val settings: SettingsStore,
     private val gate: LanGate,
     private val http: OkHttpClient,
+    private val pinned: PinnedClientFactory,
+    private val certProbe: CertProbe,
+    private val pins: PinRepository,
     private val permitted: () -> Boolean,
     private val vpnActive: () -> Boolean,
-    private val onBlocked: (String, String) -> Unit,
+    private val onBlocked: (String, Int, String, String) -> Unit,
 ) {
     private val mutex = Mutex()
     private val _phase = MutableStateFlow(CheckPhase())
@@ -100,12 +130,18 @@ class CheckEngine(
         write(service, decision.status, decision.streak, sample.latencyMs, sample.certNotAfter, decision.error ?: sample.error)
     }
 
-    private fun probe(service: ServiceEntity): HttpSample {
+    private suspend fun probe(service: ServiceEntity): HttpSample {
         val timeout = service.timeoutMs
         return when (service.checkType) {
             dev.heems.labdeck.data.CheckType.TCP.name -> tcpSample(service.url, timeout, explicitPort = true)
             dev.heems.labdeck.data.CheckType.REACH.name -> reachSample(service.url, timeout)
-            else -> HttpChecks.execute(http, normalizeHttp(service.url), timeout)
+            else -> healthHttpSample(
+                normalizeHttp(service.url),
+                timeout,
+                http,
+                { pinned.forUrl(it) },
+                certProbe,
+            ) { pins.peek(it) != null }
         }
     }
 
@@ -114,7 +150,7 @@ class CheckEngine(
         val started = System.nanoTime()
         val decision = gate.decide(target.host)
         if (!decision.allowed) {
-            recordBlock(decision, target.host)
+            recordBlock(decision, target.host, target.port, "tcp")
             return HttpSample(null, 0, null, decision.reason)
         }
         val address = decision.addresses.firstOrNull() ?: return HttpSample(null, 0, null, "did not resolve")
@@ -128,7 +164,7 @@ class CheckEngine(
         if (target.explicit) return tcpSample(raw, timeoutMs, explicitPort = true)
         val decision = gate.decide(target.host)
         if (!decision.allowed) {
-            recordBlock(decision, target.host)
+            recordBlock(decision, target.host, target.port, "reach")
             return HttpSample(null, 0, null, decision.reason)
         }
         val address = decision.addresses.firstOrNull() ?: return HttpSample(null, 0, null, "did not resolve")
@@ -154,7 +190,7 @@ class CheckEngine(
         val target = endpoint(raw, explicitPort = false) ?: return false
         val decision = gate.decide(target.host)
         if (!decision.allowed) {
-            recordBlock(decision, target.host)
+            recordBlock(decision, target.host, target.port, "probe")
             return false
         }
         val address = decision.addresses.firstOrNull() ?: return false
@@ -170,8 +206,8 @@ class CheckEngine(
         return connect(address, 80, timeoutMs) || connect(address, 443, timeoutMs)
     }
 
-    private fun recordBlock(decision: GateDecision, fallbackHost: String) {
-        onBlocked(decision.host.ifBlank { fallbackHost }, decision.reason)
+    private fun recordBlock(decision: GateDecision, fallbackHost: String, port: Int, source: String) {
+        onBlocked(decision.host.ifBlank { fallbackHost }, port, decision.reason, source)
     }
 
     private fun connect(address: InetAddress, port: Int, timeoutMs: Int): Boolean {

@@ -5,6 +5,7 @@ import androidx.core.net.toUri
 import android.webkit.WebView
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,12 +40,15 @@ import dev.heems.labdeck.net.tls.ObservedCert
 import dev.heems.labdeck.net.tls.PinMode
 import dev.heems.labdeck.net.tls.TrustDecision
 import dev.heems.labdeck.net.tls.TrustEvaluator
+import dev.heems.labdeck.net.tls.toObserved
 import dev.heems.labdeck.net.tls.formatFingerprint
 import dev.heems.labdeck.security.pin.PinRepository
 import dev.heems.labdeck.ui.theme.LabDeckTheme
 import dev.heems.labdeck.ui.theme.LabDeckThemeMode
 import dev.heems.labdeck.ui.theme.LabDeckType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun BrowserScreen(
@@ -55,12 +59,14 @@ fun BrowserScreen(
     probe: CertProbe,
     autoAcceptSameKey: Boolean,
     onRenewed: (String) -> Unit,
+    onBlocked: BlockedRecorder,
     onClose: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var phase by remember(service.id) { mutableStateOf<BrowserPhase>(BrowserPhase.Checking) }
-    var blockedUrl by remember { mutableStateOf<String?>(null) }
+    var blockedUrl by remember { mutableStateOf<Pair<String, String>?>(null) }
     val key = HostKey.from(service.url)
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         BrowserBar(title = service.name, lock = phase.lockText(), onClose = onClose)
         when (val current = phase) {
@@ -68,7 +74,9 @@ fun BrowserScreen(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text("Checking certificate…", modifier = Modifier.padding(16.dp))
                 LaunchedEffect(service.id) {
-                    phase = openPhase(service, key, gate, pins, evaluator, probe, autoAcceptSameKey, onRenewed)
+                    phase = withContext(Dispatchers.IO) {
+                        openPhase(service, key, gate, pins, evaluator, probe, autoAcceptSameKey, onRenewed)
+                    }
                 }
             }
             is BrowserPhase.Page -> AndroidView(
@@ -79,16 +87,21 @@ fun BrowserScreen(
                             service.id,
                             BrowserClient(
                                 gate, pins, evaluator, { autoAcceptSameKey },
-                                onBlocked = { _, _ -> },
-                                onNavigationBlocked = { blockedUrl = it },
-                                onTrust = { phase = BrowserPhase.Mismatch(it) },
+                                onBlocked = onBlocked,
+                                onNavigationBlocked = { url, reason -> blockedUrl = url to reason },
+                                onTrust = { hostKey, decision, main ->
+                                    phase = if (main) BrowserPhase.Mismatch(hostKey, decision) else BrowserPhase.Review(hostKey, decision)
+                                },
                                 onRenewed = { decision ->
                                     scope.launch {
                                         pins.renew(decision)
-                                        onRenewed(decision.pin.host)
+                                        onRenewed(decision.pin.host + ":" + decision.pin.port)
                                     }
                                 },
+                                mainFrame = { key },
                             ),
+                            gate,
+                            onBlocked,
                         )
                         loadUrl(service.url)
                     }
@@ -98,9 +111,12 @@ fun BrowserScreen(
             is BrowserPhase.Approve -> TofuSheet(
                 observed = current.decision.observed,
                 host = key?.value ?: service.url,
-                onTrust = {
+                options = current.decision.options,
+                suggested = current.decision.suggested,
+                expired = current.decision.expired,
+                onTrust = { mode, allowExpired ->
                     scope.launch {
-                        if (key != null) pins.approve(key, current.decision.observed, PinMode.LEAF, current.decision.expired)
+                        if (key != null) pins.approve(key, current.decision.observed, mode, allowExpired)
                         phase = BrowserPhase.Page
                     }
                 },
@@ -112,16 +128,25 @@ fun BrowserScreen(
                 onApprove = {
                     val mismatch = current.decision as? TrustDecision.Mismatch ?: return@MismatchPane
                     scope.launch {
-                        if (key != null) pins.repin(key, mismatch.observed)
+                        val fresh = withContext(Dispatchers.IO) { probe.handshake(current.host) }
+                        val observed = (fresh as? dev.heems.labdeck.net.tls.ProbeResult.Ok)?.chain?.firstOrNull()?.toObserved()
+                            ?: mismatch.observed
+                        pins.repin(current.host, observed)
                         phase = BrowserPhase.Page
                     }
                 },
             )
+            is BrowserPhase.Review -> Text(
+                "Blocked content from ${current.host.value}. Review it from Certificates in Settings.",
+                modifier = Modifier.padding(16.dp),
+            )
             is BrowserPhase.Blocked -> BlockedLinkPane(url = current.url, reason = current.reason)
             is BrowserPhase.Failed -> Text(current.message, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
         }
-        blockedUrl?.let { url ->
-            BlockedLinkPane(url = url, reason = "BLOCKED_NOT_PRIVATE")
+    }
+        val overlay = blockedUrl
+        if (overlay != null) {
+            BlockedLinkPane(url = overlay.first, reason = overlay.second, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
         }
     }
 }
@@ -136,7 +161,7 @@ private suspend fun openPhase(
     autoAcceptSameKey: Boolean,
     onRenewed: (String) -> Unit,
 ): BrowserPhase {
-    val decision = gate.decide(service.url, asUrl = true)
+    val decision = gate.decide(service.url, dev.heems.labdeck.net.EvalMode.WEBVIEW_PREFLIGHT, asUrl = true)
     if (!decision.allowed) return BrowserPhase.Blocked(service.url, decision.reason)
     if (key == null || service.url.startsWith("http://")) return BrowserPhase.Page
     return when (val handshake = probe.handshake(key)) {
@@ -149,12 +174,12 @@ private suspend fun openPhase(
             is TrustDecision.NeedsApproval -> BrowserPhase.Approve(trust)
             is TrustDecision.RenewedSameKey -> if (autoAcceptSameKey) {
                 pins.renew(trust)
-                onRenewed(trust.pin.host)
+                onRenewed(key.value)
                 BrowserPhase.Page
             } else {
-                BrowserPhase.Mismatch(TrustDecision.Mismatch(trust.pin, trust.observed, true, dev.heems.labdeck.net.tls.MismatchReason.DIFFERENT_CERT))
+                BrowserPhase.Mismatch(key, TrustDecision.Mismatch(trust.pin, trust.observed, true, dev.heems.labdeck.net.tls.MismatchReason.DIFFERENT_CERT))
             }
-            is TrustDecision.Mismatch -> BrowserPhase.Mismatch(trust)
+            is TrustDecision.Mismatch -> BrowserPhase.Mismatch(key, trust)
         }
     }
 }
@@ -163,7 +188,8 @@ sealed interface BrowserPhase {
     data object Checking : BrowserPhase
     data object Page : BrowserPhase
     data class Approve(val decision: TrustDecision.NeedsApproval) : BrowserPhase
-    data class Mismatch(val decision: TrustDecision) : BrowserPhase
+    data class Mismatch(val host: HostKey, val decision: TrustDecision) : BrowserPhase
+    data class Review(val host: HostKey, val decision: TrustDecision) : BrowserPhase
     data class Blocked(val url: String, val reason: String) : BrowserPhase
     data class Failed(val message: String) : BrowserPhase
     fun lockText(): String = when (this) {
@@ -186,14 +212,39 @@ fun BrowserBar(title: String, lock: String, onClose: () -> Unit, modifier: Modif
 }
 
 @Composable
-fun TofuSheet(observed: ObservedCert, host: String, onTrust: () -> Unit, onCancel: () -> Unit) {
+fun TofuSheet(
+    observed: ObservedCert,
+    host: String,
+    options: Set<PinMode>,
+    suggested: PinMode,
+    expired: Boolean,
+    onTrust: (PinMode, Boolean) -> Unit,
+    onCancel: () -> Unit,
+) {
+    var mode by remember { mutableStateOf(suggested) }
+    var allowExpired by remember { mutableStateOf(false) }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Trust this certificate?", style = MaterialTheme.typography.headlineSmall)
         Text(host, style = LabDeckType.dataMedium)
         Text(observed.subject)
         Text(observed.issuer, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (observed.certSha256.isNotBlank()) Text(formatFingerprint(observed.certSha256), style = LabDeckType.dataSmall)
-        Button(onClick = onTrust, modifier = Modifier.fillMaxWidth()) { Text("Trust and continue") }
+        Text("Valid ${observed.notBefore} to ${observed.notAfter}", style = LabDeckType.dataSmall)
+        if (observed.sans.isNotEmpty()) Text(observed.sans.joinToString(), style = LabDeckType.dataSmall)
+        if (observed.certSha256.length >= 64) Text(formatFingerprint(observed.certSha256), style = LabDeckType.dataSmall)
+        if (observed.selfSigned) Text("Self-signed")
+        options.forEach { option ->
+            TextButton(onClick = { mode = option }) { Text(if (option == mode) "Selected: ${option.name}" else option.name) }
+        }
+        if (expired) {
+            TextButton(onClick = { allowExpired = !allowExpired }) {
+                Text(if (allowExpired) "Expired certificate will be trusted" else "Trust even though it is expired")
+            }
+        }
+        Button(
+            onClick = { onTrust(mode, allowExpired) },
+            enabled = !expired || allowExpired,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Trust and continue") }
         TextButton(onClick = onCancel) { Text("Cancel") }
     }
 }
@@ -216,21 +267,28 @@ fun MismatchPane(decision: TrustDecision, onReject: () -> Unit, onApprove: () ->
 }
 
 @Composable
-fun BlockedLinkPane(url: String, reason: String) {
+fun BlockedLinkPane(url: String, reason: String, modifier: Modifier = Modifier) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var confirm by remember { mutableStateOf(false) }
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val web = url.startsWith("http://") || url.startsWith("https://")
+    Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Blocked", style = MaterialTheme.typography.headlineSmall)
         Text(url, style = LabDeckType.dataSmall)
         Text(reason, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedButton(onClick = { clipboard.setText(AnnotatedString(url)) }) { Text("Copy link") }
-        if (!confirm) {
+        if (web && !confirm) {
             TextButton(onClick = { confirm = true }) { Text("Open in system browser") }
-        } else {
+        } else if (web) {
             Text("Open this link outside LabDeck?")
             Button(onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, url.toUri())
+                            .addCategory(Intent.CATEGORY_BROWSABLE)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
             }) { Text("Open") }
         }
     }

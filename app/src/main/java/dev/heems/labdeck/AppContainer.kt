@@ -16,6 +16,8 @@ import dev.heems.labdeck.net.LanGate
 import dev.heems.labdeck.net.tls.AndroidSystemTrust
 import dev.heems.labdeck.net.tls.CertProbe
 import dev.heems.labdeck.net.tls.LocalCaVerifier
+import dev.heems.labdeck.checks.postRenewalNotice
+import dev.heems.labdeck.net.tls.PinnedClientFactory
 import dev.heems.labdeck.net.tls.TrustEvaluator
 import dev.heems.labdeck.security.pin.PinRepository
 import dev.heems.labdeck.security.pin.TrustedCaRepository
@@ -35,8 +37,12 @@ class AppContainer(context: Context) {
     val gate = LanGate(policy::get)
     val renewalNotice = MutableStateFlow<String?>(null)
     val trustedCas = TrustedCaRepository(database.trustedCas(), scope)
-    val pins = PinRepository(database.pins(), database.pinEvents(), scope) { host ->
-        renewalNotice.value = "Certificate renewed for $host (same key)"
+    val pins = PinRepository(database.pins(), database.pinEvents(), scope) { key ->
+        val text = "Certificate renewed for ${key.value} (same key)"
+        if (renewalNotice.value != text) {
+            renewalNotice.value = text
+            postRenewalNotice(applicationContext, text)
+        }
     }
     val evaluator = TrustEvaluator(
         localCa = LocalCaVerifier(trustedCas::roots, trustedCas::intermediates, System::currentTimeMillis),
@@ -45,6 +51,9 @@ class AppContainer(context: Context) {
         autoAcceptSameKey = { settings.readNow().autoAcceptSameKey },
     )
     val probe = CertProbe(gate, ::recordBlocked)
+    val pinnedClients = PinnedClientFactory(gatedClient(gate, ::recordBlocked), pins, evaluator) { decision ->
+        scope.launch { pins.renew(decision) }
+    }
     val repository = LabDeckRepository(database, gate)
     val templateExamples = loadTemplate(applicationContext).services
     val engine = CheckEngine(
@@ -52,19 +61,24 @@ class AppContainer(context: Context) {
         settings = settings,
         gate = gate,
         http = gatedClient(gate, ::recordBlocked),
+        pinned = pinnedClients,
+        certProbe = probe,
+        pins = pins,
         permitted = { localNetworkGranted() },
         vpnActive = { vpnActive() },
         onBlocked = ::recordBlocked,
     )
 
-    private fun recordBlocked(host: String, reason: String) {
+    fun recordBlocked(host: String, port: Int, reasonCode: String, source: String) {
+        val cleanHost = host.substringBefore('/').substringBefore('?').substringBefore('#').trim()
         scope.launch {
             database.blocked().insert(
                 dev.heems.labdeck.data.BlockedRequestEntity(
                     timestamp = System.currentTimeMillis(),
-                    host = host,
-                    reasonCode = reason,
-                    reason = reason,
+                    host = cleanHost,
+                    port = port,
+                    reasonCode = reasonCode,
+                    source = source,
                 ),
             )
         }

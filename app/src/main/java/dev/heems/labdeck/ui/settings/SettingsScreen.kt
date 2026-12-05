@@ -215,11 +215,11 @@ fun SettingsScreen(
                     blocked.take(20).forEach { item ->
                         ListItem(
                             supportingContent = {
-                                Text(item.reason, style = LabDeckType.dataSmall)
+                                Text("${item.reasonCode} · ${item.source}", style = LabDeckType.dataSmall)
                             },
                             colors = transparentItem,
                         ) {
-                            Text(item.host, style = LabDeckType.dataMedium)
+                            Text("${item.host}:${item.port}", style = LabDeckType.dataMedium)
                         }
                     }
                 }

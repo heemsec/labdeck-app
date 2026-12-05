@@ -17,8 +17,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PinEventEntity::class,
         BlockedRequestEntity::class,
     ],
-    version = 2,
-    exportSchema = false,
+    version = 3,
+    exportSchema = true,
 )
 abstract class LabDeckDatabase : RoomDatabase() {
     abstract fun services(): ServiceDao
@@ -52,12 +52,29 @@ abstract class LabDeckDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS blocked_requests_new (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "timestamp INTEGER NOT NULL, host TEXT NOT NULL, port INTEGER NOT NULL, reasonCode TEXT NOT NULL, source TEXT NOT NULL)",
+                )
+                db.execSQL(
+                    "INSERT INTO blocked_requests_new (id, timestamp, host, port, reasonCode, source) " +
+                        "SELECT id, timestamp, host, 0, reasonCode, 'unknown' FROM blocked_requests",
+                )
+                db.execSQL("DROP TABLE blocked_requests")
+                db.execSQL("ALTER TABLE blocked_requests_new RENAME TO blocked_requests")
+                db.execSQL("DELETE FROM trusted_ca WHERE id NOT IN (SELECT MIN(id) FROM trusted_ca GROUP BY sha256)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_trusted_ca_sha256` ON `trusted_ca` (`sha256`)")
+            }
+        }
+
         fun open(context: Context): LabDeckDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 LabDeckDatabase::class.java,
                 "labdeck.db",
-            ).addMigrations(MIGRATION_1_2).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
         }
     }
 }

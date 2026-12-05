@@ -68,7 +68,10 @@ data class CertPinEntity(
     val caId: Long? = null,
 )
 
-@Entity(tableName = "trusted_ca")
+@Entity(
+    tableName = "trusted_ca",
+    indices = [Index(value = ["sha256"], unique = true)],
+)
 data class TrustedCaEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val label: String,
@@ -96,6 +99,7 @@ data class BlockedRequestEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val timestamp: Long,
     val host: String,
+    val port: Int,
     val reasonCode: String,
-    val reason: String,
+    val source: String,
 )

@@ -62,6 +62,22 @@ class LanGate(
         return toDecision(result)
     }
 
+    /**
+     * Classifies a host without calling the resolver. UI-thread WebView callbacks use this.
+     * A name that would otherwise need DNS is treated as not-yet-resolved and allowed through
+     * to [shouldInterceptRequest], which runs off the main thread and calls [decide].
+     */
+    fun checkSyntax(hostOrUrl: String, asUrl: Boolean = looksLikeUrl(hostOrUrl)): GateDecision {
+        val first = GateEval.evaluate(
+            GateRequest(hostOrUrl, asUrl, emptyList(), resolveError = false),
+            policy(),
+        )
+        if (first.resolveCalled && first.reasonCode == LanReasonCode.BLOCKED_RESOLVE_FAILED) {
+            return GateDecision(true, first.canonicalHost ?: "", LanReasonCode.ALLOWED_NAME_RESOLVED_PRIVATE)
+        }
+        return toDecision(first)
+    }
+
     fun evaluate(request: GateRequest): GateResult = GateEval.evaluate(request, policy())
 
     private fun toDecision(result: GateResult): GateDecision {

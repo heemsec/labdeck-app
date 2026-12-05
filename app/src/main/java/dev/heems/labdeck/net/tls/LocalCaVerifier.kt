@@ -77,21 +77,10 @@ internal fun signedBy(child: X509Certificate, parent: X509Certificate): Boolean 
     }
 
 internal fun hostnameMatches(cert: X509Certificate, host: String): Boolean {
-    val names = cert.subjectAlternativeNames.orEmpty()
-    if (names.isEmpty()) return false
-    val wanted = host.trim().lowercase()
-    return names.any { entry ->
-        val type = entry[0] as? Int ?: return@any false
-        val value = entry[1]
-        when (type) {
-            2 -> value is String && value.equals(wanted, ignoreCase = true)
-            7 -> when (value) {
-                is String -> value.equals(wanted, ignoreCase = true)
-                is ByteArray -> java.net.InetAddress.getByAddress(value).hostAddress.equals(wanted, ignoreCase = true)
-                else -> false
-            }
-            else -> false
-        }
+    return try {
+        okhttp3.internal.tls.OkHostnameVerifier.verify(host, cert)
+    } catch (_: Exception) {
+        false
     }
 }
 

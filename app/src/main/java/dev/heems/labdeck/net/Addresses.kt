@@ -4,7 +4,7 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 
-internal fun literalAddress(text: String): InetAddress? {
+fun literalAddress(text: String): InetAddress? {
     val cleaned = text.trim().removePrefix("[").removeSuffix("]")
     val bytes = parseIpv4(cleaned) ?: parseIpv6(cleaned) ?: return null
     return InetAddress.getByAddress(bytes)

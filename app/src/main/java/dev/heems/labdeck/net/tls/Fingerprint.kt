@@ -18,6 +18,11 @@ fun digestsEqual(leftHex: String?, rightHex: String?): Boolean {
 }
 
 /** 32 colon-separated byte pairs, four lines of eight. */
+fun blockedLogFields(host: String, port: Int, reasonCode: String, source: String): List<String> {
+    val clean = host.substringBefore('/').substringBefore('?').substringBefore('#')
+    return listOf(clean, port.toString(), reasonCode, source)
+}
+
 fun formatFingerprint(hex: String): String {
     val pairs = hex.replace(":", "").uppercase().chunked(2)
     check(pairs.size == 32) { "SHA-256 fingerprint must be 32 bytes" }

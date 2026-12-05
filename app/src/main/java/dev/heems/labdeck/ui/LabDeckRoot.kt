@@ -26,6 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.window.core.layout.WindowSizeClass
+import dev.heems.labdeck.ui.browser.BlockedRecorder
 import dev.heems.labdeck.ui.browser.BrowserScreen
 import dev.heems.labdeck.ui.dashboard.DashboardScreen
 import dev.heems.labdeck.ui.devices.DevicesScreen
@@ -131,7 +132,13 @@ fun LabDeckRoot() {
                                 evaluator = container.evaluator,
                                 probe = container.probe,
                                 autoAcceptSameKey = settings.autoAcceptSameKey,
-                                onRenewed = { container.renewalNotice.value = "Certificate renewed for $it (same key)" },
+                                onRenewed = { host ->
+                                    val text = "Certificate renewed for $host (same key)"
+                                    if (container.renewalNotice.value != text) container.renewalNotice.value = text
+                                },
+                                onBlocked = BlockedRecorder { host, port, reason, source ->
+                                    container.recordBlocked(host, port, reason, source)
+                                },
                                 onClose = { browserId = null },
                             )
                         }
