@@ -141,11 +141,11 @@ JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 335 
 ### Check history
 
 - `HistoryModel` matches the 60 vectors in `phase4-vectors.json`: raw samples for 7 days, hourly for 90 local days, daily for 400 local days, flap after 3 outages in 60 minutes, silent quiet hours, and same-day cert escalation only when the level rises.
-- `certNotAfter` stays on the existing check row for this build. The pin record already stores `notAfter`, and new health samples still copy the leaf date onto the check row. Moving the column is deferred so the Phase 1 and Phase 2 migration tests keep a stable `check_results` shape.
-- Charts are Compose `Canvas` sparklines and uptime bars. Up is teal. There is no chart library.
-- `StatusWorker` is a 15-minute `PeriodicWorkRequest` that requires a network connection. It does not call `setForeground` or `retry()`. The next period is the retry.
-- Posting DOWN, RECOVERED, and cert-expiry notifications from that worker is deferred. Same-key renewal already posts a silent notification. Recovered alerts are specified to use `setTimeoutAfter(6 hours)`; that call is not wired yet.
-- The history screen opens from the shell when a history id is set. The Services launcher does not add a history action in this build, so the screen is reached only if a later caller sets that id.
+- `certNotAfter` is no longer a column on `check_results`. Migration 3 to 4 copies the other columns and drops it. The certificate end date stays on the pin. `SchemaMigrationTest.phase3DatabaseDropsCertNotAfter` checks a version 3 database, and the Phase 1 and Phase 2 upgrades also assert the column is gone.
+- Charts are Compose `Canvas` sparklines and uptime bars. Up is teal. There is no chart library. Tapping a sparkline on a dashboard card or a Services tile opens history. Long-press History does the same.
+- `StatusWorker` is a 15-minute `PeriodicWorkRequest` that requires a network connection. It does not call `setForeground` or `retry()`. Each check advances the alert model and `postHomelabAlerts` posts it.
+- Channels are `status_down` (high), `status_recovered` (default, 6 hour timeout), and `cert_expiry` (default), in the Homelab group. Quiet hours set `setSilent` and no vibration, and the alert is still posted. Three outages in 60 minutes become one ongoing flapping alert on the same tag. Two or more alerts in a cycle use one summary. Settings explains why notifications are needed and offers Allow, then Open settings if the permission is denied.
+- `AlertPostingTest.vectorsDriveChannelsSilenceFlapAndRecoveryTimeout` reads the phase 4 vectors. `HomelabNotifierTest.postsSilentRecoveryWithSixHourTimeout` checks the posted notification.
 
 ### Services launcher
 
@@ -160,4 +160,23 @@ JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 335 
 
 ### Verification
 
-JDK 21 locally (CI still uses 17). `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 349 unit tests, 0 failures. Lint completed with no errors, including `<domainEncryption mode="disabled"/>` on compileSdk 37.2.
+JDK 21 locally (CI still uses 17). `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 354 unit tests, 0 failures. Lint completed with no errors, including `<domainEncryption mode="disabled"/>` on compileSdk 37.2.
+
+### Tests that cover the Phase 3 review
+
+- **B1 fixed.** `WebViewGateTest.syntaxCheckNeverResolves`, `WebViewGateTest.hostnameOpenResolvesOffTheCallingThread`.
+- **B2 fixed.** `SchemaMigrationTest.phase1DatabaseGainsTheTrustedCaIndex`, `SchemaMigrationTest.phase2DatabaseDedupsTrustedCasAndAddsBlockedPort`.
+- **B3 fixed.** `HealthPinningTest.unapprovedHttpsDoesNotUsePlatformTrust`, `HealthPinningTest.approvedHttpsUsesThePinnedClient`, `HealthPinningTest.redirectGuardNeverReachesAForeignHost`.
+- **B4 fixed.** `WebViewGateTest.webViewPreflightRejectsMixedAnswers`.
+- **B5 fixed.** `HomelabNotifierTest.sameKeyRenewalPostsASilentNoticeWithThePort`. The dashboard reads `renewalNotice` in `DashboardScreen`.
+- **S1 fixed.** A subresource uses `BrowserPhase.Review` and the error host key. There is no separate unit test; the browser client carries the `HostKey`.
+- **S2 fixed.** The trust sheet takes the suggested mode and the expired checkbox. There is no separate unit test.
+- **S3 fixed.** `PinRepository` updates the snapshot before returning. There is no separate unit test.
+- **S4 fixed.** `AndroidSystemTrust` checks the hostname after the platform trust manager. There is no separate unit test.
+- **S5 fixed.** `BrowserClient.onPageCommitVisible` stops a mismatched leaf pin. There is no separate unit test.
+- **S6 fixed.** WebView blocks call `recordBlocked` with source `webview`. Covered together with S7 by `WebViewGateTest.blockedLogDropsTheUrl`.
+- **S7 fixed.** `WebViewGateTest.blockedLogDropsTheUrl`.
+- **S8 fixed.** `LanGateServiceWorkerClient` uses the WebView preflight. There is no separate unit test.
+- **S9 fixed.** `BlockedLinkPane` offers the system browser only for http and https. There is no separate unit test.
+- **S10 deferred.** No retained WebView receives `clearSslPreferences` after a re-pin, and Settings does not list certificates yet.
+- **S11 fixed.** `CertProbe` skips SNI for `literalAddress`, and hostname checks use `OkHostnameVerifier`. There is no separate unit test.

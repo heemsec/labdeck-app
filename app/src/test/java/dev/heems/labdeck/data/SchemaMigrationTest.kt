@@ -18,6 +18,7 @@ class SchemaMigrationTest {
         context.deleteDatabase("phase1.db")
         writeBaseTables(context, "phase1.db", version = 1, withPhase2Tables = false)
         val room = open(context, "phase1.db")
+        assertNoCertColumn(room)
         val index = room.openHelper.readableDatabase.query(
             "SELECT name FROM sqlite_master WHERE name = 'index_trusted_ca_sha256'",
         )
@@ -37,6 +38,7 @@ class SchemaMigrationTest {
         context.deleteDatabase("phase2.db")
         writeBaseTables(context, "phase2.db", version = 2, withPhase2Tables = true)
         val room = open(context, "phase2.db")
+        assertNoCertColumn(room)
         val trusted = room.openHelper.readableDatabase.query("SELECT COUNT(*) FROM trusted_ca")
         trusted.moveToFirst()
         assertEquals(1, trusted.getInt(0))
@@ -49,9 +51,44 @@ class SchemaMigrationTest {
         room.close()
     }
 
+    @Test
+    fun phase3DatabaseDropsCertNotAfter() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.deleteDatabase("phase3.db")
+        writeBaseTables(context, "phase3.db", version = 3, withPhase2Tables = true)
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath("phase3.db"), null).use { db ->
+            db.execSQL("DROP TABLE blocked_requests")
+            db.execSQL(
+                "CREATE TABLE blocked_requests (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `timestamp` INTEGER NOT NULL, " +
+                    "`host` TEXT NOT NULL, `port` INTEGER NOT NULL, `reasonCode` TEXT NOT NULL, `source` TEXT NOT NULL)",
+            )
+            db.execSQL("INSERT INTO blocked_requests (timestamp, host, port, reasonCode, source) VALUES (3, 'nas.example.lab', 443, 'BLOCKED_SCHEME', 'okhttp')")
+            db.execSQL("DELETE FROM trusted_ca WHERE id NOT IN (SELECT MIN(id) FROM trusted_ca GROUP BY sha256)")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_trusted_ca_sha256` ON `trusted_ca` (`sha256`)")
+            db.execSQL("INSERT INTO check_results (targetId, timestamp, status, latencyMs, certNotAfter, error) VALUES ('svc', 10, 'UP', 12, 99, NULL)")
+            db.version = 3
+        }
+        val room = open(context, "phase3.db")
+        assertNoCertColumn(room)
+        val row = room.openHelper.readableDatabase.query("SELECT targetId, latencyMs, error FROM check_results")
+        assertEquals(true, row.moveToFirst())
+        assertEquals("svc", row.getString(0))
+        assertEquals(12, row.getLong(1))
+        row.close()
+        room.close()
+    }
+
+    private fun assertNoCertColumn(room: LabDeckDatabase) {
+        val info = room.openHelper.readableDatabase.query("PRAGMA table_info(check_results)")
+        val names = mutableListOf<String>()
+        while (info.moveToNext()) names += info.getString(1)
+        info.close()
+        org.junit.Assert.assertFalse(names.contains("certNotAfter"))
+    }
+
     private fun open(context: android.content.Context, name: String): LabDeckDatabase {
         return Room.databaseBuilder(context, LabDeckDatabase::class.java, name)
-            .addMigrations(LabDeckDatabase.MIGRATION_1_2, LabDeckDatabase.MIGRATION_2_3)
+            .addMigrations(LabDeckDatabase.MIGRATION_1_2, LabDeckDatabase.MIGRATION_2_3, LabDeckDatabase.MIGRATION_3_4)
             .build()
             .also { it.openHelper.writableDatabase }
     }

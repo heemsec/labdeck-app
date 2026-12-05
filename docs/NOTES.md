@@ -203,9 +203,9 @@ Phase 6, not this build: the Sunshine confirm-up default port is 47989, and the 
 
 ## Phase 4 — history, alerts, and the Services launcher
 
-The rollup and the alert state machine live in `HistoryModel` and are checked against all 60 vectors. Storage of the three tiers is not a new Room schema yet: the existing `check_results` row still has `certNotAfter`. The pin record is the place that already keeps the certificate end date. Dropping the check-row column waits until a migration can do it without changing the Phase 1 table shape the upgrade tests build by hand.
+The rollup and the alert state machine live in `HistoryModel` and are checked against all 60 vectors. `check_results` no longer stores `certNotAfter`. Migration 3 to 4 drops that column. The pin record keeps the certificate end date.
 
-Quiet hours, the flap guard, and same-day cert escalation are decisions in that model. The worker does not post those alerts yet. Same-key renewal does post a silent notification. A recovered alert is supposed to dismiss itself after 6 hours; that timeout is not attached yet.
+Quiet hours, the flap guard, and same-day cert escalation decide what `StatusWorker` posts. Quiet alerts are silent, not dropped. A recovered alert uses a 6 hour timeout. Same-key renewal stays on its own low-importance channel. Settings asks for notification permission with that rationale, and shows Open settings if it is denied.
 
 `StatusWorker` is periodic WorkManager work, 15 minutes, connected network, no foreground service, and it does not call `retry()`.
 

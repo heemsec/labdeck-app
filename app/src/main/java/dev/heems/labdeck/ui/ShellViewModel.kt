@@ -32,6 +32,7 @@ class ShellViewModel(private val container: AppContainer) : ViewModel() {
     fun setSuffixes(value: String) = viewModelScope.launch { container.settings.setSuffixes(value) }
     fun finishOnboarding() = viewModelScope.launch { container.settings.setOnboardingDone(true) }
     fun setServicesGrid(grid: Boolean) = viewModelScope.launch { container.settings.setServicesGrid(grid) }
+    fun setQuietHours(start: String, end: String) = viewModelScope.launch { container.settings.setQuietHours(start, end) }
 
     companion object {
         fun factory(container: AppContainer) = object : ViewModelProvider.Factory {
@@ -44,6 +45,7 @@ class ShellViewModel(private val container: AppContainer) : ViewModel() {
 class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     val services = container.repository.services.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val results = container.repository.latestResults.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val window = container.repository.window().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val phase = container.engine.phase
 
     fun refresh() = viewModelScope.launch { container.engine.checkAll() }

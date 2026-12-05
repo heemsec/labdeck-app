@@ -1,6 +1,8 @@
 package dev.heems.labdeck.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -44,6 +46,7 @@ import dev.heems.labdeck.data.ServiceEntity
 import dev.heems.labdeck.ui.DashboardViewModel
 import dev.heems.labdeck.ui.LocalAppContainer
 import dev.heems.labdeck.ui.SectionMessage
+import dev.heems.labdeck.ui.charts.Sparkline
 import dev.heems.labdeck.ui.icons.ServiceMark
 import dev.heems.labdeck.ui.status.StatusChip
 import dev.heems.labdeck.ui.theme.LabDeckLargeIncreased
@@ -56,6 +59,8 @@ fun DashboardScreen(
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onOpen: (String) -> Unit,
+    onHistory: (String) -> Unit = {},
+    samples: Map<String, List<Long?>> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
@@ -106,6 +111,8 @@ fun DashboardScreen(
                     latest = latest,
                     onEdit = onEdit,
                     onOpen = onOpen,
+                    onHistory = onHistory,
+                    samples = samples,
                     onRecheck = model::recheck,
                     onDelete = model::delete,
                 )
@@ -157,8 +164,10 @@ private fun GroupSection(
     name: String,
     services: List<ServiceEntity>,
     latest: Map<String, CheckResultEntity>,
+    samples: Map<String, List<Long?>>,
     onEdit: (String) -> Unit,
     onOpen: (String) -> Unit,
+    onHistory: (String) -> Unit,
     onRecheck: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
@@ -174,18 +183,21 @@ private fun GroupSection(
         }
         if (open) {
             services.forEach { service ->
-                ServiceCard(service, latest[service.id], onEdit, onOpen, onRecheck, onDelete)
+                ServiceCard(service, latest[service.id], samples[service.id].orEmpty(), onEdit, onOpen, onHistory, onRecheck, onDelete)
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ServiceCard(
     service: ServiceEntity,
     result: CheckResultEntity?,
+    samples: List<Long?>,
     onEdit: (String) -> Unit,
     onOpen: (String) -> Unit,
+    onHistory: (String) -> Unit,
     onRecheck: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
@@ -197,19 +209,26 @@ private fun ServiceCard(
         border = BorderStroke(if (status == Status.DOWN) 2.dp else 1.dp, if (status == Status.DOWN) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            Modifier
+                .combinedClickable(onClick = { onOpen(service.id) }, onLongClick = { menu = true })
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             ServiceMark(service.iconKey, service.name)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(service.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Text(latency(result), style = LabDeckType.dataMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                Text("—", style = LabDeckType.dataSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Sparkline(samples, status, onClick = { onHistory(service.id) })
             }
             StatusChip(status)
             IconButton(onClick = { menu = true }) {
                 Icon(painterResource(R.drawable.ic_settings), contentDescription = null)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Open") }, onClick = { menu = false; onOpen(service.id) })
+                    DropdownMenuItem(text = { Text("History") }, onClick = { menu = false; onHistory(service.id) })
                     DropdownMenuItem(text = { Text("Recheck") }, onClick = { menu = false; onRecheck(service.id) })
                     DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit(service.id) })
                     DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete(service.id) })

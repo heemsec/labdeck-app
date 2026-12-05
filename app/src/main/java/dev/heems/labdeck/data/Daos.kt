@@ -58,6 +58,27 @@ interface CheckResultDao {
 
     @Query("SELECT * FROM check_results WHERE targetId = :targetId ORDER BY timestamp DESC LIMIT 48")
     fun observeRecent(targetId: String): Flow<List<CheckResultEntity>>
+
+    @Query("SELECT * FROM check_results ORDER BY timestamp DESC LIMIT 500")
+    fun observeWindow(): Flow<List<CheckResultEntity>>
+}
+
+@Dao
+interface TargetAlertDao {
+    @Query("SELECT * FROM target_alert WHERE targetId = :targetId")
+    suspend fun get(targetId: String): TargetAlertEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(row: TargetAlertEntity)
+}
+
+@Dao
+interface CertAlertDao {
+    @Query("SELECT * FROM cert_alert WHERE host = :host")
+    suspend fun get(host: String): CertAlertEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(row: CertAlertEntity)
 }
 
 @Dao

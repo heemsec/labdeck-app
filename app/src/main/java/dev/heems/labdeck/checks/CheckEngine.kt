@@ -1,7 +1,9 @@
 package dev.heems.labdeck.checks
 
+import dev.heems.labdeck.data.CertAlertEntity
 import dev.heems.labdeck.data.CheckResultEntity
 import dev.heems.labdeck.data.LabDeckDatabase
+import dev.heems.labdeck.data.TargetAlertEntity
 import dev.heems.labdeck.data.ServiceEntity
 import dev.heems.labdeck.data.SettingsStore
 import dev.heems.labdeck.data.isPlaceholderUrl
@@ -65,6 +67,8 @@ class CheckEngine(
     private val permitted: () -> Boolean,
     private val vpnActive: () -> Boolean,
     private val onBlocked: (String, Int, String, String) -> Unit,
+    private val postAlerts: (List<PlannedAlert>) -> Unit = {},
+    private val cancelAlert: (String) -> Unit = {},
 ) {
     private val mutex = Mutex()
     private val _phase = MutableStateFlow(CheckPhase())
@@ -86,7 +90,15 @@ class CheckEngine(
             val service = database.services().get(id) ?: return@withContext
             val snapshot = snapshot()
             val atHome = (snapshot.permitted && snapshot.home) || snapshot.vpn
-            checkOne(service, atHome, permissionOff = !snapshot.permitted && !snapshot.vpn)
+            val current = settings.readNow()
+            val note = checkOne(
+                service,
+                atHome,
+                permissionOff = !snapshot.permitted && !snapshot.vpn,
+                zone = java.time.ZoneId.systemDefault().id,
+                quiet = quietHours(current.quietStart, current.quietEnd),
+            )
+            if (note != null) postAlerts(listOf(planStatusAlert(service.id, service.name, note)))
         }
     }
 
@@ -98,36 +110,86 @@ class CheckEngine(
         val home = allowed && current.probeHost.isNotBlank() && hostAnswers(current.probeHost, 1_500)
         _phase.value = _phase.value.copy(home = home, vpn = vpn, permitted = allowed)
         val atHome = (allowed && home) || vpn
-        services.forEach { service -> checkOne(service, atHome, permissionOff = !allowed && !vpn) }
+        val zone = java.time.ZoneId.systemDefault().id
+        val quiet = quietHours(current.quietStart, current.quietEnd)
+        val planned = mutableListOf<PlannedAlert>()
+        val kinds = mutableListOf<String>()
+        services.forEach { service ->
+            val note = checkOne(service, atHome, permissionOff = !allowed && !vpn, zone = zone, quiet = quiet)
+            if (note != null) {
+                planned += planStatusAlert(service.id, service.name, note)
+                kinds += note.kind
+            }
+        }
+        val now = System.currentTimeMillis()
+        pins.snapshot.value.forEach { (key, pin) ->
+            val last = database.certAlerts().get(key.value)
+            val decision = certAlert(
+                isoUtc(now),
+                isoUtc(pin.notAfter),
+                zone,
+                last?.lastLocalDate,
+                last?.lastLevel,
+                quiet,
+            )
+            if (decision.second) {
+                planned += planCertAlert(key.value, decision.first, decision.third == true)
+                database.certAlerts().upsert(
+                    CertAlertEntity(key.value, zoneLocalDate(now, zone), decision.first),
+                )
+            }
+        }
+        if (planned.isNotEmpty()) postAlerts(finishCycle(planned, kinds))
     }
 
     private suspend fun snapshot(): CheckPhase = _phase.value
 
-    private suspend fun checkOne(service: ServiceEntity, atHome: Boolean, permissionOff: Boolean) {
+    private suspend fun checkOne(
+        service: ServiceEntity,
+        atHome: Boolean,
+        permissionOff: Boolean,
+        zone: String,
+        quiet: Map<String, String>?,
+    ): AlertNote? {
+        val config = mapOf(
+            "thresholdMs" to service.slowThresholdMs,
+            "zone" to zone,
+            "quietHours" to quiet,
+        )
+        val state = loadState(service.id)
+        val nowIso = isoUtc(System.currentTimeMillis())
+        if (service.muted != state.muted) {
+            advanceAlert(state, mapOf("t" to nowIso, "event" to if (service.muted) "MUTE" else "UNMUTE"), config)
+            if (service.muted) cancelAlert("target:${service.id}")
+            saveState(service.id, state)
+        }
         if (!atHome) {
+            val note = advanceAlert(state, mapOf("t" to nowIso, "check" to "AWAY"), config)
+            saveState(service.id, state)
             val reason = if (permissionOff) "Local network permission is off" else "Away"
-            write(service, Status.UNKNOWN, 0, null, null, reason)
-            return
+            write(service, Status.UNKNOWN, 0, null, reason)
+            return note
         }
         if (isPlaceholderUrl(service.url)) {
-            write(service, Status.UNKNOWN, service.failureStreak, null, null, "Example address")
-            return
+            write(service, Status.UNKNOWN, service.failureStreak, null, "Example address")
+            return null
         }
         if (service.checkType == dev.heems.labdeck.data.CheckType.HA_ENTITY.name) {
-            write(service, Status.UNKNOWN, service.failureStreak, null, null, "Integration checks are not in this build")
-            return
+            write(service, Status.UNKNOWN, service.failureStreak, null, "Integration checks are not in this build")
+            return null
         }
         val sample = probe(service)
-        val previous = database.results().latest(service.id)?.status?.let { runCatching { Status.valueOf(it) }.getOrNull() }
-        val decision = StatusRules.decide(
-            previous = previous,
-            streak = service.failureStreak,
-            success = sample.success,
-            latencyMs = sample.latencyMs,
-            slowThresholdMs = service.slowThresholdMs,
-            atHome = true,
-        )
-        write(service, decision.status, decision.streak, sample.latencyMs, sample.certNotAfter, decision.error ?: sample.error)
+        val event = if (sample.success) {
+            mapOf("t" to nowIso, "check" to "OK", "latencyMs" to sample.latencyMs)
+        } else {
+            mapOf("t" to nowIso, "check" to "FAIL")
+        }
+        val note = advanceAlert(state, event, config)
+        saveState(service.id, state)
+        val status = runCatching { Status.valueOf(state.status) }.getOrDefault(Status.UNKNOWN)
+        val error = if (sample.success) sample.error else sample.error ?: "No reply"
+        write(service, status, state.fails, sample.latencyMs, error)
+        return note
     }
 
     private suspend fun probe(service: ServiceEntity): HttpSample {
@@ -221,12 +283,41 @@ class CheckEngine(
         }
     }
 
+    private suspend fun loadState(id: String): AlertState {
+        val row = database.alerts().get(id) ?: return AlertState()
+        return AlertState(
+            status = row.status,
+            fails = row.fails,
+            firstFailAt = row.firstFailAt,
+            downSince = row.downSince,
+            alertOpen = row.alertOpen,
+            downTransitions = row.downTransitions.split(',').mapNotNull { it.toLongOrNull() }.toMutableList(),
+            flapping = row.flapping,
+            muted = row.muted,
+        )
+    }
+
+    private suspend fun saveState(id: String, state: AlertState) {
+        database.alerts().upsert(
+            TargetAlertEntity(
+                targetId = id,
+                status = state.status,
+                fails = state.fails,
+                firstFailAt = state.firstFailAt,
+                downSince = state.downSince,
+                alertOpen = state.alertOpen,
+                downTransitions = state.downTransitions.joinToString(","),
+                flapping = state.flapping,
+                muted = state.muted,
+            ),
+        )
+    }
+
     private suspend fun write(
         service: ServiceEntity,
         status: Status,
         streak: Int,
         latencyMs: Long?,
-        certNotAfter: Long?,
         error: String?,
     ) {
         database.results().insert(
@@ -235,12 +326,18 @@ class CheckEngine(
                 timestamp = System.currentTimeMillis(),
                 status = status.name,
                 latencyMs = latencyMs,
-                certNotAfter = certNotAfter,
                 error = error,
             ),
         )
         database.services().setStreak(service.id, streak)
     }
+}
+
+private fun quietHours(start: String, end: String): Map<String, String>? {
+    val open = start.trim()
+    val close = end.trim()
+    if (open.isEmpty() || close.isEmpty()) return null
+    return mapOf("start" to open, "end" to close)
 }
 
 private data class Endpoint(val host: String, val port: Int, val explicit: Boolean)

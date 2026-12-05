@@ -52,6 +52,7 @@ class LabDeckRepository(
     }
 
     fun recent(targetId: String) = database.results().observeRecent(targetId)
+    fun window() = database.results().observeWindow()
 
     fun newService(): ServiceEntity = ServiceEntity(
         id = UUID.randomUUID().toString(),

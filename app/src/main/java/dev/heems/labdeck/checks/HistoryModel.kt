@@ -205,15 +205,22 @@ data class AlertNote(
 )
 
 fun runStatus(events: List<Map<String, Any?>>, config: Map<String, Any?>, initial: AlertState = AlertState()): List<Pair<String, AlertNote?>> {
-    val threshold = (config["thresholdMs"] as? Number)?.toLong() ?: 1000L
-    val zone = config["zone"] as? String ?: "America/Los_Angeles"
-    val quiet = config["quietHours"] as? Map<*, *>
     val state = initial
     return events.map { event ->
-        val note = stepAlert(state, event, threshold, zone, quiet)
+        val note = advanceAlert(state, event, config)
         state.status to note
     }
 }
+
+fun advanceAlert(state: AlertState, event: Map<String, Any?>, config: Map<String, Any?>): AlertNote? {
+    val threshold = (config["thresholdMs"] as? Number)?.toLong() ?: 1000L
+    val zone = config["zone"] as? String ?: "America/Los_Angeles"
+    val quiet = config["quietHours"] as? Map<*, *>
+    return stepAlert(state, event, threshold, zone, quiet)
+}
+
+fun zoneLocalDate(ms: Long, zone: String): String =
+    Instant.ofEpochMilli(ms).atZone(ZoneId.of(zone)).toLocalDate().toString()
 
 private fun stepAlert(state: AlertState, event: Map<String, Any?>, threshold: Long, zone: String, quiet: Map<*, *>?): AlertNote? {
     val t = epochMs(event["t"] as String)

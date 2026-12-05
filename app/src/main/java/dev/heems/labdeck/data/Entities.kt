@@ -48,7 +48,6 @@ data class CheckResultEntity(
     val timestamp: Long,
     val status: String,
     val latencyMs: Long?,
-    val certNotAfter: Long?,
     val error: String?,
 )
 
@@ -92,6 +91,26 @@ data class PinEventEntity(
     val action: String,
     val oldSha256: String?,
     val newSha256: String?,
+)
+
+@Entity(tableName = "target_alert")
+data class TargetAlertEntity(
+    @PrimaryKey val targetId: String,
+    val status: String,
+    val fails: Int,
+    val firstFailAt: Long?,
+    val downSince: Long?,
+    val alertOpen: Boolean,
+    val downTransitions: String,
+    val flapping: Boolean,
+    val muted: Boolean,
+)
+
+@Entity(tableName = "cert_alert")
+data class CertAlertEntity(
+    @PrimaryKey val host: String,
+    val lastLocalDate: String,
+    val lastLevel: String,
 )
 
 @Entity(tableName = "blocked_requests")

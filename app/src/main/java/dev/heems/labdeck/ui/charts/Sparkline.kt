@@ -1,6 +1,7 @@
 package dev.heems.labdeck.ui.charts
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -14,7 +15,12 @@ import dev.heems.labdeck.checks.Status
 import dev.heems.labdeck.ui.theme.LabDeckDesign
 
 @Composable
-fun Sparkline(samples: List<Long?>, status: Status, modifier: Modifier = Modifier) {
+fun Sparkline(
+    samples: List<Long?>,
+    status: Status,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val palette = LabDeckDesign.status
     val color = when (status) {
         Status.SLOW -> palette.slowForeground
@@ -22,7 +28,8 @@ fun Sparkline(samples: List<Long?>, status: Status, modifier: Modifier = Modifie
         Status.UNKNOWN -> palette.unknownForeground
         Status.UP -> palette.upForeground
     }
-    Canvas(modifier.fillMaxWidth().height(36.dp)) {
+    val tap = if (onClick == null) modifier else modifier.clickable(onClick = onClick)
+    Canvas(tap.fillMaxWidth().height(36.dp)) {
         val values = samples.mapIndexedNotNull { index, value -> value?.let { index to it } }
         if (values.size < 2) return@Canvas
         val max = values.maxOf { it.second }.coerceAtLeast(1)

@@ -29,6 +29,8 @@ data class LabSettings(
     val autoAcceptSameKey: Boolean = true,
     val relayEnabled: Boolean = false,
     val servicesGrid: Boolean = true,
+    val quietStart: String = "",
+    val quietEnd: String = "",
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -75,6 +77,8 @@ class SettingsStore(context: Context) {
             autoAcceptSameKey = prefs[Keys.autoAcceptSameKey] ?: true,
             relayEnabled = prefs[Keys.relayEnabled] ?: false,
             servicesGrid = prefs[Keys.servicesGrid] ?: true,
+            quietStart = prefs[Keys.quietStart] ?: "",
+            quietEnd = prefs[Keys.quietEnd] ?: "",
         )
     }
 
@@ -92,6 +96,10 @@ class SettingsStore(context: Context) {
     suspend fun setAutoAcceptSameKey(enabled: Boolean) = edit { it[Keys.autoAcceptSameKey] = enabled }
     suspend fun setRelayEnabled(enabled: Boolean) = edit { it[Keys.relayEnabled] = enabled }
     suspend fun setServicesGrid(grid: Boolean) = edit { it[Keys.servicesGrid] = grid }
+    suspend fun setQuietHours(start: String, end: String) = edit {
+        it[Keys.quietStart] = start.trim()
+        it[Keys.quietEnd] = end.trim()
+    }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         store.edit(block)
@@ -108,5 +116,7 @@ class SettingsStore(context: Context) {
         val autoAcceptSameKey = booleanPreferencesKey("auto_accept_same_key")
         val relayEnabled = booleanPreferencesKey("websocket_relay")
         val servicesGrid = booleanPreferencesKey("services_grid")
+        val quietStart = stringPreferencesKey("quiet_start")
+        val quietEnd = stringPreferencesKey("quiet_end")
     }
 }

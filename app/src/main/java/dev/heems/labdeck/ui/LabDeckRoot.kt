@@ -57,6 +57,10 @@ fun LabDeckRoot(startDestination: String = Destination.Dashboard.name) {
     val blocked by shell.blocked.collectAsStateWithLifecycle()
     val services by dashboard.services.collectAsState()
     val results by dashboard.results.collectAsStateWithLifecycle()
+    val window by dashboard.window.collectAsStateWithLifecycle()
+    val samples = window.groupBy { it.targetId }.mapValues { (_, rows) ->
+        rows.sortedBy { it.timestamp }.takeLast(12).map { it.latencyMs }
+    }
     var destinationName by rememberSaveable { mutableStateOf(startDestination) }
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var browserId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -188,6 +192,8 @@ fun LabDeckRoot(startDestination: String = Destination.Dashboard.name) {
                             onEdit = { editorId = it },
                             onToggleFavorite = { dashboard.setFavorite(it, !it.favorite) },
                             onMoveFavorite = { from, to -> dashboard.moveFavorite(services, from, to) },
+                            onHistory = { historyId = it.id },
+                            samples = samples,
                             onAdd = { editorId = "new" },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -195,6 +201,8 @@ fun LabDeckRoot(startDestination: String = Destination.Dashboard.name) {
                             onAdd = { editorId = "new" },
                             onEdit = { editorId = it },
                             onOpen = { browserId = it },
+                            onHistory = { historyId = it },
+                            samples = samples,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Destination.Devices -> DevicesScreen(Modifier.fillMaxWidth())

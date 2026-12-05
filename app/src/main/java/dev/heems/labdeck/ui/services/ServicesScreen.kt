@@ -40,6 +40,7 @@ import dev.heems.labdeck.R
 import dev.heems.labdeck.checks.Status
 import dev.heems.labdeck.data.CheckResultEntity
 import dev.heems.labdeck.data.ServiceEntity
+import dev.heems.labdeck.ui.charts.Sparkline
 import dev.heems.labdeck.ui.SectionMessage
 import dev.heems.labdeck.ui.icons.ServiceMark
 import dev.heems.labdeck.ui.theme.LabDeckLargeIncreased
@@ -56,6 +57,8 @@ fun ServicesScreen(
     onEdit: (String) -> Unit,
     onToggleFavorite: (ServiceEntity) -> Unit,
     onMoveFavorite: (String, String) -> Unit,
+    onHistory: (ServiceEntity) -> Unit,
+    samples: Map<String, List<Long?>> = emptyMap(),
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -129,6 +132,8 @@ fun ServicesScreen(
                                 menuFor = null
                                 confirmExternal = service
                             },
+                            onHistory = { onHistory(service) },
+                            samples = samples[service.id].orEmpty(),
                             onMoveUp = {
                                 val ids = section.services.map { it.id }
                                 val index = ids.indexOf(service.id)
@@ -172,6 +177,8 @@ private fun ServiceTile(
     onEdit: () -> Unit,
     onFavorite: () -> Unit,
     onExternal: () -> Unit,
+    onHistory: () -> Unit,
+    samples: List<Long?>,
     onMoveUp: () -> Unit,
 ) {
     val dot = LabDeckDesign.status.let { palette ->
@@ -192,8 +199,10 @@ private fun ServiceTile(
             ServiceMark(service.iconKey, service.name)
             Text(service.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
             Text(serviceHost(service.url), style = LabDeckType.dataSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Sparkline(samples, status, onClick = onHistory)
             Text("●", color = dot, style = MaterialTheme.typography.labelLarge)
             DropdownMenu(expanded = menuOpen, onDismissRequest = onDismiss) {
+                DropdownMenuItem(text = { Text("History") }, onClick = { onDismiss(); onHistory() })
                 DropdownMenuItem(text = { Text("Open in system browser") }, onClick = onExternal)
                 DropdownMenuItem(text = { Text("Copy URL") }, onClick = onCopy)
                 DropdownMenuItem(text = { Text("Edit") }, onClick = onEdit)

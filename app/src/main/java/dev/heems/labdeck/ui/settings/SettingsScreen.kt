@@ -20,9 +20,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.core.net.toUri
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.BuildConfig
 import dev.heems.labdeck.R
@@ -225,6 +239,52 @@ fun SettingsScreen(
                 }
             }
         }
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        var quietStart by remember { mutableStateOf(container.settings.readNow().quietStart) }
+        var quietEnd by remember { mutableStateOf(container.settings.readNow().quietEnd) }
+        var notifyDenied by remember { mutableStateOf(false) }
+        val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            notifyDenied = !granted
+        }
+        SectionLabel(text = "Notifications", modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2))
+        Text(
+            "LabDeck posts an alert when a service stays down, when it comes back, and when a certificate is close to expiring. Quiet hours are delivered silently. They are not dropped. A flapping service stays as one alert.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Button(onClick = {
+            if (Build.VERSION.SDK_INT >= 33) notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }) { Text("Allow notifications") }
+        if (notifyDenied) {
+            Text("Notifications stay off until you allow them in system settings.")
+            Button(onClick = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        .setData("package:${context.packageName}".toUri()),
+                )
+            }) { Text("Open settings") }
+        }
+        OutlinedTextField(
+            value = quietStart,
+            onValueChange = {
+                quietStart = it
+                scope.launch { container.settings.setQuietHours(it, quietEnd) }
+            },
+            label = { Text("Quiet hours start") },
+            supportingText = { Text("Local time, 22:00. Leave blank to post with sound.") },
+            modifier = Modifier.fillMaxWidth().padding(top = spacing.space2),
+        )
+        OutlinedTextField(
+            value = quietEnd,
+            onValueChange = {
+                quietEnd = it
+                scope.launch { container.settings.setQuietHours(quietStart, it) }
+            },
+            label = { Text("Quiet hours end") },
+            supportingText = { Text("Local time, 07:00. A range that passes midnight is fine.") },
+            modifier = Modifier.fillMaxWidth(),
+        )
         SectionLabel(
             text = stringResource(R.string.settings_section_about),
             modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2),

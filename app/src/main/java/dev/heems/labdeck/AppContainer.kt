@@ -6,6 +6,8 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import androidx.core.content.ContextCompat
 import dev.heems.labdeck.checks.CheckEngine
+import dev.heems.labdeck.checks.cancelHomelabAlert
+import dev.heems.labdeck.checks.postHomelabAlerts
 import dev.heems.labdeck.data.LabDeckDatabase
 import dev.heems.labdeck.data.LabDeckRepository
 import dev.heems.labdeck.data.SettingsStore
@@ -67,6 +69,8 @@ class AppContainer(context: Context) {
         permitted = { localNetworkGranted() },
         vpnActive = { vpnActive() },
         onBlocked = ::recordBlocked,
+        postAlerts = { postHomelabAlerts(applicationContext, it) },
+        cancelAlert = { cancelHomelabAlert(applicationContext, it) },
     )
 
     fun recordBlocked(host: String, port: Int, reasonCode: String, source: String) {
