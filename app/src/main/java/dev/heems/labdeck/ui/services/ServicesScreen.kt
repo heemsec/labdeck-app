@@ -4,7 +4,6 @@ import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -96,11 +95,11 @@ fun ServicesScreen(
         TextButton(onClick = { onGridChange(!grid) }, modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(if (grid) "List" else "Grid")
         }
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val font = androidx.compose.ui.platform.LocalDensity.current.fontScale
-            val list = !grid || font >= 1.3f
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(if (list) 280.dp else 96.dp),
+        val font = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        val list = !grid || font >= 1.3f
+        LazyVerticalGrid(
+            modifier = Modifier.weight(1f),
+            columns = GridCells.Adaptive(if (list) 280.dp else 96.dp),
                 contentPadding = PaddingValues(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -145,7 +144,6 @@ fun ServicesScreen(
                     }
                 }
             }
-        }
         confirmExternal?.let { service ->
             Text("Open ${service.name} outside LabDeck?", modifier = Modifier.padding(horizontal = 16.dp))
             TextButton(onClick = {
