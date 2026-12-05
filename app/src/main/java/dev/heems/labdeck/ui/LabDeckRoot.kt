@@ -19,14 +19,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.window.core.layout.WindowSizeClass
+import dev.heems.labdeck.ui.browser.BlockedRecorder
 import dev.heems.labdeck.ui.browser.BrowserScreen
+import dev.heems.labdeck.ui.history.HistoryScreen
+import dev.heems.labdeck.ui.services.ServicesScreen
+import dev.heems.labdeck.ui.services.launchDecision
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.heems.labdeck.ui.dashboard.DashboardScreen
 import dev.heems.labdeck.ui.devices.DevicesScreen
 import dev.heems.labdeck.ui.editor.ServiceEditorScreen
@@ -41,16 +49,25 @@ import dev.heems.labdeck.ui.theme.LabDeckThemeMode
 import dev.heems.labdeck.ui.tools.ToolsScreen
 
 @Composable
-fun LabDeckRoot() {
+fun LabDeckRoot(startDestination: String = Destination.Dashboard.name) {
     val container = LocalAppContainer.current
     val shell: ShellViewModel = viewModel(factory = ShellViewModel.factory(container))
     val dashboard: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(container))
     val settings by shell.settings.collectAsStateWithLifecycle()
     val blocked by shell.blocked.collectAsStateWithLifecycle()
     val services by dashboard.services.collectAsState()
-    var destinationName by rememberSaveable { mutableStateOf(Destination.Dashboard.name) }
+    val results by dashboard.results.collectAsStateWithLifecycle()
+    val window by dashboard.window.collectAsStateWithLifecycle()
+    val samples = window.groupBy { it.targetId }.mapValues { (_, rows) ->
+        rows.sortedBy { it.timestamp }.takeLast(12).map { it.latencyMs }
+    }
+    var destinationName by rememberSaveable { mutableStateOf(startDestination) }
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var browserId by rememberSaveable { mutableStateOf<String?>(null) }
+    var historyId by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val historyFlow = androidx.compose.runtime.remember(historyId) { dashboard.recent(historyId) }
+    val historyResults by historyFlow.collectAsStateWithLifecycle(emptyList())
     val destination = Destination.valueOf(destinationName)
     val themeMode = settings.themeMode
 
@@ -131,9 +148,23 @@ fun LabDeckRoot() {
                                 evaluator = container.evaluator,
                                 probe = container.probe,
                                 autoAcceptSameKey = settings.autoAcceptSameKey,
-                                onRenewed = { container.renewalNotice.value = "Certificate renewed for $it (same key)" },
+                                onRenewed = { host ->
+                                    val text = "Certificate renewed for $host (same key)"
+                                    if (container.renewalNotice.value != text) container.renewalNotice.value = text
+                                },
+                                onBlocked = BlockedRecorder { host, port, reason, source ->
+                                    container.recordBlocked(host, port, reason, source)
+                                },
                                 onClose = { browserId = null },
                             )
+                        }
+                    }
+                    historyId != null -> {
+                        val service = services.firstOrNull { it.id == historyId }
+                        if (service == null) {
+                            historyId = null
+                        } else {
+                            HistoryScreen(service, historyResults, onClose = { historyId = null }, modifier = Modifier.fillMaxSize())
                         }
                     }
                     editorId != null -> ServiceEditorScreen(
@@ -143,10 +174,35 @@ fun LabDeckRoot() {
                         modifier = Modifier.fillMaxSize(),
                     )
                     else -> when (destination) {
+                        Destination.Services -> ServicesScreen(
+                            services = services,
+                            latest = results.associateBy { it.targetId },
+                            grid = settings.servicesGrid,
+                            onGridChange = shell::setServicesGrid,
+                            onOpen = { service ->
+                                scope.launch {
+                                    val decision = withContext(Dispatchers.IO) { launchDecision(container.gate, service.url) }
+                                    if (!decision.allowed) {
+                                        val key = dev.heems.labdeck.net.tls.HostKey.from(service.url)
+                                        container.recordBlocked(key?.host ?: decision.host, key?.port ?: 0, decision.reason, "webview")
+                                    }
+                                    browserId = service.id
+                                }
+                            },
+                            onEdit = { editorId = it },
+                            onToggleFavorite = { dashboard.setFavorite(it, !it.favorite) },
+                            onMoveFavorite = { from, to -> dashboard.moveFavorite(services, from, to) },
+                            onHistory = { historyId = it.id },
+                            samples = samples,
+                            onAdd = { editorId = "new" },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         Destination.Dashboard -> DashboardScreen(
                             onAdd = { editorId = "new" },
                             onEdit = { editorId = it },
                             onOpen = { browserId = it },
+                            onHistory = { historyId = it },
+                            samples = samples,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Destination.Devices -> DevicesScreen(Modifier.fillMaxWidth())

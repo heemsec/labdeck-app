@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import dev.heems.labdeck.checks.parseQuietClock
 import androidx.datastore.preferences.preferencesDataStore
 import dev.heems.labdeck.net.Cidr
 import dev.heems.labdeck.net.ConfigResult
@@ -28,6 +30,9 @@ data class LabSettings(
     val vpnConfirmed: Boolean = false,
     val autoAcceptSameKey: Boolean = true,
     val relayEnabled: Boolean = false,
+    val servicesGrid: Boolean = true,
+    val quietStartMinutes: Int? = null,
+    val quietEndMinutes: Int? = null,
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -73,6 +78,9 @@ class SettingsStore(context: Context) {
             vpnConfirmed = prefs[Keys.vpnConfirmed] ?: false,
             autoAcceptSameKey = prefs[Keys.autoAcceptSameKey] ?: true,
             relayEnabled = prefs[Keys.relayEnabled] ?: false,
+            servicesGrid = prefs[Keys.servicesGrid] ?: true,
+            quietStartMinutes = prefs[Keys.quietStartMinutes] ?: parseQuietClock(prefs[Keys.quietStart]),
+            quietEndMinutes = prefs[Keys.quietEndMinutes] ?: parseQuietClock(prefs[Keys.quietEnd]),
         )
     }
 
@@ -89,6 +97,15 @@ class SettingsStore(context: Context) {
     suspend fun setSuffixes(value: String) = edit { it[Keys.suffixes] = value.trim() }
     suspend fun setAutoAcceptSameKey(enabled: Boolean) = edit { it[Keys.autoAcceptSameKey] = enabled }
     suspend fun setRelayEnabled(enabled: Boolean) = edit { it[Keys.relayEnabled] = enabled }
+    suspend fun setServicesGrid(grid: Boolean) = edit { it[Keys.servicesGrid] = grid }
+    suspend fun setQuietHours(startMinutes: Int?, endMinutes: Int?) = edit {
+        val start = startMinutes?.takeIf { it in 0..1439 }
+        val end = endMinutes?.takeIf { it in 0..1439 }
+        if (start == null) it.remove(Keys.quietStartMinutes) else it[Keys.quietStartMinutes] = start
+        if (end == null) it.remove(Keys.quietEndMinutes) else it[Keys.quietEndMinutes] = end
+        it.remove(Keys.quietStart)
+        it.remove(Keys.quietEnd)
+    }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         store.edit(block)
@@ -104,5 +121,10 @@ class SettingsStore(context: Context) {
         val suffixes = stringPreferencesKey("suffixes")
         val autoAcceptSameKey = booleanPreferencesKey("auto_accept_same_key")
         val relayEnabled = booleanPreferencesKey("websocket_relay")
+        val servicesGrid = booleanPreferencesKey("services_grid")
+        val quietStart = stringPreferencesKey("quiet_start")
+        val quietEnd = stringPreferencesKey("quiet_end")
+        val quietStartMinutes = intPreferencesKey("quiet_start_minutes")
+        val quietEndMinutes = intPreferencesKey("quiet_end_minutes")
     }
 }

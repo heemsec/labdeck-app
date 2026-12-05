@@ -11,6 +11,14 @@
     <base-config
         cleartextTrafficPermitted="true"
         tools:ignore="InsecureBaseConfiguration">
+        <!--
+            Certificate Transparency stays at the platform default (on).
+            It only runs after a public trust anchor is found, so leaf pins
+            and imported private CAs are unaffected.
+            domainEncryption disabled stops platform ECH GREASE on API 37.
+            OkHttp does not enable ECH; LanDns stays the only resolver.
+        -->
+        <domainEncryption mode="disabled" />
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

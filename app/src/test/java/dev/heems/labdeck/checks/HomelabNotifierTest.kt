@@ -1,0 +1,46 @@
+package dev.heems.labdeck.checks
+
+import android.app.NotificationManager
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.Shadows.shadowOf
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class HomelabNotifierTest {
+    @Test
+    fun postsSilentRecoveryWithSixHourTimeout() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val alert = planStatusAlert("svc", "nas", AlertNote("RECOVERED", silent = true))
+        postHomelabAlerts(context, listOf(alert))
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val notification = shadowOf(manager).getNotification("target:svc", 0)
+        assertEquals("status_recovered", notification.channelId)
+        assertEquals(RECOVERED_TIMEOUT_MS, notification.timeoutAfter)
+        assertTrue(notification.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE >= 0)
+        val channel = manager.getNotificationChannel("status_recovered")
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
+        val down = manager.getNotificationChannel("status_down")
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, down.importance)
+        val cert = manager.getNotificationChannel("cert_expiry")
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, cert.importance)
+    }
+
+    @Test
+    fun sameKeyRenewalPostsASilentNoticeWithThePort() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        postRenewalNotice(context, "Certificate renewed for nas.example.lab:443 (same key)")
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val notes = shadowOf(manager).allNotifications
+        assertEquals(1, notes.size)
+        assertEquals("cert_change", notes.single().channelId)
+        assertEquals("Certificate renewed for nas.example.lab:443 (same key)", notes.single().extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, manager.getNotificationChannel("cert_change").importance)
+        assertEquals("homelab", manager.getNotificationChannel("cert_change").group)
+    }
+}

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.R
@@ -39,6 +40,7 @@ fun ServiceEditorScreen(
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var group by remember { mutableStateOf(existing?.groupName ?: "Server") }
@@ -72,6 +74,28 @@ fun ServiceEditorScreen(
             if (shown != null && shown != url.trim()) Text(stringResource(R.string.editor_will_save, shown))
         })
         OutlinedTextField(icon, { icon = it }, label = { Text("Icon") }, modifier = Modifier.fillMaxWidth())
+        if (existing != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    scope.launch {
+                        val page = dev.heems.labdeck.net.normalizeServiceUrl(url).normalized ?: url.trim()
+                        val https = page.startsWith("https://")
+                        val key = dev.heems.labdeck.net.tls.HostKey.from(page)
+                        if (https && (key == null || container.pins.peek(key) == null)) {
+                            error = "Approve the certificate before fetching an icon."
+                            return@launch
+                        }
+                        val bytes = dev.heems.labdeck.ui.icons.FaviconStore.fetch(container.pinnedClients.forUrl(page), page)
+                        if (bytes == null || !dev.heems.labdeck.ui.icons.FaviconStore.saveBytes(context, existing.id, bytes)) {
+                            error = "No icon from this service."
+                        } else {
+                            error = null
+                        }
+                    }
+                }) { Text("Fetch icon") }
+                TextButton(onClick = { dev.heems.labdeck.ui.icons.FaviconStore.clear(context, existing.id) }) { Text("Clear icon") }
+            }
+        }
         Text(ServiceIcons.all.joinToString("  ") { it.key }.take(180), style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(type, { type = it.uppercase() }, label = { Text("HTTP, TCP, or REACH") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(timeout, { timeout = it }, label = { Text("Timeout ms") }, modifier = Modifier.fillMaxWidth())

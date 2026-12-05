@@ -1,6 +1,14 @@
 package dev.heems.labdeck
 
 import android.app.Application
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import dev.heems.labdeck.checks.StatusWorker
+import dev.heems.labdeck.checks.ensureHomelabChannels
+import java.util.concurrent.TimeUnit
 
 class LabDeckApplication : Application() {
     lateinit var container: AppContainer
@@ -9,5 +17,16 @@ class LabDeckApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        ensureHomelabChannels(this)
+        val request = PeriodicWorkRequestBuilder<StatusWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        runCatching {
+            WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                "labdeck-status",
+                ExistingPeriodicWorkPolicy.UPDATE,
+                request,
+            )
+        }
     }
 }

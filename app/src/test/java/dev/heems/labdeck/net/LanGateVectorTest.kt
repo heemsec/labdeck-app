@@ -121,7 +121,15 @@ class LanGateVectorTest(
         val decision = gate.decide(raw, mode, asUrl = asUrl)
         assertEquals(expected.str("verdict") == "ALLOW", decision.allowed)
         assertEquals(expected.str("reasonCode"), decision.reasonCode.name)
-        expected.boolOrNull("resolveCalled")?.let { assertEquals(it, calls.get() > before) }
+        val resolveCalled = expected.boolOrNull("resolveCalled")
+        resolveCalled?.let { assertEquals(it, calls.get() > before) }
+        val beforeSyntax = calls.get()
+        val syntax = gate.checkSyntax(raw, asUrl)
+        assertEquals("checkSyntax must not resolve", beforeSyntax, calls.get())
+        if (expected.str("verdict") == "BLOCK" && resolveCalled == false) {
+            assertEquals(false, syntax.allowed)
+            assertEquals(expected.str("reasonCode"), syntax.reasonCode.name)
+        }
         expected.arrayOrNull("connectIps")?.let { ips ->
             assertEquals(ips.map { it.jsonPrimitive.content }, decision.connectIps)
         }

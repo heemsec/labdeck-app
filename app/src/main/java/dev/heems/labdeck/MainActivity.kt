@@ -25,7 +25,8 @@ class MainActivity : ComponentActivity() {
         window.decorView.setBackgroundColor(if (dark) 0xFF0F1012.toInt() else 0xFFF6F6F7.toInt())
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
-                LabDeckRoot()
+                val start = if (intent?.data?.host == "services") "Services" else "Dashboard"
+                LabDeckRoot(startDestination = start)
             }
         }
     }

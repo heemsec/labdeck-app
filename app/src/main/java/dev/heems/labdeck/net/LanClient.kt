@@ -10,12 +10,12 @@ import java.net.UnknownHostException
 
 class LanDns(
     private val gate: LanGate,
-    private val onBlocked: (String, String) -> Unit = { _, _ -> },
+    private val onBlocked: (String, Int, String, String) -> Unit = { _, _, _, _ -> },
 ) : Dns {
     override fun lookup(hostname: String): List<InetAddress> {
         val decision = gate.decide(hostname)
         if (!decision.allowed) {
-            onBlocked(decision.host, decision.reason)
+            onBlocked(decision.host.ifBlank { hostname }, 0, decision.reason, "okhttp")
             throw UnknownHostException("Blocked ${decision.host}: ${decision.reason}")
         }
         return decision.addresses
@@ -25,7 +25,7 @@ class LanDns(
 class LanInterceptor(
     private val gate: LanGate,
     private val redirectsOnly: Boolean = false,
-    private val onBlocked: (String, String) -> Unit = { _, _ -> },
+    private val onBlocked: (String, Int, String, String) -> Unit = { _, _, _, _ -> },
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -34,7 +34,7 @@ class LanInterceptor(
         }
         val decision = gate.decide(request.url.host)
         if (!decision.allowed) {
-            onBlocked(decision.host, decision.reason)
+            onBlocked(decision.host.ifBlank { request.url.host }, request.url.port, decision.reason, "okhttp")
             throw IOException("Blocked ${decision.host}: ${decision.reason}")
         }
         return chain.proceed(request)
@@ -43,7 +43,7 @@ class LanInterceptor(
 
 fun gatedClient(
     gate: LanGate,
-    onBlocked: (String, String) -> Unit,
+    onBlocked: (String, Int, String, String) -> Unit,
 ): OkHttpClient {
     return OkHttpClient.Builder()
         .dns(LanDns(gate, onBlocked))

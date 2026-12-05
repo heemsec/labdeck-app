@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -55,6 +56,36 @@ interface CheckResultDao {
 
     @Query("SELECT MAX(timestamp) FROM check_results")
     fun observeNewest(): Flow<Long?>
+
+    @Query("SELECT * FROM check_results WHERE targetId = :targetId ORDER BY timestamp DESC LIMIT 48")
+    fun observeRecent(targetId: String): Flow<List<CheckResultEntity>>
+
+    @Query("SELECT * FROM check_results ORDER BY timestamp DESC LIMIT 500")
+    fun observeWindow(): Flow<List<CheckResultEntity>>
+
+    @Query("DELETE FROM check_results WHERE targetId = :targetId")
+    suspend fun deleteFor(targetId: String)
+}
+
+@Dao
+interface TargetAlertDao {
+    @Query("SELECT * FROM target_alert WHERE targetId = :targetId")
+    suspend fun get(targetId: String): TargetAlertEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(row: TargetAlertEntity)
+
+    @Query("DELETE FROM target_alert WHERE targetId = :targetId")
+    suspend fun delete(targetId: String)
+}
+
+@Dao
+interface CertAlertDao {
+    @Query("SELECT * FROM cert_alert WHERE host = :host")
+    suspend fun get(host: String): CertAlertEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(row: CertAlertEntity)
 }
 
 @Dao
@@ -70,6 +101,9 @@ interface CertPinDao {
 
     @Query("DELETE FROM cert_pin WHERE host = :host AND port = :port")
     suspend fun delete(host: String, port: Int)
+
+    @Query("UPDATE cert_pin SET observedNotAfter = :notAfter WHERE host = :host AND port = :port")
+    suspend fun setObservedNotAfter(host: String, port: Int, notAfter: Long)
 }
 
 @Dao
@@ -91,6 +125,70 @@ interface PinEventDao {
 
     @Query("SELECT * FROM pin_event WHERE host = :host AND port = :port ORDER BY at DESC")
     fun observe(host: String, port: Int): Flow<List<PinEventEntity>>
+}
+
+@Dao
+abstract class HistoryDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertSample(sample: CheckSampleEntity)
+
+    @Query(
+        "SELECT targetId FROM check_sample UNION SELECT targetId FROM check_hourly UNION SELECT targetId FROM check_daily",
+    )
+    abstract suspend fun targetIds(): List<String>
+
+    @Query("SELECT * FROM check_sample WHERE targetId = :targetId ORDER BY ts")
+    abstract suspend fun samples(targetId: String): List<CheckSampleEntity>
+
+    @Query("SELECT * FROM check_hourly WHERE targetId = :targetId")
+    abstract suspend fun hours(targetId: String): List<CheckHourlyEntity>
+
+    @Query("SELECT * FROM check_daily WHERE targetId = :targetId")
+    abstract suspend fun days(targetId: String): List<CheckDailyEntity>
+
+    @Query("DELETE FROM check_sample WHERE targetId = :targetId AND ts NOT IN (:kept)")
+    abstract suspend fun deleteSamplesExcept(targetId: String, kept: List<Long>)
+
+    @Query("DELETE FROM check_sample WHERE targetId = :targetId")
+    abstract suspend fun deleteSamples(targetId: String)
+
+    @Query("DELETE FROM check_hourly WHERE targetId = :targetId")
+    abstract suspend fun deleteHours(targetId: String)
+
+    @Query("DELETE FROM check_daily WHERE targetId = :targetId")
+    abstract suspend fun deleteDays(targetId: String)
+
+    @Insert
+    abstract suspend fun insertHours(rows: List<CheckHourlyEntity>)
+
+    @Insert
+    abstract suspend fun insertDays(rows: List<CheckDailyEntity>)
+
+    @Query("DELETE FROM check_results WHERE timestamp < :cutoff")
+    abstract suspend fun pruneResults(cutoff: Long)
+
+    @Query("DELETE FROM check_sample WHERE targetId = :targetId")
+    abstract suspend fun deleteSamplesFor(targetId: String)
+
+    @Query("DELETE FROM check_hourly WHERE targetId = :targetId")
+    abstract suspend fun deleteHoursFor(targetId: String)
+
+    @Query("DELETE FROM check_daily WHERE targetId = :targetId")
+    abstract suspend fun deleteDaysFor(targetId: String)
+
+    @Transaction
+    open suspend fun rewrite(
+        targetId: String,
+        kept: List<Long>,
+        hours: List<CheckHourlyEntity>,
+        days: List<CheckDailyEntity>,
+    ) {
+        if (kept.isEmpty()) deleteSamples(targetId) else deleteSamplesExcept(targetId, kept)
+        deleteHours(targetId)
+        deleteDays(targetId)
+        if (hours.isNotEmpty()) insertHours(hours)
+        if (days.isNotEmpty()) insertDays(days)
+    }
 }
 
 @Dao
