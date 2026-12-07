@@ -47,6 +47,12 @@ class ServicesCatalogTest {
     }
 
     @Test
+    fun searchReadsTags() {
+        val services = listOf(sample("a", "Home", "https://ha.example.lab/", favorite = false, sort = 0).copy(tags = "automation, smart home"))
+        assertEquals("a", rankServices(services, "automation").single().id)
+    }
+
+    @Test
     fun launchGoesThroughLanGate() {
         val gate = LanGate(resolver = HostResolver { listOf("192.168.1.20") })
         val allowed = launchDecision(gate, "https://nas.example.lab/")

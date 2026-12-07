@@ -163,9 +163,15 @@ private fun gateWorker(gate: LanGate, log: BlockedRecorder, request: WebResource
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-fun configureWebView(webView: WebView, serviceId: String, client: BrowserClient, gate: LanGate, log: BlockedRecorder) {
-    val profiled = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
-    if (profiled) {
+fun configureWebView(
+    webView: WebView,
+    serviceId: String,
+    serviceUrl: String,
+    client: BrowserClient,
+    gate: LanGate,
+    log: BlockedRecorder,
+) {
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
         WebViewCompat.setProfile(webView, "svc-$serviceId")
     }
     val cookies = if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
@@ -196,11 +202,20 @@ fun configureWebView(webView: WebView, serviceId: String, client: BrowserClient,
         }
 
         override fun onReceivedIcon(view: WebView, icon: android.graphics.Bitmap) {
-            dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(view.context, serviceId, icon, favicon = true)
+            val page = view.url
+            if (!dev.heems.labdeck.ui.icons.iconCaptureAllowed(page, serviceUrl, gate)) return
+            val host = page?.let { dev.heems.labdeck.net.tls.HostKey.from(it)?.host } ?: return
+            val appContext = view.context.applicationContext
+            val copy = icon.copy(icon.config ?: android.graphics.Bitmap.Config.ARGB_8888, false)
+            kotlin.concurrent.thread(name = "favicon", start = true) {
+                if (dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(appContext, serviceId, copy, favicon = true)) {
+                    dev.heems.labdeck.ui.icons.FaviconStore.rememberHost(appContext, serviceId, host)
+                }
+            }
         }
     }
     if (WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)) {
-        if (profiled) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             WebViewCompat.getProfile(webView).serviceWorkerController.setServiceWorkerClient(ProfileWorker(gate, log))
         } else {
             ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(LanGateServiceWorkerClient(gate, log))

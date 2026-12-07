@@ -32,7 +32,8 @@ internal fun parseIpv6(text: String): ByteArray? {
     return try {
         val address = InetAddress.getByName(text)
         if (address is Inet6Address && address.hostAddress?.contains(':') == true) address.address else null
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
         null
     }
 }

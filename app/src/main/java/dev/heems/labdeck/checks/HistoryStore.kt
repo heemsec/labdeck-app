@@ -4,40 +4,88 @@ import dev.heems.labdeck.data.CheckDailyEntity
 import dev.heems.labdeck.data.CheckHourlyEntity
 import dev.heems.labdeck.data.CheckSampleEntity
 import dev.heems.labdeck.data.LabDeckDatabase
+import kotlinx.coroutines.CancellationException
+import java.io.File
 import java.time.ZoneId
 
+const val HISTORY_SIZE_LIMIT_BYTES = 64L * 1024 * 1024
+const val HISTORY_MAINTAIN_INTERVAL_MS = 60L * 60 * 1000L
+
+fun historyMaintenanceDue(now: Long, lastMaintainedAt: Long): Boolean =
+    lastMaintainedAt <= 0L || now - lastMaintainedAt >= HISTORY_MAINTAIN_INTERVAL_MS
+
 /**
- * Rolls raw samples into the hourly and daily tiers and prunes them in one transaction per target.
- * Raw stays 7 days, hourly 90 local days, daily 400 local days.
+ * Rolls raw samples into the hourly and daily tiers and prunes them.
+ * Raw stays 7 days (3 days when the database is over 64 MB), hourly 90 local days, daily 400 local days.
+ * Callers should run this at most once an hour.
  */
 class HistoryStore(private val database: LabDeckDatabase) {
     suspend fun record(sample: CheckSampleEntity) {
         database.history().insertSample(sample)
     }
 
-    suspend fun maintain(now: Long = System.currentTimeMillis(), zone: String = ZoneId.systemDefault().id) {
-        val history = database.history()
-        val cutoff = now - 7L * 86_400_000L
-        history.pruneResults(cutoff - cutoff % 3_600_000L)
-        history.targetIds().forEach { targetId ->
-            val samples = history.samples(targetId).map { row ->
-                listOf(isoUtc(row.ts), row.outcome, row.status, row.latencyMs?.toString()).filterNotNull()
+    suspend fun maintain(
+        now: Long = System.currentTimeMillis(),
+        zone: String = ZoneId.systemDefault().id,
+        databaseBytes: Long? = null,
+    ): Boolean {
+        try {
+            val history = database.history()
+            val bytes = databaseBytes ?: databaseFileBytes(database)
+            val rawDays = if (bytes > HISTORY_SIZE_LIMIT_BYTES) 3L else 7L
+            val resultCutoff = historyRawCutoff(now, 7L)
+            history.pruneResults(resultCutoff)
+            val zoneId = ZoneId.of(zone)
+            val rawCutoff = historyRawCutoff(now, rawDays)
+            val hourlyFloor = historyHourlyFloor(now, zoneId)
+            val dailyCutoff = historyDailyCutoff(now, zoneId).toString()
+            history.targetIds().forEach { targetId ->
+                val existingHours = history.hours(targetId)
+                val existingDays = history.days(targetId)
+                val samples = history.samples(targetId).map { row ->
+                    listOf(isoUtc(row.ts), row.outcome, row.status, row.latencyMs?.toString()).filterNotNull()
+                }
+                val (_, hourly, daily) = maintainHistory(
+                    zone,
+                    isoUtc(now),
+                    samples,
+                    existingHours.map { it.toBucket() },
+                    existingDays.map { it.toBucket(zone) },
+                    rawDays,
+                )
+                val hourRows = hourly.map { it.toEntity(targetId) }
+                val dayRows = daily.map { it.toEntity(targetId) }
+                val changedHours = hourRows.filter { row ->
+                    existingHours.none { it.hourStart == row.hourStart && it.sameAs(row) }
+                }
+                val changedDays = dayRows.filter { row ->
+                    existingDays.none { it.localDate == row.localDate && it.sameAs(row) }
+                }
+                history.applyMaintenance(
+                    targetId,
+                    rawCutoff,
+                    changedHours,
+                    changedDays,
+                    hourlyFloor,
+                    dailyCutoff,
+                )
             }
-            val hours = history.hours(targetId).map { it.toBucket(zone) }
-            val days = history.days(targetId).map { it.toBucket(zone) }
-            val (keptIso, hourly, daily) = maintainHistory(zone, isoUtc(now), samples, hours, days)
-            val kept = keptIso.map { epochMs(it) }
-            history.rewrite(
-                targetId,
-                kept,
-                hourly.map { it.toEntity(targetId) },
-                daily.map { it.toEntity(targetId) },
-            )
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            return false
         }
     }
 }
 
-private fun CheckHourlyEntity.toBucket(zone: String): HourBucket {
+internal fun databaseFileBytes(database: LabDeckDatabase): Long {
+    val path = database.openHelper.readableDatabase.path ?: return 0L
+    return File(path).length() + File("$path-wal").length() + File("$path-shm").length()
+}
+
+private fun CheckHourlyEntity.toBucket(): HourBucket {
     val finished = finishCounts(nUp, nSlow, nDown)
     return HourBucket(
         isoUtc(hourStart), "", nTotal, nUp, nSlow, nDown, nUnknown, nFail,
@@ -89,3 +137,13 @@ private fun DayBucket.toEntity(targetId: String) = CheckDailyEntity(
     latMin = latMin,
     latMax = latMax,
 )
+
+private fun CheckHourlyEntity.sameAs(other: CheckHourlyEntity): Boolean =
+    nTotal == other.nTotal && nUp == other.nUp && nSlow == other.nSlow && nDown == other.nDown &&
+        nUnknown == other.nUnknown && nFail == other.nFail && latN == other.latN && latSum == other.latSum &&
+        latMin == other.latMin && latMax == other.latMax
+
+private fun CheckDailyEntity.sameAs(other: CheckDailyEntity): Boolean =
+    nTotal == other.nTotal && nUp == other.nUp && nSlow == other.nSlow && nDown == other.nDown &&
+        nUnknown == other.nUnknown && nFail == other.nFail && latN == other.latN && latSum == other.latSum &&
+        latMin == other.latMin && latMax == other.latMax

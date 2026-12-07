@@ -18,9 +18,13 @@ fun serviceMatches(service: ServiceEntity, query: String): Boolean {
         serviceHost(service.url).contains(needle, ignoreCase = true)
 }
 
+fun serviceTags(service: ServiceEntity): List<String> =
+    service.tags.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+
 fun groupServices(services: List<ServiceEntity>, query: String = ""): List<ServiceSection> {
     val matched = services.filter { serviceMatches(it, query) }
-    val favorites = matched.filter { it.favorite }.sortedWith(compareBy<ServiceEntity> { it.sortOrder }.thenBy { it.name.lowercase() })
+    val favorites = matched.filter { it.favorite || it.favoriteRank != null }
+        .sortedWith(compareBy<ServiceEntity> { it.favoriteRank ?: it.sortOrder }.thenBy { it.name.lowercase() })
     val groups = matched.filterNot { it.favorite }
         .groupBy { it.groupName.ifBlank { "Ungrouped" } }
         .toSortedMap(String.CASE_INSENSITIVE_ORDER)
@@ -34,7 +38,7 @@ fun groupServices(services: List<ServiceEntity>, query: String = ""): List<Servi
 
 fun rankServices(services: List<ServiceEntity>, query: String): List<ServiceEntity> {
     val hits = searchServices(services.map {
-        SearchService(it.id, it.name, it.groupName, serviceHost(it.url), emptyList(), it.favorite, it.lastOpenedAt)
+        SearchService(it.id, it.name, it.groupName, serviceHost(it.url), serviceTags(it), it.favorite, it.lastOpenedAt)
     }, query)
     val byId = services.associateBy { it.id }
     return hits.mapNotNull { byId[it.second] }
@@ -46,13 +50,15 @@ fun singleMatch(services: List<ServiceEntity>, query: String): ServiceEntity? {
 }
 
 fun reorderFavorites(favorites: List<ServiceEntity>, fromId: String, toId: String): List<ServiceEntity> {
-    val ordered = favorites.sortedWith(compareBy<ServiceEntity> { it.sortOrder }.thenBy { it.name.lowercase() }).toMutableList()
+    val ordered = favorites.sortedWith(
+        compareBy<ServiceEntity> { it.favoriteRank ?: it.sortOrder }.thenBy { it.name.lowercase() },
+    ).toMutableList()
     val from = ordered.indexOfFirst { it.id == fromId }
     val to = ordered.indexOfFirst { it.id == toId }
     if (from < 0 || to < 0 || from == to) return ordered
     val moved = ordered.removeAt(from)
     ordered.add(to, moved)
-    return ordered.mapIndexed { index, service -> service.copy(sortOrder = index) }
+    return ordered.mapIndexed { index, service -> service.copy(favorite = true, favoriteRank = index, sortOrder = index) }
 }
 
 fun launcherColumns(widthDp: Int, grid: Boolean): Int {

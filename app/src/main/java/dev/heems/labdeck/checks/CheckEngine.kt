@@ -15,7 +15,9 @@ import dev.heems.labdeck.net.tls.HostKey
 import dev.heems.labdeck.net.tls.PinnedClientFactory
 import dev.heems.labdeck.net.tls.ProbeResult
 import dev.heems.labdeck.security.pin.PinRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -81,7 +83,7 @@ class CheckEngine(
             _phase.value = _phase.value.copy(checking = true)
             withContext(Dispatchers.IO) {
                 runChecks()
-                HistoryStore(database).maintain()
+                maintainHistoryIfDue()
             }
         } finally {
             _phase.value = _phase.value.copy(checking = false, checkedAt = System.currentTimeMillis())
@@ -123,9 +125,12 @@ class CheckEngine(
                 kotlinx.coroutines.withTimeout(45_000) {
                     checkOne(service, atHome, permissionOff = !allowed && !vpn, zone = zone, quiet = quiet)
                 }
-            } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
+            } catch (_: TimeoutCancellationException) {
                 null
-            } catch (_: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 null
             }
             if (note != null) {
@@ -251,7 +256,8 @@ class CheckEngine(
         val started = System.nanoTime()
         val reachable = try {
             address.isReachable(timeoutMs.toInt().coerceAtMost(1_500))
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             false
         }
         if (reachable) {
@@ -279,7 +285,8 @@ class CheckEngine(
         }
         val reachable = try {
             address.isReachable(timeoutMs.coerceAtMost(1_500))
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             false
         }
         if (reachable) return true
@@ -296,7 +303,8 @@ class CheckEngine(
                 socket.connect(InetSocketAddress(address, port), timeoutMs.coerceAtLeast(1))
             }
             true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             false
         }
     }
@@ -364,9 +372,22 @@ class CheckEngine(
         )
         database.services().setStreak(service.id, streak)
     }
+
+    private suspend fun maintainHistoryIfDue() {
+        try {
+            val now = System.currentTimeMillis()
+            if (!historyMaintenanceDue(now, settings.historyMaintainedAt())) return
+            if (HistoryStore(database).maintain(now)) settings.setHistoryMaintainedAt(now)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+        }
+    }
 }
 
 private fun quietHours(start: Int?, end: Int?): Map<String, String>? {
+    if (start != null && start == end) return null
     val open = formatQuietMinutes(start) ?: return null
     val close = formatQuietMinutes(end) ?: return null
     return mapOf("start" to open, "end" to close)
@@ -379,7 +400,8 @@ private fun endpoint(raw: String, explicitPort: Boolean): Endpoint? {
     val withScheme = if ("://" in trimmed) trimmed else "http://$trimmed"
     val uri = try {
         URI(withScheme)
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
         return null
     }
     val host = uri.host?.trim()?.removePrefix("[")?.removeSuffix("]")?.lowercase() ?: return null

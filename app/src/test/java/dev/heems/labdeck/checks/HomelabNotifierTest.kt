@@ -22,7 +22,9 @@ class HomelabNotifierTest {
         val notification = shadowOf(manager).getNotification("target:svc", 0)
         assertEquals("status_recovered", notification.channelId)
         assertEquals(RECOVERED_TIMEOUT_MS, notification.timeoutAfter)
-        assertTrue(notification.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE >= 0)
+        assertEquals(null, notification.sound)
+        val opened = shadowOf(notification.contentIntent).savedIntent
+        assertEquals("svc", opened.getStringExtra(dev.heems.labdeck.checks.EXTRA_OPEN_HISTORY))
         val channel = manager.getNotificationChannel("status_recovered")
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
         val down = manager.getNotificationChannel("status_down")
@@ -42,5 +44,8 @@ class HomelabNotifierTest {
         assertEquals("Certificate renewed for nas.example.lab:443 (same key)", notes.single().extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, manager.getNotificationChannel("cert_change").importance)
         assertEquals("homelab", manager.getNotificationChannel("cert_change").group)
+        val again = renewalNoticeId("Certificate renewed for nas.example.lab:443 (same key)")
+        assertEquals(again, renewalNoticeId("Certificate renewed for nas.example.lab:443 (same key)"))
+        org.junit.Assert.assertTrue(again != renewalNoticeId("Certificate renewed for other.example.lab:443 (same key)"))
     }
 }

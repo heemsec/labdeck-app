@@ -57,7 +57,8 @@ object LanConfig {
         if (text.isEmpty()) return ConfigCheck(ConfigResult.INVALID, reasonCode = "EMPTY")
         text = try {
             IDN.toASCII(text)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             return ConfigCheck(ConfigResult.INVALID, reasonCode = "MALFORMED")
         }
         if (endsInNumber(text) || ':' in text) return ConfigCheck(ConfigResult.INVALID, reasonCode = "IP_NOT_A_SUFFIX")
@@ -184,7 +185,8 @@ private fun editorIpv6(text: String): String? {
     return try {
         java.net.InetAddress.getByName(bare)
         bare.lowercase()
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
         null
     }
 }

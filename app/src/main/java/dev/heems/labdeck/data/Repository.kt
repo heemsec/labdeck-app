@@ -49,8 +49,22 @@ class LabDeckRepository(
     }
 
     suspend fun setFavorite(service: ServiceEntity, favorite: Boolean) {
-        database.services().upsert(service.copy(favorite = favorite))
+        val rank = if (favorite) service.favoriteRank ?: (database.services().maxFavoriteRank() + 1) else null
+        database.services().upsert(service.copy(favorite = favorite, favoriteRank = rank))
     }
+
+    suspend fun markOpened(id: String, at: Long = System.currentTimeMillis()) {
+        database.services().markOpened(id, at)
+    }
+
+    suspend fun clearRecents() {
+        database.services().clearRecents()
+    }
+
+    fun samplesOf(id: String) = database.history().observeSamples(id)
+    fun hoursOf(id: String) = database.history().observeHours(id)
+    fun daysOf(id: String) = database.history().observeDays(id)
+    fun recentSamples() = database.history().observeRecentSamples()
 
     suspend fun saveOrder(services: List<ServiceEntity>) {
         services.forEach { database.services().upsert(it) }

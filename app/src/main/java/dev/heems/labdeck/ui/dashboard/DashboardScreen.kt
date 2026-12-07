@@ -101,7 +101,19 @@ fun DashboardScreen(
         ) {
             item {
                 val context = androidx.compose.ui.platform.LocalContext.current
-                if (!dev.heems.labdeck.checks.alertsEnabled(context)) {
+                val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                val resumeTick = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                androidx.compose.runtime.DisposableEffect(owner) {
+                    val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick.intValue++
+                    }
+                    owner.lifecycle.addObserver(observer)
+                    onDispose { owner.lifecycle.removeObserver(observer) }
+                }
+                val alertsOn = androidx.compose.runtime.remember(resumeTick.intValue) {
+                    dev.heems.labdeck.checks.alertsEnabled(context)
+                }
+                if (!alertsOn) {
                     TextButton(onClick = {
                         context.startActivity(
                             android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -227,7 +239,7 @@ private fun ServiceCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ServiceMark(service.iconKey, service.name, service.id)
+            ServiceMark(service.iconKey, service.name, service.id, service.url)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(service.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Text(latency(result), style = LabDeckType.dataMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

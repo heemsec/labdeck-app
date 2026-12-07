@@ -180,3 +180,17 @@ JDK 21 locally (CI still uses 17). `./gradlew assembleDebug lint testDebugUnitTe
 - **S9 fixed.** `BlockedLinkPane` offers the system browser only for http and https. There is no separate unit test.
 - **S10 deferred.** No retained WebView receives `clearSslPreferences` after a re-pin, and Settings does not list certificates yet.
 - **S11 fixed.** `CertProbe` skips SNI for `literalAddress`, and hostname checks use `OkHostnameVerifier`. There is no separate unit test.
+
+## 2026-12-07 — History views and favicon safety
+
+### What changed
+
+- History reads the tiers. The screen has 24 hours (raw), 90 days (hourly), and 12 months (daily, kept 400 days), with uptime for the selected window. Dashboard sparklines read `check_sample`. `check_results` remains the latest-status table.
+- `HistoryStore.maintain` runs at most once an hour, deletes by cutoff instead of `NOT IN`, and keeps 3 days of raw samples when the database file is over 64 MB. Database errors return false and do not fail `checkAll`. `HistoryStoreTest` covers roll-up, the 7-day prune, the open hour, the 400-day cut, a second run that changes nothing, and the 64 MB guard.
+- Favicon fetch runs on `Dispatchers.IO`, stops at 256 KB using Content-Length and a bounded read, checks dimensions before decode, and parses ICO directory entries. Failures keep their message. A WebView icon is saved only when the page is that service and LanGate allows the host.
+- Favorites store `favoriteRank`. Opening a service writes `lastOpenedAt`. Clear recents clears it. Search uses the tags field. Deleting a service deletes its icon files, and a host change drops the cached favicon.
+- A status notification's tap opens that service's history. Equal quiet-hours bounds are off. `USE_BIOMETRIC` is removed until Phase 7. `catch (Exception)` rethrows cancellation. The pinned-client cache drops the oldest host past 32.
+
+### Deferred
+
+- S4, a real TLS handshake test, and S7, `clearSslPreferences` plus a Certificates screen, stay for Phase 5. Two panes at 800×480 dp stay there too.

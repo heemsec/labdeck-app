@@ -54,15 +54,34 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     fun recheck(id: String) = viewModelScope.launch { container.engine.recheck(id) }
     fun delete(id: String) = viewModelScope.launch {
         container.repository.delete(id)
+        dev.heems.labdeck.ui.icons.FaviconStore.clear(container.applicationContext, id)
         dev.heems.labdeck.checks.cancelHomelabAlert(container.applicationContext, "target:$id")
     }
     fun setFavorite(service: ServiceEntity, favorite: Boolean) = viewModelScope.launch {
         container.repository.setFavorite(service, favorite)
     }
+    fun markOpened(id: String) = viewModelScope.launch { container.repository.markOpened(id) }
+    fun clearRecents() = viewModelScope.launch { container.repository.clearRecents() }
+    val rawWindow = container.repository.recentSamples().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun recent(id: String?) = if (id.isNullOrBlank()) {
         kotlinx.coroutines.flow.flowOf(emptyList<dev.heems.labdeck.data.CheckResultEntity>())
     } else {
         container.repository.recent(id)
+    }
+    fun samplesOf(id: String?) = if (id.isNullOrBlank()) {
+        kotlinx.coroutines.flow.flowOf(emptyList<dev.heems.labdeck.data.CheckSampleEntity>())
+    } else {
+        container.repository.samplesOf(id)
+    }
+    fun hoursOf(id: String?) = if (id.isNullOrBlank()) {
+        kotlinx.coroutines.flow.flowOf(emptyList<dev.heems.labdeck.data.CheckHourlyEntity>())
+    } else {
+        container.repository.hoursOf(id)
+    }
+    fun daysOf(id: String?) = if (id.isNullOrBlank()) {
+        kotlinx.coroutines.flow.flowOf(emptyList<dev.heems.labdeck.data.CheckDailyEntity>())
+    } else {
+        container.repository.daysOf(id)
     }
 
     fun moveFavorite(services: List<ServiceEntity>, fromId: String, toId: String) = viewModelScope.launch {

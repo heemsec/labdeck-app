@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.heems.labdeck.checks.parseQuietClock
 import androidx.datastore.preferences.preferencesDataStore
@@ -98,6 +99,10 @@ class SettingsStore(context: Context) {
     suspend fun setAutoAcceptSameKey(enabled: Boolean) = edit { it[Keys.autoAcceptSameKey] = enabled }
     suspend fun setRelayEnabled(enabled: Boolean) = edit { it[Keys.relayEnabled] = enabled }
     suspend fun setServicesGrid(grid: Boolean) = edit { it[Keys.servicesGrid] = grid }
+    suspend fun historyMaintainedAt(): Long = store.data.first()[Keys.historyMaintainedAt] ?: 0L
+
+    suspend fun setHistoryMaintainedAt(at: Long) = edit { it[Keys.historyMaintainedAt] = at }
+
     suspend fun setQuietHours(startMinutes: Int?, endMinutes: Int?) = edit {
         val start = startMinutes?.takeIf { it in 0..1439 }
         val end = endMinutes?.takeIf { it in 0..1439 }
@@ -126,5 +131,6 @@ class SettingsStore(context: Context) {
         val quietEnd = stringPreferencesKey("quiet_end")
         val quietStartMinutes = intPreferencesKey("quiet_start_minutes")
         val quietEndMinutes = intPreferencesKey("quiet_end_minutes")
+        val historyMaintainedAt = longPreferencesKey("history_maintained_at")
     }
 }

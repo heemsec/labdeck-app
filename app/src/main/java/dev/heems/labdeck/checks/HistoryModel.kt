@@ -81,12 +81,26 @@ fun barStatus(up: Int, slow: Int, down: Int): String {
     return if (slow * 2 > ok) "SLOW" else "UP"
 }
 
+fun historyRawCutoff(now: Long, rawDays: Long = RAW_DAYS): Long {
+    val base = now - rawDays * DAY
+    return base - base % HOUR
+}
+
+fun historyHourlyFloor(now: Long, zone: ZoneId): Long {
+    val date = Instant.ofEpochMilli(now - HOURLY_DAYS * DAY).atZone(zone).toLocalDate()
+    return date.atStartOfDay(zone).toInstant().toEpochMilli()
+}
+
+fun historyDailyCutoff(now: Long, zone: ZoneId): LocalDate =
+    Instant.ofEpochMilli(now - DAILY_DAYS * DAY).atZone(zone).toLocalDate()
+
 fun maintainHistory(
     zone: String,
     nowIso: String,
     samples: List<List<String>>,
     existingHourly: List<HourBucket> = emptyList(),
     existingDaily: List<DayBucket> = emptyList(),
+    rawDays: Long = RAW_DAYS,
 ): Triple<List<String>, List<HourBucket>, List<DayBucket>> {
     val zoneId = ZoneId.of(zone)
     val now = epochMs(nowIso)
@@ -108,10 +122,9 @@ fun maintainHistory(
             daily[date.toString()] = aggregateDay(date, rows.map { it.value }.sortedBy { it.hourStartUtc }, zone)
         }
     }
-    val rawCutBase = now - RAW_DAYS * DAY
-    val rawCut = rawCutBase - rawCutBase % HOUR
+    val rawCut = historyRawCutoff(now, rawDays)
     val hourlyCut = localDate(now - HOURLY_DAYS * DAY, zoneId)
-    val dailyCut = localDate(now - DAILY_DAYS * DAY, zoneId)
+    val dailyCut = historyDailyCutoff(now, zoneId)
     val kept = raw.keys.filter { it >= rawCut }.sorted().map { isoUtc(it) }
     val hours = hourly.filterKeys { localDate(it, zoneId) >= hourlyCut }.toSortedMap().values.toList()
     val days = daily.filterKeys { LocalDate.parse(it) >= dailyCut }.toSortedMap().values.toList()
@@ -299,6 +312,7 @@ private fun inQuiet(t: Long, zone: String, quiet: Map<*, *>?): Boolean {
     val end = quietMinutes(quiet["end"]) ?: return false
     val time = Instant.ofEpochMilli(t).atZone(ZoneId.of(zone)).toLocalTime()
     val minute = time.hour * 60 + time.minute
+    if (start == end) return false
     return if (start < end) minute in start until end else minute >= start || minute < end
 }
 

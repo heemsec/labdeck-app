@@ -25,6 +25,7 @@ class PinnedClientFactory(
     private val onRenewed: (TrustDecision.RenewedSameKey) -> Unit = {},
 ) {
     private val cache = ConcurrentHashMap<HostKey, Pair<Long, OkHttpClient>>()
+    private val order = ArrayDeque<HostKey>()
 
     fun forUrl(url: String): OkHttpClient {
         val key = HostKey.from(url) ?: throw IOException("unsupported url")
@@ -48,9 +49,14 @@ class PinnedClientFactory(
             .hostnameVerifier(verifier(key))
             .addNetworkInterceptor(BoundHostInterceptor(key))
             .build()
-        cache[key] = version to client
-        if (cache.size > 32) {
-            cache.keys.firstOrNull()?.let { cache.remove(it) }
+        synchronized(order) {
+            cache[key] = version to client
+            order.remove(key)
+            order.addLast(key)
+            while (cache.size > 32) {
+                val oldest = order.removeFirstOrNull() ?: break
+                if (oldest != key) cache.remove(oldest)
+            }
         }
         return client
     }

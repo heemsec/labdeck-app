@@ -16,5 +16,10 @@ fun postRenewalNotice(context: Context, text: String) {
         .setContentTitle(text)
         .setSilent(true)
         .build()
-    manager.notify(text.hashCode(), notification)
+    manager.notify(renewalNoticeId(text), notification)
+}
+
+fun renewalNoticeId(text: String): Int {
+    val host = text.substringAfter("for ", "").substringBefore(" (").trim().ifBlank { text }
+    return "cert:$host".hashCode()
 }

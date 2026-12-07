@@ -17,8 +17,21 @@ class SchemaMigrationTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         context.deleteDatabase("phase1.db")
         writeBaseTables(context, "phase1.db", version = 1, withPhase2Tables = false)
+        SQLiteDatabase.openDatabase(context.getDatabasePath("phase1.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL(
+                "INSERT INTO services (id, name, groupName, url, iconKey, checkType, timeoutMs, slowThresholdMs, sortOrder, favorite, muted, integration, integrationSecretRef, failureStreak) " +
+                    "VALUES ('fav', 'Nas', 'Server', 'https://nas.example.lab/', '', 'HTTP', 5000, 1000, 4, 1, 0, 'NONE', NULL, 0)",
+            )
+        }
         val room = open(context, "phase1.db")
         assertNoCertColumn(room)
+        val favorite = room.openHelper.readableDatabase.query("SELECT favoriteRank FROM services WHERE id = 'fav'")
+        assertEquals(true, favorite.moveToFirst())
+        assertEquals(4, favorite.getInt(0))
+        favorite.close()
+        val daily = room.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE name = 'check_daily'")
+        assertEquals(true, daily.moveToFirst())
+        daily.close()
         val index = room.openHelper.readableDatabase.query(
             "SELECT name FROM sqlite_master WHERE name = 'index_trusted_ca_sha256'",
         )
@@ -94,6 +107,7 @@ class SchemaMigrationTest {
                 LabDeckDatabase.MIGRATION_3_4,
                 LabDeckDatabase.MIGRATION_4_5,
                 LabDeckDatabase.MIGRATION_5_6,
+                LabDeckDatabase.MIGRATION_6_7,
             )
             .build()
             .also { it.openHelper.writableDatabase }

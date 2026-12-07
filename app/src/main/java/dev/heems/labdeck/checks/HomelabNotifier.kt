@@ -3,9 +3,12 @@ package dev.heems.labdeck.checks
 import android.app.NotificationChannel
 import android.app.NotificationChannelGroup
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import dev.heems.labdeck.MainActivity
 import dev.heems.labdeck.R
 
 fun postHomelabAlerts(context: Context, alerts: List<PlannedAlert>) {
@@ -58,5 +61,24 @@ private fun buildNotification(context: Context, alert: PlannedAlert): android.ap
         builder.setGroup(it)
         builder.setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
     }
+    if (!alert.summary && alert.tag.startsWith("target:")) {
+        builder.setContentIntent(historyIntent(context, alert.tag.removePrefix("target:")))
+        builder.setAutoCancel(!alert.ongoing)
+    }
     return builder.build()
+}
+
+const val EXTRA_OPEN_HISTORY = "dev.heems.labdeck.OPEN_HISTORY"
+
+private fun historyIntent(context: Context, serviceId: String): PendingIntent {
+    val intent = Intent(context, MainActivity::class.java).apply {
+        putExtra(EXTRA_OPEN_HISTORY, serviceId)
+        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    return PendingIntent.getActivity(
+        context,
+        serviceId.hashCode(),
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 }

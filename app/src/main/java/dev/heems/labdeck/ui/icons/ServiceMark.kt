@@ -25,11 +25,16 @@ fun ServiceMark(
     iconKey: String,
     name: String,
     serviceId: String? = null,
+    serviceUrl: String = "",
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val user = serviceId?.let { FaviconStore.userFile(context, it) }?.takeIf { it.exists() }
-    val favicon = serviceId?.let { FaviconStore.faviconFile(context, it) }?.takeIf { it.exists() }
+    val favicon = serviceId?.let { id ->
+        FaviconStore.faviconFile(context, id).takeIf { file ->
+            file.exists() && (serviceUrl.isBlank() || FaviconStore.faviconHostMatches(context, id, serviceUrl))
+        }
+    }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val shape = RoundedCornerShape(12.dp)
     Box(
@@ -40,6 +45,11 @@ fun ServiceMark(
         contentAlignment = Alignment.Center,
     ) {
         when {
+            iconKey == "@monogram" && user == null -> Text(
+                text = name.trim().firstOrNull()?.uppercase() ?: "?",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
             user != null -> androidx.compose.ui.viewinterop.AndroidView(
                 factory = { android.widget.ImageView(it).apply { scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } },
                 update = { it.setImageBitmap(android.graphics.BitmapFactory.decodeFile(user.absolutePath)) },

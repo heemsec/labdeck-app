@@ -72,14 +72,16 @@ internal fun signedBy(child: X509Certificate, parent: X509Certificate): Boolean 
     try {
         child.verify(parent.publicKey)
         true
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
         false
     }
 
 internal fun hostnameMatches(cert: X509Certificate, host: String): Boolean {
     return try {
         okhttp3.internal.tls.OkHostnameVerifier.verify(host, cert)
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
         false
     }
 }

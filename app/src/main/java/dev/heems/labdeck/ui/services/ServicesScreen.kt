@@ -58,6 +58,7 @@ fun ServicesScreen(
     onToggleFavorite: (ServiceEntity) -> Unit,
     onMoveFavorite: (String, String) -> Unit,
     onHistory: (ServiceEntity) -> Unit,
+    onClearRecents: () -> Unit = {},
     samples: Map<String, List<Long?>> = emptyMap(),
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
@@ -94,6 +95,9 @@ fun ServicesScreen(
         )
         TextButton(onClick = { onGridChange(!grid) }, modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(if (grid) "List" else "Grid")
+        }
+        TextButton(onClick = onClearRecents, modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text("Clear recents")
         }
         val font = androidx.compose.ui.platform.LocalDensity.current.fontScale
         val list = !grid || font >= 1.3f
@@ -199,7 +203,7 @@ private fun ServiceTile(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ServiceMark(service.iconKey, service.name, service.id)
+            ServiceMark(service.iconKey, service.name, service.id, service.url)
             Text(service.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
             Text(serviceHost(service.url), style = LabDeckType.dataSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Text("●", color = dot, style = MaterialTheme.typography.labelLarge)

@@ -43,7 +43,8 @@ class LanGate(
             val host = first.canonicalHost ?: return toDecision(first)
             val resolved = try {
                 resolver.resolve(host)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 return toDecision(first)
             }
             GateEval.evaluate(

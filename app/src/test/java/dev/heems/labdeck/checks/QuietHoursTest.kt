@@ -54,4 +54,19 @@ class QuietHoursTest {
         )
         assertEquals(false, ignored?.silent)
     }
+
+    @Test
+    fun equalStartAndEndAreOff() {
+        val note = advanceAlert(
+            AlertState(status = "UP", fails = 1, firstFailAt = 1),
+            mapOf("t" to "2026-12-01T06:20:00Z", "check" to "FAIL"),
+            mapOf(
+                "thresholdMs" to 1000,
+                "zone" to "America/Los_Angeles",
+                "quietHours" to mapOf("start" to "22:00", "end" to "22:00"),
+            ),
+        )
+        assertEquals("DOWN", note?.kind)
+        assertEquals(false, note?.silent)
+    }
 }

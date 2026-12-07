@@ -49,7 +49,11 @@ import dev.heems.labdeck.ui.theme.LabDeckThemeMode
 import dev.heems.labdeck.ui.tools.ToolsScreen
 
 @Composable
-fun LabDeckRoot(startDestination: String = Destination.Dashboard.name) {
+fun LabDeckRoot(
+    startDestination: String = Destination.Dashboard.name,
+    openHistoryId: String? = null,
+    onHistoryConsumed: () -> Unit = {},
+) {
     val container = LocalAppContainer.current
     val shell: ShellViewModel = viewModel(factory = ShellViewModel.factory(container))
     val dashboard: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(container))
@@ -57,17 +61,27 @@ fun LabDeckRoot(startDestination: String = Destination.Dashboard.name) {
     val blocked by shell.blocked.collectAsStateWithLifecycle()
     val services by dashboard.services.collectAsState()
     val results by dashboard.results.collectAsStateWithLifecycle()
-    val window by dashboard.window.collectAsStateWithLifecycle()
-    val samples = window.groupBy { it.targetId }.mapValues { (_, rows) ->
-        rows.sortedBy { it.timestamp }.takeLast(12).map { it.latencyMs }
+    val rawWindow by dashboard.rawWindow.collectAsStateWithLifecycle()
+    val samples = rawWindow.groupBy { it.targetId }.mapValues { (_, rows) ->
+        rows.sortedBy { it.ts }.takeLast(12).map { it.latencyMs }
     }
     var destinationName by rememberSaveable { mutableStateOf(startDestination) }
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var browserId by rememberSaveable { mutableStateOf<String?>(null) }
     var historyId by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val historyFlow = androidx.compose.runtime.remember(historyId) { dashboard.recent(historyId) }
-    val historyResults by historyFlow.collectAsStateWithLifecycle(emptyList())
+    val sampleFlow = androidx.compose.runtime.remember(historyId) { dashboard.samplesOf(historyId) }
+    val hourFlow = androidx.compose.runtime.remember(historyId) { dashboard.hoursOf(historyId) }
+    val dayFlow = androidx.compose.runtime.remember(historyId) { dashboard.daysOf(historyId) }
+    val historySamples by sampleFlow.collectAsStateWithLifecycle(emptyList())
+    val historyHours by hourFlow.collectAsStateWithLifecycle(emptyList())
+    val historyDays by dayFlow.collectAsStateWithLifecycle(emptyList())
+    androidx.compose.runtime.LaunchedEffect(openHistoryId) {
+        if (!openHistoryId.isNullOrBlank()) {
+            historyId = openHistoryId
+            onHistoryConsumed()
+        }
+    }
     val destination = Destination.valueOf(destinationName)
     val themeMode = settings.themeMode
 
@@ -164,7 +178,14 @@ fun LabDeckRoot(startDestination: String = Destination.Dashboard.name) {
                         if (service == null) {
                             historyId = null
                         } else {
-                            HistoryScreen(service, historyResults, onClose = { historyId = null }, modifier = Modifier.fillMaxSize())
+                            HistoryScreen(
+                                service,
+                                historySamples,
+                                historyHours,
+                                historyDays,
+                                onClose = { historyId = null },
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         }
                     }
                     editorId != null -> ServiceEditorScreen(
@@ -179,7 +200,9 @@ fun LabDeckRoot(startDestination: String = Destination.Dashboard.name) {
                             latest = results.associateBy { it.targetId },
                             grid = settings.servicesGrid,
                             onGridChange = shell::setServicesGrid,
+                            onClearRecents = dashboard::clearRecents,
                             onOpen = { service ->
+                                dashboard.markOpened(service.id)
                                 scope.launch {
                                     val decision = withContext(Dispatchers.IO) { launchDecision(container.gate, service.url) }
                                     if (!decision.allowed) {
@@ -200,7 +223,10 @@ fun LabDeckRoot(startDestination: String = Destination.Dashboard.name) {
                         Destination.Dashboard -> DashboardScreen(
                             onAdd = { editorId = "new" },
                             onEdit = { editorId = it },
-                            onOpen = { browserId = it },
+                            onOpen = {
+                                dashboard.markOpened(it)
+                                browserId = it
+                            },
                             onHistory = { historyId = it },
                             samples = samples,
                             modifier = Modifier.fillMaxWidth(),

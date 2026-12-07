@@ -4,7 +4,6 @@ import android.content.Intent
 import androidx.core.net.toUri
 import android.webkit.WebView
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,6 +87,7 @@ fun BrowserScreen(
                         configureWebView(
                             this,
                             service.id,
+                            service.url,
                             BrowserClient(
                                 gate, pins, evaluator, { autoAcceptSameKey },
                                 onBlocked = onBlocked,
@@ -157,7 +157,7 @@ fun BrowserScreen(
                     }
                 },
             )
-            is BrowserPhase.Review -> SideEffect {
+            is BrowserPhase.Review -> LaunchedEffect(current.host, current.decision) {
                 review = current.host to current.decision
                 phase = BrowserPhase.Page
             }

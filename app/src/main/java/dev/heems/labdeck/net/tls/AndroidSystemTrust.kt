@@ -25,7 +25,8 @@ class AndroidSystemTrust : SystemTrust {
             val auth = if (chain.first().publicKey.algorithm.equals("EC", ignoreCase = true)) "ECDHE_ECDSA" else "ECDHE_RSA"
             extensions.checkServerTrusted(chain.toTypedArray(), auth, host)
             hostnameMatches(chain.first(), host)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             false
         }
     }

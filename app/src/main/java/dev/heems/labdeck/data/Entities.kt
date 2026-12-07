@@ -1,5 +1,6 @@
 package dev.heems.labdeck.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -28,6 +29,8 @@ data class ServiceEntity(
     val failureStreak: Int = 0,
     val favoriteRank: Int? = null,
     val lastOpenedAt: Long? = null,
+    @ColumnInfo(defaultValue = "")
+    val tags: String = "",
 )
 
 @Entity(tableName = "devices")

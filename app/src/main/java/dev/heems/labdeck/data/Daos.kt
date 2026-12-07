@@ -29,6 +29,15 @@ interface ServiceDao {
 
     @Query("SELECT COALESCE(MAX(sortOrder), 0) FROM services")
     suspend fun maxSort(): Int
+
+    @Query("SELECT COALESCE(MAX(favoriteRank), 0) FROM services")
+    suspend fun maxFavoriteRank(): Int
+
+    @Query("UPDATE services SET lastOpenedAt = :at WHERE id = :id")
+    suspend fun markOpened(id: String, at: Long)
+
+    @Query("UPDATE services SET lastOpenedAt = NULL")
+    suspend fun clearRecents()
 }
 
 @Dao
@@ -146,11 +155,29 @@ abstract class HistoryDao {
     @Query("SELECT * FROM check_daily WHERE targetId = :targetId")
     abstract suspend fun days(targetId: String): List<CheckDailyEntity>
 
-    @Query("DELETE FROM check_sample WHERE targetId = :targetId AND ts NOT IN (:kept)")
-    abstract suspend fun deleteSamplesExcept(targetId: String, kept: List<Long>)
+    @Query("DELETE FROM check_sample WHERE targetId = :targetId AND ts < :cutoff")
+    abstract suspend fun deleteSamplesBefore(targetId: String, cutoff: Long)
 
     @Query("DELETE FROM check_sample WHERE targetId = :targetId")
     abstract suspend fun deleteSamples(targetId: String)
+
+    @Query("DELETE FROM check_hourly WHERE targetId = :targetId AND hourStart < :cutoff")
+    abstract suspend fun deleteHoursBefore(targetId: String, cutoff: Long)
+
+    @Query("DELETE FROM check_daily WHERE targetId = :targetId AND localDate < :cutoff")
+    abstract suspend fun deleteDaysBefore(targetId: String, cutoff: String)
+
+    @Query("SELECT * FROM check_sample WHERE targetId = :targetId ORDER BY ts")
+    abstract fun observeSamples(targetId: String): Flow<List<CheckSampleEntity>>
+
+    @Query("SELECT * FROM check_hourly WHERE targetId = :targetId ORDER BY hourStart")
+    abstract fun observeHours(targetId: String): Flow<List<CheckHourlyEntity>>
+
+    @Query("SELECT * FROM check_daily WHERE targetId = :targetId ORDER BY localDate")
+    abstract fun observeDays(targetId: String): Flow<List<CheckDailyEntity>>
+
+    @Query("SELECT * FROM check_sample ORDER BY ts DESC LIMIT 2000")
+    abstract fun observeRecentSamples(): Flow<List<CheckSampleEntity>>
 
     @Query("DELETE FROM check_hourly WHERE targetId = :targetId")
     abstract suspend fun deleteHours(targetId: String)
@@ -158,11 +185,11 @@ abstract class HistoryDao {
     @Query("DELETE FROM check_daily WHERE targetId = :targetId")
     abstract suspend fun deleteDays(targetId: String)
 
-    @Insert
-    abstract suspend fun insertHours(rows: List<CheckHourlyEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsertHours(rows: List<CheckHourlyEntity>)
 
-    @Insert
-    abstract suspend fun insertDays(rows: List<CheckDailyEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsertDays(rows: List<CheckDailyEntity>)
 
     @Query("DELETE FROM check_results WHERE timestamp < :cutoff")
     abstract suspend fun pruneResults(cutoff: Long)
@@ -177,17 +204,19 @@ abstract class HistoryDao {
     abstract suspend fun deleteDaysFor(targetId: String)
 
     @Transaction
-    open suspend fun rewrite(
+    open suspend fun applyMaintenance(
         targetId: String,
-        kept: List<Long>,
+        rawCutoff: Long,
         hours: List<CheckHourlyEntity>,
         days: List<CheckDailyEntity>,
+        hourlyCutoff: Long,
+        dailyCutoff: String,
     ) {
-        if (kept.isEmpty()) deleteSamples(targetId) else deleteSamplesExcept(targetId, kept)
-        deleteHours(targetId)
-        deleteDays(targetId)
-        if (hours.isNotEmpty()) insertHours(hours)
-        if (days.isNotEmpty()) insertDays(days)
+        deleteSamplesBefore(targetId, rawCutoff)
+        deleteHoursBefore(targetId, hourlyCutoff)
+        deleteDaysBefore(targetId, dailyCutoff)
+        if (hours.isNotEmpty()) upsertHours(hours)
+        if (days.isNotEmpty()) upsertDays(days)
     }
 }
 
