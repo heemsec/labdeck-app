@@ -5,7 +5,7 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
+import java.util.LinkedHashMap
 import java.security.cert.X509Certificate
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.SSLContext
@@ -24,8 +24,7 @@ class PinnedClientFactory(
     private val evaluator: TrustEvaluator,
     private val onRenewed: (TrustDecision.RenewedSameKey) -> Unit = {},
 ) {
-    private val cache = ConcurrentHashMap<HostKey, Pair<Long, OkHttpClient>>()
-    private val order = ArrayDeque<HostKey>()
+    private val cache = PinnedClientCache()
 
     fun forUrl(url: String): OkHttpClient {
         val key = HostKey.from(url) ?: throw IOException("unsupported url")
@@ -37,9 +36,7 @@ class PinnedClientFactory(
                 .build()
         }
         val version = pins.version.value
-        cache[key]?.let { (cachedVersion, client) ->
-            if (cachedVersion == version) return client
-        }
+        cache.get(key, version)?.let { return it }
         val manager = PinningTrustManager(key, { pins.peek(key) }, evaluator, onRenewed)
         val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(manager), null) }
         val client = base.newBuilder()
@@ -49,14 +46,9 @@ class PinnedClientFactory(
             .hostnameVerifier(verifier(key))
             .addNetworkInterceptor(BoundHostInterceptor(key))
             .build()
-        synchronized(order) {
-            cache[key] = version to client
-            order.remove(key)
-            order.addLast(key)
-            while (cache.size > 32) {
-                val oldest = order.removeFirstOrNull() ?: break
-                if (oldest != key) cache.remove(oldest)
-            }
+        cache.put(key, version, client)?.let { evicted ->
+            evicted.connectionPool.evictAll()
+            evicted.dispatcher.cancelAll()
         }
         return client
     }
@@ -70,5 +62,24 @@ class PinnedClientFactory(
             }
             else -> false
         }
+    }
+}
+
+/** Access-order cache. A hit moves the host to the newest end. The least recently used client is returned for closing. */
+internal class PinnedClientCache(private val maxSize: Int = 32) {
+    private val map = LinkedHashMap<HostKey, Pair<Long, OkHttpClient>>(16, 0.75f, true)
+
+    fun get(key: HostKey, version: Long): OkHttpClient? = synchronized(map) {
+        val cached = map[key] ?: return null
+        if (cached.first != version) return null
+        cached.second
+    }
+
+    fun put(key: HostKey, version: Long, client: OkHttpClient): OkHttpClient? = synchronized(map) {
+        map[key] = version to client
+        if (map.size <= maxSize) return null
+        val eldest = map.entries.first()
+        map.remove(eldest.key)
+        eldest.value.second
     }
 }

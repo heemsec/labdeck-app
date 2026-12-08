@@ -3,13 +3,27 @@
     <shortcut
         android:enabled="true"
         android:icon="@drawable/ic_dns"
+        android:shortcutId="recheck"
+        android:shortcutLongLabel="@string/shortcut_recheck"
+        android:shortcutShortLabel="@string/shortcut_recheck">
+        <intent
+            android:action="dev.heems.labdeck.RECHECK"
+            android:targetClass="dev.heems.labdeck.ShortcutEntryActivity"
+            android:targetPackage="dev.heems.labdeck" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_dns"
         android:shortcutId="services"
         android:shortcutLongLabel="@string/services_shortcut"
         android:shortcutShortLabel="@string/nav_services">
         <intent
-            android:action="android.intent.action.VIEW"
-            android:data="labdeck://services"
-            android:targetClass="dev.heems.labdeck.MainActivity"
-            android:targetPackage="dev.heems.labdeck" />
+            android:action="dev.heems.labdeck.OPEN_DESTINATION"
+            android:targetClass="dev.heems.labdeck.ShortcutEntryActivity"
+            android:targetPackage="dev.heems.labdeck">
+            <extra
+                android:name="dev.heems.labdeck.DESTINATION"
+                android:value="Services" />
+        </intent>
     </shortcut>
 </shortcuts>

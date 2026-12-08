@@ -65,10 +65,15 @@ private fun buildNotification(context: Context, alert: PlannedAlert): android.ap
         builder.setContentIntent(historyIntent(context, alert.tag.removePrefix("target:")))
         builder.setAutoCancel(!alert.ongoing)
     }
+    if (!alert.summary && alert.tag.startsWith("cert:")) {
+        builder.setContentIntent(certIntent(context, alert.tag.removePrefix("cert:")))
+        builder.setAutoCancel(true)
+    }
     return builder.build()
 }
 
 const val EXTRA_OPEN_HISTORY = "dev.heems.labdeck.OPEN_HISTORY"
+const val EXTRA_OPEN_CERT = "dev.heems.labdeck.OPEN_CERT"
 
 private fun historyIntent(context: Context, serviceId: String): PendingIntent {
     val intent = Intent(context, MainActivity::class.java).apply {
@@ -78,6 +83,19 @@ private fun historyIntent(context: Context, serviceId: String): PendingIntent {
     return PendingIntent.getActivity(
         context,
         serviceId.hashCode(),
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}
+
+private fun certIntent(context: Context, host: String): PendingIntent {
+    val intent = Intent(context, MainActivity::class.java).apply {
+        putExtra(EXTRA_OPEN_CERT, host)
+        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    return PendingIntent.getActivity(
+        context,
+        host.hashCode(),
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )

@@ -71,6 +71,7 @@ fun SettingsScreen(
     suffixes: String,
     onSuffixesChange: (String) -> Unit,
     blocked: List<BlockedRequestEntity>,
+    onOpenCertificates: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
@@ -299,12 +300,56 @@ fun SettingsScreen(
                         if (picking == "start") quietStart = minutes else quietEnd = minutes
                         val start = if (picking == "start") minutes else quietStart
                         val end = if (picking == "end") minutes else quietEnd
-                        scope.launch { container.settings.setQuietHours(start, end) }
+                        scope.launch {
+                            if (dev.heems.labdeck.data.quietHoursIssue(start, end) == null && start != null && start == end) {
+                                container.settings.setQuietHours(null, null)
+                            } else {
+                                container.settings.setQuietHours(start, end)
+                            }
+                        }
                         picking = null
                     }) { Text("Save") }
                 },
                 dismissButton = { TextButton(onClick = { picking = null }) { Text("Cancel") } },
                 text = { TimePicker(state) },
+            )
+        }
+        var eraseOpen by remember { mutableStateOf(false) }
+        var eraseTyped by remember { mutableStateOf("") }
+        TextButton(onClick = { eraseOpen = true; eraseTyped = "" }) {
+            Text(stringResource(R.string.settings_erase))
+        }
+        if (eraseOpen) {
+            AlertDialog(
+                onDismissRequest = { eraseOpen = false },
+                title = { Text(stringResource(R.string.settings_erase)) },
+                text = {
+                    Column {
+                        Text(stringResource(R.string.settings_erase_body))
+                        OutlinedTextField(
+                            eraseTyped,
+                            { eraseTyped = it },
+                            label = { Text("ERASE") },
+                            modifier = Modifier.fillMaxWidth().padding(top = spacing.space3),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = dev.heems.labdeck.data.erasePhraseMatches(eraseTyped),
+                        onClick = {
+                            scope.launch {
+                                dev.heems.labdeck.data.eraseAllLocalData(
+                                    context,
+                                    container.database,
+                                    container.settings,
+                                )
+                                eraseOpen = false
+                            }
+                        },
+                    ) { Text(stringResource(R.string.settings_erase)) }
+                },
+                dismissButton = { TextButton(onClick = { eraseOpen = false }) { Text("Cancel") } },
             )
         }
         SectionLabel(
@@ -330,6 +375,17 @@ fun SettingsScreen(
                 ) {
                     Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                TextButton(onClick = onOpenCertificates, modifier = Modifier.padding(horizontal = spacing.space2)) {
+                    Text(stringResource(R.string.settings_certificates))
+                }
+                TextButton(
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_SENDTO, "mailto:heems.sec@gmail.com".toUri())
+                        runCatching { context.startActivity(intent) }
+                    },
+                    modifier = Modifier.padding(horizontal = spacing.space2),
+                ) { Text(stringResource(R.string.settings_support)) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text(
                     text = stringResource(R.string.settings_about),

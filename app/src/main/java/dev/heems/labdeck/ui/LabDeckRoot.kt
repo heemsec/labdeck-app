@@ -1,6 +1,19 @@
 package dev.heems.labdeck.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
+import dev.heems.labdeck.ui.certs.CertificatesScreen
+import dev.heems.labdeck.ui.panes.labDeckPane
+import dev.heems.labdeck.ui.panes.rememberLabDeckPaneDirective
+import dev.heems.labdeck.ui.shortcuts.Entry
+import dev.heems.labdeck.ui.shortcuts.PendingEntryStore
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -53,6 +66,9 @@ fun LabDeckRoot(
     startDestination: String = Destination.Dashboard.name,
     openHistoryId: String? = null,
     onHistoryConsumed: () -> Unit = {},
+    openCertHost: String? = null,
+    onCertConsumed: () -> Unit = {},
+    entryTick: Int = 0,
 ) {
     val container = LocalAppContainer.current
     val shell: ShellViewModel = viewModel(factory = ShellViewModel.factory(container))
@@ -69,6 +85,7 @@ fun LabDeckRoot(
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var browserId by rememberSaveable { mutableStateOf<String?>(null) }
     var historyId by rememberSaveable { mutableStateOf<String?>(null) }
+    var certHost by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val sampleFlow = androidx.compose.runtime.remember(historyId) { dashboard.samplesOf(historyId) }
     val hourFlow = androidx.compose.runtime.remember(historyId) { dashboard.hoursOf(historyId) }
@@ -76,6 +93,41 @@ fun LabDeckRoot(
     val historySamples by sampleFlow.collectAsStateWithLifecycle(emptyList())
     val historyHours by hourFlow.collectAsStateWithLifecycle(emptyList())
     val historyDays by dayFlow.collectAsStateWithLifecycle(emptyList())
+    androidx.compose.runtime.LaunchedEffect(openCertHost) {
+        if (openCertHost != null) {
+            certHost = openCertHost
+            onCertConsumed()
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(entryTick) {
+        when (val entry = PendingEntryStore.take()) {
+            Entry.Recheck -> dashboard.refresh()
+            is Entry.OpenService -> {
+                destinationName = Destination.Services.name
+                browserId = entry.id
+            }
+            is Entry.Destination -> destinationName = entry.name
+            null -> Unit
+        }
+    }
+    val windowInfo = LocalWindowInfo.current
+    val density = LocalDensity.current
+    val tabletop = currentWindowAdaptiveInfoV2().windowPosture.isTabletop
+    val pane = with(density) {
+        labDeckPane(
+            windowInfo.containerSize.width.toDp().value.toDouble(),
+            windowInfo.containerSize.height.toDp().value.toDouble(),
+            tabletop,
+        )
+    }
+    val paneDirective = rememberLabDeckPaneDirective()
+    BackHandler(enabled = browserId != null || historyId != null || editorId != null || certHost != null) {
+        if (browserId != null && dev.heems.labdeck.ui.browser.BrowserNavigation.back()) return@BackHandler
+        browserId = null
+        historyId = null
+        editorId = null
+        certHost = null
+    }
     androidx.compose.runtime.LaunchedEffect(openHistoryId) {
         if (!openHistoryId.isNullOrBlank()) {
             historyId = openHistoryId
@@ -148,9 +200,12 @@ fun LabDeckRoot(
                     .fillMaxSize()
                     .statusBarsPadding(),
             ) {
+                val splitDetail = paneDirective.maxHorizontalPartitions >= 2 && settings.onboardingDone &&
+                    (destination == Destination.Dashboard || destination == Destination.Services)
                 when {
                     !settings.onboardingDone -> OnboardingScreen(shell, dashboard, Modifier.fillMaxSize())
-                    browserId != null -> {
+                    certHost != null && !splitDetail -> CertificatesScreen(certHost, onClose = { certHost = null }, modifier = Modifier.fillMaxSize())
+                    browserId != null && !splitDetail -> {
                         val service = services.firstOrNull { it.id == browserId }
                         if (service == null) {
                             browserId = null
@@ -173,7 +228,7 @@ fun LabDeckRoot(
                             )
                         }
                     }
-                    historyId != null -> {
+                    historyId != null && !splitDetail -> {
                         val service = services.firstOrNull { it.id == historyId }
                         if (service == null) {
                             historyId = null
@@ -188,13 +243,79 @@ fun LabDeckRoot(
                             )
                         }
                     }
-                    editorId != null -> ServiceEditorScreen(
+                    editorId != null && !splitDetail -> ServiceEditorScreen(
                         existing = services.firstOrNull { it.id == editorId },
                         model = dashboard,
                         onDone = { editorId = null },
                         modifier = Modifier.fillMaxSize(),
                     )
-                    else -> when (destination) {
+                    else -> if (splitDetail) {
+                        Row(Modifier.fillMaxSize()) {
+                            Box(Modifier.width(pane.listDp.dp).fillMaxHeight()) {
+                                if (destination == Destination.Services) {
+                                    ServicesScreen(
+                                        services = services,
+                                        latest = results.associateBy { it.targetId },
+                                        grid = settings.servicesGrid,
+                                        onGridChange = shell::setServicesGrid,
+                                        onClearRecents = dashboard::clearRecents,
+                                        onOpen = { service ->
+                                            dashboard.markOpened(service.id)
+                                            browserId = service.id
+                                        },
+                                        onEdit = { editorId = it },
+                                        onToggleFavorite = { dashboard.setFavorite(it, !it.favorite) },
+                                        onMoveFavorite = { from, to -> dashboard.moveFavorite(services, from, to) },
+                                        onHistory = { historyId = it.id },
+                                        samples = samples,
+                                        onAdd = { editorId = "new" },
+                                    )
+                                } else {
+                                    DashboardScreen(
+                                        onAdd = { editorId = "new" },
+                                        onEdit = { editorId = it },
+                                        onOpen = {
+                                            dashboard.markOpened(it)
+                                            browserId = it
+                                        },
+                                        onHistory = { historyId = it },
+                                        samples = samples,
+                                    )
+                                }
+                            }
+                            Box(Modifier.width(pane.spacerDp.dp))
+                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                                when {
+                                    certHost != null -> CertificatesScreen(certHost, onClose = { certHost = null })
+                                    browserId != null -> {
+                                        val service = services.firstOrNull { it.id == browserId }
+                                        if (service == null) browserId = null else BrowserScreen(
+                                            service = service,
+                                            gate = container.gate,
+                                            pins = container.pins,
+                                            evaluator = container.evaluator,
+                                            probe = container.probe,
+                                            autoAcceptSameKey = settings.autoAcceptSameKey,
+                                            onRenewed = { host ->
+                                                val text = "Certificate renewed for $host (same key)"
+                                                if (container.renewalNotice.value != text) container.renewalNotice.value = text
+                                            },
+                                            onBlocked = BlockedRecorder { host, port, reason, source ->
+                                                container.recordBlocked(host, port, reason, source)
+                                            },
+                                            onClose = { browserId = null },
+                                        )
+                                    }
+                                    historyId != null -> {
+                                        val service = services.firstOrNull { it.id == historyId }
+                                        if (service == null) historyId = null else HistoryScreen(service, historySamples, historyHours, historyDays, { historyId = null })
+                                    }
+                                    editorId != null -> ServiceEditorScreen(services.firstOrNull { it.id == editorId }, dashboard, { editorId = null })
+                                    else -> Text("Select a service", modifier = Modifier.padding(24.dp), style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
+                        }
+                    } else when (destination) {
                         Destination.Services -> ServicesScreen(
                             services = services,
                             latest = results.associateBy { it.targetId },
@@ -247,6 +368,7 @@ fun LabDeckRoot(
                             suffixes = settings.suffixes,
                             onSuffixesChange = shell::setSuffixes,
                             blocked = blocked,
+                            onOpenCertificates = { certHost = "" },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }

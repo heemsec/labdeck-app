@@ -219,6 +219,16 @@ Quiet hours with the same start and end are off, not a full day. Tapping a statu
 
 Deferred to Phase 5: a real TLS handshake test for the pinned client (S4), and `WebView.clearSslPreferences` plus a Certificates screen (S7). Two panes at 800 dp by 480 dp stay in Phase 5 as well.
 
-## Phase 5 — panes
+## Phase 5 — panes, widget, tile, shortcuts
 
-Two panes only when the window is at least 800 dp wide and 480 dp tall, and not tabletop. Below that the launcher uses the full width. This is not applied in Phase 4.
+Two panes only when the window is at least 800 dp wide and 480 dp tall, and not tabletop. `rememberLabDeckPaneDirective` copies that choice onto a `PaneScaffoldDirective` measured from `LocalWindowInfo.containerSize`. The list pane is `min(400dp, 42% of the width)`. A single-pane browser covers the list; back goes through WebView history first, then closes the detail. The navigation suite stays a bar when the window is narrow, short, or tabletop, and a rail otherwise.
+
+The Glance widget reads Room and shows up to four picked services. It does not open a socket. Wake PC and Pause AdGuard are not wired; the Quick Settings tile only opens LabDeck. Static shortcuts go through the non-exported `ShortcutEntryActivity`, which forwards a destination or a service id and finishes. `PendingEntryStore` drops a held entry after 120 seconds, and a cancelled unlock calls `drop()`.
+
+Settings has Certificates, Support, and Erase all data. Support opens `mailto:heems.sec@gmail.com`. Erase clears Room, DataStore, icon files, keyset files, Keystore aliases, WebView cookies and SSL preferences, and WorkManager jobs, then onboarding runs again. The confirmation text is `ERASE`.
+
+WorkManager stays for the 15-minute checker. Its foreground-service permission and `SystemForegroundService` are removed from the merged manifest. CI runs `.github/scripts/check-no-foreground-service.sh` after `processReleaseMainManifest`.
+
+`versionCode` stays 2 until Phase 8.
+
+Device checks still open: Fold window dp, a non-exported shortcut on One UI, and the tile subtitle. Wake, AdGuard, and the biometric lock stay later.

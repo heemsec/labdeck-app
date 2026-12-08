@@ -51,6 +51,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+object BrowserNavigation {
+    private var view: android.webkit.WebView? = null
+
+    fun bind(webView: android.webkit.WebView) {
+        view = webView
+    }
+
+    fun unbind(webView: android.webkit.WebView) {
+        if (view == webView) view = null
+    }
+
+    fun back(): Boolean {
+        val web = view ?: return false
+        if (!web.canGoBack()) return false
+        web.goBack()
+        return true
+    }
+}
+
 @Composable
 fun BrowserScreen(
     service: ServiceEntity,
@@ -115,8 +134,10 @@ fun BrowserScreen(
                             onBlocked,
                         )
                         loadUrl(service.url)
+                        BrowserNavigation.bind(this)
                     }
                 },
+                onRelease = { BrowserNavigation.unbind(it) },
                 modifier = Modifier.fillMaxSize(),
             )
             is BrowserPhase.Approve -> TofuSheet(

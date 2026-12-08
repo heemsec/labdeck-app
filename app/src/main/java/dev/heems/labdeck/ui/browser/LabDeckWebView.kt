@@ -195,6 +195,7 @@ fun configureWebView(
         setGeolocationEnabled(false)
         safeBrowsingEnabled = false
     }
+    dev.heems.labdeck.ui.certs.WebViewSsl.track(webView)
     webView.webViewClient = client
     webView.webChromeClient = object : android.webkit.WebChromeClient() {
         override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
@@ -203,11 +204,11 @@ fun configureWebView(
 
         override fun onReceivedIcon(view: WebView, icon: android.graphics.Bitmap) {
             val page = view.url
-            if (!dev.heems.labdeck.ui.icons.iconCaptureAllowed(page, serviceUrl, gate)) return
-            val host = page?.let { dev.heems.labdeck.net.tls.HostKey.from(it)?.host } ?: return
             val appContext = view.context.applicationContext
             val copy = icon.copy(icon.config ?: android.graphics.Bitmap.Config.ARGB_8888, false)
-            kotlin.concurrent.thread(name = "favicon", start = true) {
+            dev.heems.labdeck.ui.icons.IconCaptureQueue.submit {
+                if (!dev.heems.labdeck.ui.icons.iconCaptureAllowed(page, serviceUrl, gate)) return@submit
+                val host = page?.let { dev.heems.labdeck.net.tls.HostKey.from(it)?.host } ?: return@submit
                 if (dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(appContext, serviceId, copy, favicon = true)) {
                     dev.heems.labdeck.ui.icons.FaviconStore.rememberHost(appContext, serviceId, host)
                 }

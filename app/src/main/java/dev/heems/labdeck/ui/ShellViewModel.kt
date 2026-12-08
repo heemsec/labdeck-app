@@ -55,10 +55,15 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     fun delete(id: String) = viewModelScope.launch {
         container.repository.delete(id)
         dev.heems.labdeck.ui.icons.FaviconStore.clear(container.applicationContext, id)
+        dev.heems.labdeck.ui.shortcuts.disableServiceShortcut(container.applicationContext, id)
         dev.heems.labdeck.checks.cancelHomelabAlert(container.applicationContext, "target:$id")
     }
     fun setFavorite(service: ServiceEntity, favorite: Boolean) = viewModelScope.launch {
         container.repository.setFavorite(service, favorite)
+        dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(
+            container.applicationContext,
+            container.repository.servicesOnce(),
+        )
     }
     fun markOpened(id: String) = viewModelScope.launch { container.repository.markOpened(id) }
     fun clearRecents() = viewModelScope.launch { container.repository.clearRecents() }

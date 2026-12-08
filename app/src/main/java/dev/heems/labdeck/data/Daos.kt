@@ -72,6 +72,12 @@ interface CheckResultDao {
     @Query("SELECT * FROM check_results ORDER BY timestamp DESC LIMIT 500")
     fun observeWindow(): Flow<List<CheckResultEntity>>
 
+    @Query(
+        "SELECT * FROM check_results AS c WHERE timestamp = " +
+            "(SELECT MAX(timestamp) FROM check_results WHERE targetId = c.targetId)",
+    )
+    suspend fun latestAll(): List<CheckResultEntity>
+
     @Query("DELETE FROM check_results WHERE targetId = :targetId")
     suspend fun deleteFor(targetId: String)
 }
@@ -176,7 +182,12 @@ abstract class HistoryDao {
     @Query("SELECT * FROM check_daily WHERE targetId = :targetId ORDER BY localDate")
     abstract fun observeDays(targetId: String): Flow<List<CheckDailyEntity>>
 
-    @Query("SELECT * FROM check_sample ORDER BY ts DESC LIMIT 2000")
+    @Query(
+        "SELECT id, targetId, ts, outcome, status, latencyMs FROM (" +
+            "SELECT id, targetId, ts, outcome, status, latencyMs, " +
+            "ROW_NUMBER() OVER (PARTITION BY targetId ORDER BY ts DESC) AS sampleRank " +
+            "FROM check_sample) WHERE sampleRank <= 12 ORDER BY ts",
+    )
     abstract fun observeRecentSamples(): Flow<List<CheckSampleEntity>>
 
     @Query("DELETE FROM check_hourly WHERE targetId = :targetId")

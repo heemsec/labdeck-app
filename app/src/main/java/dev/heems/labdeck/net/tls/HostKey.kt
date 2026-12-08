@@ -17,9 +17,8 @@ value class HostKey private constructor(val value: String) {
             val trimmed = url.trim()
             val uri = try {
                 URI(trimmed)
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                return null
+            } catch (_: Exception) {
+                        return null
             }
             val scheme = uri.scheme?.lowercase() ?: return null
             if (scheme !in schemes) return null
@@ -27,9 +26,8 @@ value class HostKey private constructor(val value: String) {
             if (rawHost.isEmpty()) return null
             val ascii = try {
                 IDN.toASCII(rawHost).lowercase()
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                return null
+            } catch (_: Exception) {
+                        return null
             }
             val port = if (uri.port != -1) uri.port else if (scheme == "http" || scheme == "ws") 80 else 443
             if (port !in 1..65535) return null

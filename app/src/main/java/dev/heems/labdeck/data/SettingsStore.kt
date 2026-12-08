@@ -34,6 +34,7 @@ data class LabSettings(
     val servicesGrid: Boolean = true,
     val quietStartMinutes: Int? = null,
     val quietEndMinutes: Int? = null,
+    val widgetServiceIds: List<String> = emptyList(),
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -82,6 +83,7 @@ class SettingsStore(context: Context) {
             servicesGrid = prefs[Keys.servicesGrid] ?: true,
             quietStartMinutes = prefs[Keys.quietStartMinutes] ?: parseQuietClock(prefs[Keys.quietStart]),
             quietEndMinutes = prefs[Keys.quietEndMinutes] ?: parseQuietClock(prefs[Keys.quietEnd]),
+            widgetServiceIds = prefs[Keys.widgetServices].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(4),
         )
     }
 
@@ -90,7 +92,10 @@ class SettingsStore(context: Context) {
     suspend fun setTheme(mode: LabDeckThemeMode) = edit { it[Keys.theme] = mode.name }
     suspend fun setMaterialYou(enabled: Boolean) = edit { it[Keys.materialYou] = enabled }
     suspend fun setOnboardingDone(done: Boolean) = edit { it[Keys.onboarding] = done }
-    suspend fun setProbe(host: String) = edit { it[Keys.probe] = host.trim() }
+    suspend fun setProbe(host: String) = edit {
+        if (validateProbeHost(host) != null) return@edit
+        it[Keys.probe] = host.trim()
+    }
     suspend fun setVpn(cidr: String, confirmed: Boolean) = edit {
         it[Keys.vpn] = cidr.trim()
         it[Keys.vpnConfirmed] = confirmed
@@ -102,6 +107,12 @@ class SettingsStore(context: Context) {
     suspend fun historyMaintainedAt(): Long = store.data.first()[Keys.historyMaintainedAt] ?: 0L
 
     suspend fun setHistoryMaintainedAt(at: Long) = edit { it[Keys.historyMaintainedAt] = at }
+
+    suspend fun clearAll() = edit { it.clear() }
+
+    suspend fun setWidgetServices(ids: List<String>) = edit {
+        it[Keys.widgetServices] = ids.take(4).joinToString(",")
+    }
 
     suspend fun setQuietHours(startMinutes: Int?, endMinutes: Int?) = edit {
         val start = startMinutes?.takeIf { it in 0..1439 }
@@ -132,5 +143,6 @@ class SettingsStore(context: Context) {
         val quietStartMinutes = intPreferencesKey("quiet_start_minutes")
         val quietEndMinutes = intPreferencesKey("quiet_end_minutes")
         val historyMaintainedAt = longPreferencesKey("history_maintained_at")
+        val widgetServices = stringPreferencesKey("widget_services")
     }
 }

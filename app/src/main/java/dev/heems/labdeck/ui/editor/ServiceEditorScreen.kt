@@ -55,6 +55,7 @@ fun ServiceEditorScreen(
     var timeout by remember { mutableStateOf((existing?.timeoutMs ?: 5000).toString()) }
     var slow by remember { mutableStateOf((existing?.slowThresholdMs ?: 1000).toString()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var pendingIcon by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -85,26 +86,32 @@ fun ServiceEditorScreen(
         Text("Icon order: your image, bundled mark, cached favicon, monogram.", style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-                if (uri == null || existing == null) return@rememberLauncherForActivityResult
+                if (uri == null) return@rememberLauncherForActivityResult
                 scope.launch(Dispatchers.IO) {
                     val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
                         dev.heems.labdeck.ui.icons.readCapped(-1, stream, 2 * 1024 * 1024)
                     }
                     val bitmap = bytes?.let { dev.heems.labdeck.ui.icons.decodeUserImage(it) }
-                    if (bitmap == null || !dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(context, existing.id, bitmap, favicon = false)) {
+                    if (bitmap == null) {
                         error = "That image could not be saved."
+                    } else if (existing != null) {
+                        pendingIcon = null
+                        if (!dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(context, existing.id, bitmap, favicon = false)) {
+                            error = "That image could not be saved."
+                        } else {
+                            error = null
+                        }
                     } else {
+                        pendingIcon = bitmap
                         error = null
                     }
                 }
             }
-            if (existing != null) {
-                TextButton(onClick = {
-                    picker.launch(
-                        androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                    )
-                }) { Text("Your image") }
-            }
+            TextButton(onClick = {
+                picker.launch(
+                    androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                )
+            }) { Text(if (pendingIcon == null) "Your image" else "Your image ready") }
             TextButton(onClick = {
                 icon = "@monogram"
                 if (existing != null) dev.heems.labdeck.ui.icons.FaviconStore.userFile(context, existing.id).delete()
@@ -149,6 +156,11 @@ fun ServiceEditorScreen(
         OutlinedTextField(slow, { slow = it }, label = { Text("Slow after ms") }, modifier = Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = {
+            val issues = dev.heems.labdeck.data.validateServiceFields(name, url, tags, timeout, slow)
+            if (issues.isNotEmpty()) {
+                error = issues.first().message
+                return@Button
+            }
             val shown = normalizeServiceUrl(url).normalized ?: url.trim()
             url = shown
             scope.launch {
@@ -168,7 +180,15 @@ fun ServiceEditorScreen(
                     slowThresholdMs = slow.toLongOrNull() ?: 1000,
                 )
                 val decision = model.save(draft)
-                if (decision.allowed) onDone() else error = decision.reasonCode.name
+                if (decision.allowed) {
+                    pendingIcon?.let { bitmap ->
+                        dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(context, draft.id, bitmap, favicon = false)
+                        pendingIcon = null
+                    }
+                    onDone()
+                } else {
+                    error = decision.reasonCode.name
+                }
             }
         }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.editor_save)) }
         if (existing != null) {

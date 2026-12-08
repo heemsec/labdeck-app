@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -67,6 +68,32 @@ class HistoryStoreTest {
         assertTrue(samples.isNotEmpty())
         assertTrue(samples.all { it.ts >= cutoff })
         assertTrue(db.history().hours("svc").isNotEmpty())
+        db.close()
+    }
+
+    @Test
+    fun guardReadsTheRealDatabaseFile() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.deleteDatabase("size.db")
+        val db = Room.databaseBuilder(context, LabDeckDatabase::class.java, "size.db").allowMainThreadQueries().build()
+        val store = HistoryStore(db)
+        val now = Instant.parse("2026-06-15T12:00:00Z").toEpochMilli()
+        var ts = now - 6L * 86_400_000L
+        while (ts < now) {
+            store.record(sample("svc", ts))
+            ts += 3_600_000L
+        }
+        val sql = db.openHelper.writableDatabase
+        sql.query("PRAGMA wal_checkpoint(FULL)").close()
+        val path = sql.path ?: error("database path")
+        val expected = File(path).length() + File("$path-wal").length() + File("$path-shm").length()
+        val measured = databaseFileBytes(db)
+        assertEquals(expected, measured)
+        assertTrue(measured > 0)
+        assertTrue(measured < HISTORY_SIZE_LIMIT_BYTES)
+        assertTrue(store.maintain(now, "UTC"))
+        val cutoff = historyRawCutoff(now, 7)
+        assertTrue(db.history().samples("svc").all { it.ts >= cutoff })
         db.close()
     }
 

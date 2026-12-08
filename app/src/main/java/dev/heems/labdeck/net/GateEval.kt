@@ -159,9 +159,8 @@ object GateEval {
             if (host.any { it in separators || isHidden(it) }) return HostKind.Block(LanReasonCode.BLOCKED_ENCODING)
             val encoded = try {
                 IDN.toASCII(host.trimEnd('.'))
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                return HostKind.Block(LanReasonCode.BLOCKED_MALFORMED)
+            } catch (_: Exception) {
+                        return HostKind.Block(LanReasonCode.BLOCKED_MALFORMED)
             }
             if (endsInNumber(encoded)) return HostKind.Block(LanReasonCode.BLOCKED_ENCODING)
             host = encoded + if (host.endsWith(".")) "." else ""
@@ -188,9 +187,8 @@ object GateEval {
             if (label.startsWith("xn--")) {
                 val decoded = try {
                     IDN.toUnicode(label)
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    return HostKind.Block(LanReasonCode.BLOCKED_MALFORMED)
+                } catch (_: Exception) {
+                                return HostKind.Block(LanReasonCode.BLOCKED_MALFORMED)
                 }
                 if (decoded == label) return HostKind.Block(LanReasonCode.BLOCKED_MALFORMED)
             }
@@ -210,9 +208,8 @@ object GateEval {
                 is Inet6Address -> address
                 else -> null
             }
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            null
+        } catch (_: Exception) {
+                null
         }
     }
 

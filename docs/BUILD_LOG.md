@@ -194,3 +194,24 @@ JDK 21 locally (CI still uses 17). `./gradlew assembleDebug lint testDebugUnitTe
 ### Deferred
 
 - S4, a real TLS handshake test, and S7, `clearSslPreferences` plus a Certificates screen, stay for Phase 5. Two panes at 800×480 dp stay there too.
+
+## 2026-12-08 — Phase 5: panes, widget, tile, shortcuts
+
+### What was built
+
+- Two panes at width ≥ 800 dp and height ≥ 480 dp, not tabletop, from `LocalWindowInfo`. `PaneDirectiveTest`.
+- A Glance home-screen widget with a config activity that stores up to four service ids. No network in the snapshot builder.
+- One Quick Settings tile that opens the app. Wake and AdGuard do not send packets.
+- Static shortcuts target `ShortcutEntryActivity` (`Theme.NoDisplay`, not exported, empty task affinity). `ShortcutEntryTest` covers a bad id, history redelivery, the 120 second hold, and `CLEAR_TOP` without `CLEAR_TASK`.
+- Editor and settings validation for URLs, ports, tags, quiet hours, and the probe host. `FieldRulesTest`.
+- A real TLS handshake in `PinnedHandshakeTest`. Certificates can be listed and removed, which calls `clearSslPreferences`.
+- Support opens a mail intent to heems.sec@gmail.com. Erase all data requires the typed word ERASE. `LocalDataEraseTest`.
+- The merged release manifest has no foreground-service permission and no `SystemForegroundService`. `versionCode` is still 2.
+
+### What Nick should see
+
+On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Dashboard and Services keep the list beside the open service. The widget can be placed from the launcher. The Quick Settings tile says Open LabDeck. Long-press the launcher icon for Recheck all and Services. Settings → Erase all data returns to the first-run screen after ERASE is typed. Support starts an email. Wake PC and AdGuard are not on the tile yet.
+
+### Verification
+
+`./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`.
