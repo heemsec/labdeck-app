@@ -39,6 +39,23 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Robolectric otherwise downloads android-all during the test run.
+            // Gradle fetches the jar first and the tests stay offline.
+            val robolectricJars = configurations.getByName("robolectricJars")
+            val robolectricDir = layout.buildDirectory.dir("robolectric-deps")
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.absolutePath)
+            it.doFirst {
+                val destDir = robolectricDir.get().asFile
+                destDir.mkdirs()
+                val target = destDir.resolve("android-all-instrumented-14-robolectric-10818077-i7.jar")
+                val source = robolectricJars.files.single { jar -> jar.name.endsWith(".jar") }
+                if (!target.exists() || target.length() != source.length()) {
+                    source.copyTo(target, overwrite = true)
+                }
+            }
+        }
     }
 
     if (canSignRelease) {
@@ -82,6 +99,8 @@ android {
     }
 }
 
+val robolectricJars: Configuration by configurations.creating
+
 dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
@@ -114,5 +133,6 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
     testImplementation(libs.robolectric)
+    add("robolectricJars", "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
     testImplementation(libs.androidx.test.core)
 }
