@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -28,6 +29,15 @@ interface ServiceDao {
 
     @Query("SELECT COALESCE(MAX(sortOrder), 0) FROM services")
     suspend fun maxSort(): Int
+
+    @Query("SELECT COALESCE(MAX(favoriteRank), 0) FROM services")
+    suspend fun maxFavoriteRank(): Int
+
+    @Query("UPDATE services SET lastOpenedAt = :at WHERE id = :id")
+    suspend fun markOpened(id: String, at: Long)
+
+    @Query("UPDATE services SET lastOpenedAt = NULL")
+    suspend fun clearRecents()
 }
 
 @Dao
@@ -55,6 +65,36 @@ interface CheckResultDao {
 
     @Query("SELECT MAX(timestamp) FROM check_results")
     fun observeNewest(): Flow<Long?>
+
+    @Query("SELECT * FROM check_results WHERE targetId = :targetId ORDER BY timestamp DESC LIMIT 48")
+    fun observeRecent(targetId: String): Flow<List<CheckResultEntity>>
+
+    @Query("SELECT * FROM check_results ORDER BY timestamp DESC LIMIT 500")
+    fun observeWindow(): Flow<List<CheckResultEntity>>
+
+    @Query("DELETE FROM check_results WHERE targetId = :targetId")
+    suspend fun deleteFor(targetId: String)
+}
+
+@Dao
+interface TargetAlertDao {
+    @Query("SELECT * FROM target_alert WHERE targetId = :targetId")
+    suspend fun get(targetId: String): TargetAlertEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(row: TargetAlertEntity)
+
+    @Query("DELETE FROM target_alert WHERE targetId = :targetId")
+    suspend fun delete(targetId: String)
+}
+
+@Dao
+interface CertAlertDao {
+    @Query("SELECT * FROM cert_alert WHERE host = :host")
+    suspend fun get(host: String): CertAlertEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(row: CertAlertEntity)
 }
 
 @Dao
@@ -70,6 +110,9 @@ interface CertPinDao {
 
     @Query("DELETE FROM cert_pin WHERE host = :host AND port = :port")
     suspend fun delete(host: String, port: Int)
+
+    @Query("UPDATE cert_pin SET observedNotAfter = :notAfter WHERE host = :host AND port = :port")
+    suspend fun setObservedNotAfter(host: String, port: Int, notAfter: Long)
 }
 
 @Dao
@@ -91,6 +134,90 @@ interface PinEventDao {
 
     @Query("SELECT * FROM pin_event WHERE host = :host AND port = :port ORDER BY at DESC")
     fun observe(host: String, port: Int): Flow<List<PinEventEntity>>
+}
+
+@Dao
+abstract class HistoryDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertSample(sample: CheckSampleEntity)
+
+    @Query(
+        "SELECT targetId FROM check_sample UNION SELECT targetId FROM check_hourly UNION SELECT targetId FROM check_daily",
+    )
+    abstract suspend fun targetIds(): List<String>
+
+    @Query("SELECT * FROM check_sample WHERE targetId = :targetId ORDER BY ts")
+    abstract suspend fun samples(targetId: String): List<CheckSampleEntity>
+
+    @Query("SELECT * FROM check_hourly WHERE targetId = :targetId")
+    abstract suspend fun hours(targetId: String): List<CheckHourlyEntity>
+
+    @Query("SELECT * FROM check_daily WHERE targetId = :targetId")
+    abstract suspend fun days(targetId: String): List<CheckDailyEntity>
+
+    @Query("DELETE FROM check_sample WHERE targetId = :targetId AND ts < :cutoff")
+    abstract suspend fun deleteSamplesBefore(targetId: String, cutoff: Long)
+
+    @Query("DELETE FROM check_sample WHERE targetId = :targetId")
+    abstract suspend fun deleteSamples(targetId: String)
+
+    @Query("DELETE FROM check_hourly WHERE targetId = :targetId AND hourStart < :cutoff")
+    abstract suspend fun deleteHoursBefore(targetId: String, cutoff: Long)
+
+    @Query("DELETE FROM check_daily WHERE targetId = :targetId AND localDate < :cutoff")
+    abstract suspend fun deleteDaysBefore(targetId: String, cutoff: String)
+
+    @Query("SELECT * FROM check_sample WHERE targetId = :targetId ORDER BY ts")
+    abstract fun observeSamples(targetId: String): Flow<List<CheckSampleEntity>>
+
+    @Query("SELECT * FROM check_hourly WHERE targetId = :targetId ORDER BY hourStart")
+    abstract fun observeHours(targetId: String): Flow<List<CheckHourlyEntity>>
+
+    @Query("SELECT * FROM check_daily WHERE targetId = :targetId ORDER BY localDate")
+    abstract fun observeDays(targetId: String): Flow<List<CheckDailyEntity>>
+
+    @Query("SELECT * FROM check_sample ORDER BY ts DESC LIMIT 2000")
+    abstract fun observeRecentSamples(): Flow<List<CheckSampleEntity>>
+
+    @Query("DELETE FROM check_hourly WHERE targetId = :targetId")
+    abstract suspend fun deleteHours(targetId: String)
+
+    @Query("DELETE FROM check_daily WHERE targetId = :targetId")
+    abstract suspend fun deleteDays(targetId: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsertHours(rows: List<CheckHourlyEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsertDays(rows: List<CheckDailyEntity>)
+
+    @Query("DELETE FROM check_results WHERE timestamp < :cutoff")
+    abstract suspend fun pruneResults(cutoff: Long)
+
+    @Query("DELETE FROM check_sample WHERE targetId = :targetId")
+    abstract suspend fun deleteSamplesFor(targetId: String)
+
+    @Query("DELETE FROM check_hourly WHERE targetId = :targetId")
+    abstract suspend fun deleteHoursFor(targetId: String)
+
+    @Query("DELETE FROM check_daily WHERE targetId = :targetId")
+    abstract suspend fun deleteDaysFor(targetId: String)
+
+    @Transaction
+    open suspend fun applyMaintenance(
+        targetId: String,
+        rawCutoff: Long,
+        hours: List<CheckHourlyEntity>,
+        days: List<CheckDailyEntity>,
+        hourlyCutoff: Long,
+        dailyCutoff: String,
+    ) {
+        deleteSamplesBefore(targetId, rawCutoff)
+        deleteHoursBefore(targetId, hourlyCutoff)
+        deleteDaysBefore(targetId, dailyCutoff)
+        if (hours.isNotEmpty()) upsertHours(hours)
+        if (days.isNotEmpty()) upsertDays(days)
+    }
 }
 
 @Dao

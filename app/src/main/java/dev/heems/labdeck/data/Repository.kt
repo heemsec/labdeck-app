@@ -22,12 +22,14 @@ class LabDeckRepository(
         }
         val decision = gate.decide(normalized, asUrl = true)
         if (!decision.allowed) {
+            val key = dev.heems.labdeck.net.tls.HostKey.from(normalized)
             database.blocked().insert(
                 BlockedRequestEntity(
                     timestamp = System.currentTimeMillis(),
-                    host = decision.host,
+                    host = (key?.host ?: decision.host).substringBefore('/').substringBefore('?').substringBefore('#'),
+                    port = key?.port ?: 0,
                     reasonCode = decision.reasonCode.name,
-                    reason = decision.reason,
+                    source = "editor",
                 ),
             )
             return decision
@@ -39,7 +41,37 @@ class LabDeckRepository(
 
     suspend fun delete(id: String) {
         database.services().delete(id)
+        database.alerts().delete(id)
+        database.results().deleteFor(id)
+        database.history().deleteSamplesFor(id)
+        database.history().deleteHoursFor(id)
+        database.history().deleteDaysFor(id)
     }
+
+    suspend fun setFavorite(service: ServiceEntity, favorite: Boolean) {
+        val rank = if (favorite) service.favoriteRank ?: (database.services().maxFavoriteRank() + 1) else null
+        database.services().upsert(service.copy(favorite = favorite, favoriteRank = rank))
+    }
+
+    suspend fun markOpened(id: String, at: Long = System.currentTimeMillis()) {
+        database.services().markOpened(id, at)
+    }
+
+    suspend fun clearRecents() {
+        database.services().clearRecents()
+    }
+
+    fun samplesOf(id: String) = database.history().observeSamples(id)
+    fun hoursOf(id: String) = database.history().observeHours(id)
+    fun daysOf(id: String) = database.history().observeDays(id)
+    fun recentSamples() = database.history().observeRecentSamples()
+
+    suspend fun saveOrder(services: List<ServiceEntity>) {
+        services.forEach { database.services().upsert(it) }
+    }
+
+    fun recent(targetId: String) = database.results().observeRecent(targetId)
+    fun window() = database.results().observeWindow()
 
     fun newService(): ServiceEntity = ServiceEntity(
         id = UUID.randomUUID().toString(),

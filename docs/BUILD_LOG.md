@@ -110,3 +110,87 @@ JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. Unit
 ### Verification
 
 JDK 17, `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 335 unit tests, 0 failures. Lint: 0 errors.
+
+## 2026-12-05 — Phase 3 review blockers, then Phase 4
+
+### Network security config
+
+- Left Certificate Transparency at the platform default. The file does not set `certificateTransparency` and does not add an app-wide trust anchor.
+- `base-config` now contains `<domainEncryption mode="disabled"/>` so API 37 does not send ECH GREASE. OkHttp ECH, `AndroidDns`, and `DnsOverHttps` stay off. `LanDns` is the only resolver.
+- Phase 6 note: the Sunshine confirm-up default port is 47989, and the user can edit it.
+
+### Phase 3 review
+
+- **B1 fixed.** `LanGate.checkSyntax` does not resolve. WebView `shouldOverrideUrlLoading` and `onReceivedSslError` use it. Opening a page calls `decide` on `Dispatchers.IO`. `shouldInterceptRequest` still resolves.
+- **B2 fixed.** `trusted_ca.sha256` is a unique index on the entity. Schema export is on and `app/schemas` is committed. Robolectric opens a Phase 1 database and a Phase 2 database and migrates both to version 3.
+- **B3 fixed.** `PinnedClientFactory` installs `PinningTrustManager`, a hostname verifier, and `BoundHostInterceptor`, with redirects off. An HTTPS health check with no pin uses `CertProbe` and does not call the platform client. A pinned host uses the pinned client.
+- **B4 fixed.** WebView intercept and the open preflight use `EvalMode.WEBVIEW_PREFLIGHT`. A mixed private and public answer is blocked.
+- **B5 fixed.** Same-key renewal sets `renewalNotice` with host and port, the dashboard reads it, and a silent low-importance notification is posted. The same text is not posted twice.
+- **S1 fixed.** A subresource trust problem does not replace the page. Approve and re-pin use the host key from the error URL.
+- **S2 fixed.** The trust sheet offers the suggested modes, shows subject, issuer, dates, SANs, and fingerprint, and the expired checkbox gates the button. Re-pin probes again.
+- **S3 fixed.** The pin snapshot is updated before `approve`, `renew`, `repin`, and `remove` return. `remove` reads the old fingerprint first.
+- **S4 fixed.** System trust checks the hostname with `OkHostnameVerifier` after `checkServerTrusted`, and the auth type follows the leaf key. The trust manager factory is built once.
+- **S5 fixed.** `onPageCommitVisible` stops a main-frame load when a leaf pin matches neither the certificate nor the key. Subresources stay unchecked there.
+- **S6 fixed.** WebView blocks call `recordBlocked` with source `webview`.
+- **S7 fixed.** Room 3 stores blocked rows as host, port, reason code, and source. The row has no URL, path, or query. A unit test feeds `https://x.lab:8123/api?access_token=SECRET#frag` and the stored fields do not contain the token, `?`, or `/api`.
+- **S8 fixed.** A `ServiceWorkerClient` gates worker fetches with the WebView preflight.
+- **S9 fixed.** The system browser is offered only for `http` and `https`, with `CATEGORY_BROWSABLE` and `runCatching`. The pane shows the real reason code.
+- **S10 deferred.** There is no retained WebView to call `clearSslPreferences` on after a re-pin, and the certificate list is not a settings section yet.
+- **S11 fixed.** IP literals, including IPv6, do not get an SNI name. Hostname checks use `OkHostnameVerifier`.
+
+### Check history
+
+- `HistoryModel` matches the 60 vectors in `phase4-vectors.json`: raw samples for 7 days, hourly for 90 local days, daily for 400 local days, flap after 3 outages in 60 minutes, silent quiet hours, and same-day cert escalation only when the level rises.
+- `certNotAfter` is no longer a column on `check_results`. Migration 3 to 4 copies the other columns and drops it. The certificate end date stays on the pin. `SchemaMigrationTest.phase3DatabaseDropsCertNotAfter` checks a version 3 database, and the Phase 1 and Phase 2 upgrades also assert the column is gone.
+- Charts are Compose `Canvas` sparklines and uptime bars. Up is teal. There is no chart library. Tapping a sparkline on a dashboard card or a Services tile opens history. Long-press History does the same.
+- `StatusWorker` is a 15-minute `PeriodicWorkRequest` that requires a network connection. It does not call `setForeground` or `retry()`. Each check advances the alert model and `postHomelabAlerts` posts it.
+- Channels are `status_down` (high), `status_recovered` (default, 6 hour timeout), and `cert_expiry` (default), in the Homelab group. Quiet hours set `setSilent` and no vibration, and the alert is still posted. Three outages in 60 minutes become one ongoing flapping alert on the same tag. Two or more alerts in a cycle use one summary. Settings explains why notifications are needed and offers Allow, then Open settings if the permission is denied.
+- `AlertPostingTest.vectorsDriveChannelsSilenceFlapAndRecoveryTimeout` reads the phase 4 vectors. `HomelabNotifierTest.postsSilentRecoveryWithSixHourTimeout` checks the posted notification.
+
+### Services launcher
+
+- Services is its own destination in `NavigationSuiteScaffold`, between Dashboard and Devices.
+- The page lists every configured service with the bundled icon or a monogram, the name, the host, and a status dot from the latest check.
+- Favorites stay on top and can move up. Other groups sort A–Z, and names sort A–Z inside a group.
+- Search filters name, host, and group. Enter opens the service when one row matches.
+- A tap opens the in-app browser after `LanGate` runs on a background thread. Long-press copies the URL, edits, pins a favorite, or opens the system browser after a confirm, and only for `http` or `https`.
+- The grid is 3 columns under 400dp, 4 under 600dp, and at least 6 when wider. List or grid is stored in DataStore.
+- The empty state links to Add service. Example hosts in tests are `example.lab` and `192.168.1.x`.
+- A static shortcut named Services opens `labdeck://services`. The widget and Quick Settings tile stay for Phase 5.
+
+### Verification
+
+JDK 21 locally (CI still uses 17). `./gradlew assembleDebug lint testDebugUnitTest`: BUILD SUCCESSFUL. 354 unit tests, 0 failures. Lint completed with no errors, including `<domainEncryption mode="disabled"/>` on compileSdk 37.2.
+
+### Tests that cover the Phase 3 review
+
+- **B1 fixed.** `WebViewGateTest.syntaxCheckNeverResolves`, `WebViewGateTest.hostnameOpenResolvesOffTheCallingThread`.
+- **B2 fixed.** `SchemaMigrationTest.phase1DatabaseGainsTheTrustedCaIndex`, `SchemaMigrationTest.phase2DatabaseDedupsTrustedCasAndAddsBlockedPort`.
+- **B3 fixed.** `HealthPinningTest.unapprovedHttpsDoesNotUsePlatformTrust`, `HealthPinningTest.approvedHttpsUsesThePinnedClient`, `HealthPinningTest.redirectGuardNeverReachesAForeignHost`.
+- **B4 fixed.** `WebViewGateTest.webViewPreflightRejectsMixedAnswers`.
+- **B5 fixed.** `HomelabNotifierTest.sameKeyRenewalPostsASilentNoticeWithThePort`. The dashboard reads `renewalNotice` in `DashboardScreen`.
+- **S1 fixed.** A subresource uses `BrowserPhase.Review` and the error host key. There is no separate unit test; the browser client carries the `HostKey`.
+- **S2 fixed.** The trust sheet takes the suggested mode and the expired checkbox. There is no separate unit test.
+- **S3 fixed.** `PinRepository` updates the snapshot before returning. There is no separate unit test.
+- **S4 fixed.** `AndroidSystemTrust` checks the hostname after the platform trust manager. There is no separate unit test.
+- **S5 fixed.** `BrowserClient.onPageCommitVisible` stops a mismatched leaf pin. There is no separate unit test.
+- **S6 fixed.** WebView blocks call `recordBlocked` with source `webview`. Covered together with S7 by `WebViewGateTest.blockedLogDropsTheUrl`.
+- **S7 fixed.** `WebViewGateTest.blockedLogDropsTheUrl`.
+- **S8 fixed.** `LanGateServiceWorkerClient` uses the WebView preflight. There is no separate unit test.
+- **S9 fixed.** `BlockedLinkPane` offers the system browser only for http and https. There is no separate unit test.
+- **S10 deferred.** No retained WebView receives `clearSslPreferences` after a re-pin, and Settings does not list certificates yet.
+- **S11 fixed.** `CertProbe` skips SNI for `literalAddress`, and hostname checks use `OkHostnameVerifier`. There is no separate unit test.
+
+## 2026-12-07 — History views and favicon safety
+
+### What changed
+
+- History reads the tiers. The screen has 24 hours (raw), 90 days (hourly), and 12 months (daily, kept 400 days), with uptime for the selected window. Dashboard sparklines read `check_sample`. `check_results` remains the latest-status table.
+- `HistoryStore.maintain` runs at most once an hour, deletes by cutoff instead of `NOT IN`, and keeps 3 days of raw samples when the database file is over 64 MB. Database errors return false and do not fail `checkAll`. `HistoryStoreTest` covers roll-up, the 7-day prune, the open hour, the 400-day cut, a second run that changes nothing, and the 64 MB guard.
+- Favicon fetch runs on `Dispatchers.IO`, stops at 256 KB using Content-Length and a bounded read, checks dimensions before decode, and parses ICO directory entries. Failures keep their message. A WebView icon is saved only when the page is that service and LanGate allows the host.
+- Favorites store `favoriteRank`. Opening a service writes `lastOpenedAt`. Clear recents clears it. Search uses the tags field. Deleting a service deletes its icon files, and a host change drops the cached favicon.
+- A status notification's tap opens that service's history. Equal quiet-hours bounds are off. `USE_BIOMETRIC` is removed until Phase 7. `catch (Exception)` rethrows cancellation. The pinned-client cache drops the oldest host past 32.
+
+### Deferred
+
+- S4, a real TLS handshake test, and S7, `clearSslPreferences` plus a Certificates screen, stay for Phase 5. Two panes at 800×480 dp stay there too.

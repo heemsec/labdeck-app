@@ -1,0 +1,2608 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "LabDeck Phase 4 test vectors (history rollup, status/alert state machine, cert expiry, cycle summary)",
+  "version": 1,
+  "generated": "2026-11-30",
+  "sources": [
+    "SPEC.md sections 4, 5 (2-failure DOWN, SLOW threshold, UNKNOWN away, 7 d raw / 90 d hourly, cert 14 d / 3 d once a day, quiet hours, mute)",
+    "DESIGN.md 12.1-12.2 (down never blended away)",
+    "helper/phase4-notes.md (decisions)"
+  ],
+  "schemaDescription": {
+    "rollupVectors[]": "Run ONE maintenance pass (rollup + retention) with input.now, input.zone (IANA id used for local days), input.samples ([tsUtcIso, outcome OK|FAIL|AWAY, status UP|SLOW|DOWN|UNKNOWN, latencyMs?] in insertion order), optional existingHourly/existingDaily rows. expected.hourly / expected.daily: full ordered list of rows that must exist afterwards (length must match); within each row compare only the listed fields. expected.rawKept: exact surviving raw timestamps.",
+    "statusVectors[]": "Feed input.events in order to one per-target state machine (config: thresholdMs=1000, zone=America/Los_Angeles, quietHours=null unless overridden). Events: {t, check: OK(latencyMs)|FAIL|AWAY} or {t, event: RESTART(stateKept)|MUTE|UNMUTE}. expected.steps[i] = {status after event i, notify: null | {kind DOWN|RECOVERED|FLAPPING, silent, downForMs?, afterFlapping?, downTransitionsInWindow?}}. Compare exactly.",
+    "certVectors[]": "Cert-expiry alert decision for one host at input.now. expected: level NONE|WARNING|CRITICAL|EXPIRED, notify, silent (when notify).",
+    "cycleVectors[]": "Grouping of the notifications produced by one check cycle. expected.summary text (null = none) and alertingCount (how many notifications make sound).",
+    "time": "All instants are UTC ISO-8601 (Z). Storage is epoch ms UTC; local time only for day boundaries, quiet hours and labels."
+  },
+  "constants": {
+    "rawRetentionDays": 7,
+    "hourlyRetentionDays": 90,
+    "dailyRetentionDays": 400,
+    "flapWindowMinutes": 60,
+    "flapTransitions": 3,
+    "certWarningDays": 14,
+    "certCriticalDays": 3
+  },
+  "rollupVectors": [
+    {
+      "id": "rollup-boundaries-001",
+      "category": "rollup-boundaries",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:00:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-30T10:59:59.999Z",
+            "OK",
+            "UP",
+            20
+          ],
+          [
+            "2026-11-30T11:00:00Z",
+            "OK",
+            "UP",
+            30
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "hourStartUtc": "2026-11-30T10:00:00Z",
+            "nTotal": 2,
+            "latMin": 10,
+            "latMax": 20
+          },
+          {
+            "hourStartUtc": "2026-11-30T11:00:00Z",
+            "nTotal": 1
+          }
+        ]
+      },
+      "reason": "Buckets are [start, start+1h) in UTC epoch ms: xx:00:00.000 opens a bucket, xx:59:59.999 is the last ms of the previous one."
+    },
+    {
+      "id": "rollup-boundaries-002",
+      "category": "rollup-boundaries",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T11:30:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:10:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-30T10:20:00Z",
+            "OK",
+            "UP",
+            12
+          ],
+          [
+            "2026-11-30T11:05:00Z",
+            "OK",
+            "UP",
+            14
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "hourStartUtc": "2026-11-30T10:00:00Z",
+            "nTotal": 2
+          }
+        ],
+        "rawKept": [
+          "2026-11-30T10:10:00Z",
+          "2026-11-30T10:20:00Z",
+          "2026-11-30T11:05:00Z"
+        ]
+      },
+      "reason": "Partial (open) hour is not rolled up; the UI computes the current hour live from raw."
+    },
+    {
+      "id": "rollup-boundaries-003",
+      "category": "rollup-boundaries",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T11:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:30:00Z",
+            "OK",
+            "UP",
+            10
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "hourStartUtc": "2026-11-30T10:00:00Z",
+            "nTotal": 1
+          }
+        ]
+      },
+      "reason": "An hour is closed when now >= hourEnd (exactly 11:00:00.000 closes the 10:00 bucket)."
+    },
+    {
+      "id": "rollup-boundaries-004",
+      "category": "rollup-boundaries",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T15:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:15:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-30T13:45:00Z",
+            "OK",
+            "UP",
+            11
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "hourStartUtc": "2026-11-30T10:00:00Z"
+          },
+          {
+            "hourStartUtc": "2026-11-30T13:00:00Z"
+          }
+        ]
+      },
+      "reason": "Gaps (no samples: app closed, Doze, worker skipped) produce NO row. Never synthesise a 0% or DOWN bucket; the bar shows a gap."
+    },
+    {
+      "id": "rollup-boundaries-005",
+      "category": "rollup-boundaries",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:30:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-30T10:30:00Z",
+            "FAIL",
+            "DOWN"
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "hourStartUtc": "2026-11-30T10:00:00Z",
+            "nTotal": 1,
+            "nUp": 1,
+            "nDown": 0
+          }
+        ],
+        "rawKept": [
+          "2026-11-30T10:30:00Z"
+        ]
+      },
+      "reason": "Duplicate (targetId, ts) is ignored (INSERT OR IGNORE): first write wins, rollup stays idempotent."
+    },
+    {
+      "id": "rollup-stats-001",
+      "category": "rollup-stats",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:00:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-30T10:15:00Z",
+            "OK",
+            "SLOW",
+            1500
+          ],
+          [
+            "2026-11-30T10:30:00Z",
+            "FAIL",
+            "UP"
+          ],
+          [
+            "2026-11-30T10:45:00Z",
+            "FAIL",
+            "DOWN"
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "nTotal": 4,
+            "nUp": 2,
+            "nSlow": 1,
+            "nDown": 1,
+            "nUnknown": 0,
+            "nFail": 2,
+            "latN": 2,
+            "latSum": 1510,
+            "latMin": 10,
+            "latMax": 1500,
+            "uptimeNum": 3,
+            "uptimeDen": 4,
+            "uptimePct": 75.0,
+            "barStatus": "DOWN"
+          }
+        ]
+      },
+      "reason": "Uptime uses displayed status: (UP+SLOW)/(UP+SLOW+DOWN). The first failure is 'pending' (status still UP), like Uptime Kuma's PENDING beat, so it counts as up but is visible in nFail. Latency stats only from OK samples. Any DOWN sample makes the bar DOWN (never blended away)."
+    },
+    {
+      "id": "rollup-stats-002",
+      "category": "rollup-stats",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:00:00Z",
+            "AWAY",
+            "UNKNOWN"
+          ],
+          [
+            "2026-11-30T10:15:00Z",
+            "AWAY",
+            "UNKNOWN"
+          ],
+          [
+            "2026-11-30T10:30:00Z",
+            "AWAY",
+            "UNKNOWN"
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "nTotal": 3,
+            "nUnknown": 3,
+            "latN": 0,
+            "latMin": null,
+            "latMax": null,
+            "uptimeNum": 0,
+            "uptimeDen": 0,
+            "uptimePct": null,
+            "barStatus": "UNKNOWN"
+          }
+        ]
+      },
+      "reason": "All UNKNOWN (away): uptime undefined (null), not 0%. Stored so the bar can show 'away' rather than a gap."
+    },
+    {
+      "id": "rollup-stats-003",
+      "category": "rollup-stats",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:00:00Z",
+            "OK",
+            "UP",
+            100
+          ],
+          [
+            "2026-11-30T10:20:00Z",
+            "OK",
+            "SLOW",
+            1200
+          ],
+          [
+            "2026-11-30T10:40:00Z",
+            "OK",
+            "SLOW",
+            1300
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "barStatus": "SLOW",
+            "uptimePct": 100.0,
+            "latSum": 2600
+          }
+        ]
+      },
+      "reason": "Bar is SLOW when SLOW samples are a strict majority of up samples."
+    },
+    {
+      "id": "rollup-stats-004",
+      "category": "rollup-stats",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:00:00Z",
+            "OK",
+            "UP",
+            100
+          ],
+          [
+            "2026-11-30T10:20:00Z",
+            "OK",
+            "UP",
+            200
+          ],
+          [
+            "2026-11-30T10:40:00Z",
+            "OK",
+            "SLOW",
+            1500
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "barStatus": "UP"
+          }
+        ]
+      },
+      "reason": "One slow sample in three: bar stays UP (DOWN is never hidden; SLOW needs a majority)."
+    },
+    {
+      "id": "rollup-stats-005",
+      "category": "rollup-stats",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:00:00Z",
+            "OK",
+            "UP",
+            100
+          ],
+          [
+            "2026-11-30T10:20:00Z",
+            "OK",
+            "SLOW",
+            1500
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "barStatus": "UP"
+          }
+        ]
+      },
+      "reason": "Tie (1 UP, 1 SLOW) is not a strict majority: UP."
+    },
+    {
+      "id": "rollup-stats-006",
+      "category": "rollup-stats",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:00:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-30T10:10:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-30T10:20:00Z",
+            "FAIL",
+            "DOWN"
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "uptimeNum": 2,
+            "uptimeDen": 3,
+            "uptimePct": 66.67
+          }
+        ]
+      },
+      "reason": "uptimePct is for display only, rounded to 2 dp; tests should assert uptimeNum/uptimeDen exactly."
+    },
+    {
+      "id": "rollup-daily-dst-001",
+      "category": "rollup-daily-dst",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-03T00:00:00Z",
+        "samples": [
+          [
+            "2026-11-01T08:30:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-01T09:30:00Z",
+            "OK",
+            "UP",
+            30
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "hourStartUtc": "2026-11-01T08:00:00Z",
+            "localStart": "2026-11-01T01:00:00-07:00"
+          },
+          {
+            "hourStartUtc": "2026-11-01T09:00:00Z",
+            "localStart": "2026-11-01T01:00:00-08:00"
+          }
+        ],
+        "daily": [
+          {
+            "localDate": "2026-11-01",
+            "dayStartUtc": "2026-11-01T07:00:00Z",
+            "dayEndUtc": "2026-11-02T08:00:00Z",
+            "hoursInDay": 25,
+            "hoursCovered": 2,
+            "nTotal": 2,
+            "latSum": 40,
+            "latMin": 10,
+            "latMax": 30
+          }
+        ]
+      },
+      "reason": "Fall back (LA, 2026-11-01): 01:00-02:00 local happens twice. UTC storage keeps two distinct buckets; labels differ only by offset. The local day is 25 h."
+    },
+    {
+      "id": "rollup-daily-dst-002",
+      "category": "rollup-daily-dst",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-03-10T00:00:00Z",
+        "samples": [
+          [
+            "2026-03-08T09:30:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-03-08T10:30:00Z",
+            "OK",
+            "UP",
+            20
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "hourStartUtc": "2026-03-08T09:00:00Z",
+            "localStart": "2026-03-08T01:00:00-08:00"
+          },
+          {
+            "hourStartUtc": "2026-03-08T10:00:00Z",
+            "localStart": "2026-03-08T03:00:00-07:00"
+          }
+        ],
+        "daily": [
+          {
+            "localDate": "2026-03-08",
+            "dayStartUtc": "2026-03-08T08:00:00Z",
+            "dayEndUtc": "2026-03-09T07:00:00Z",
+            "hoursInDay": 23,
+            "hoursCovered": 2
+          }
+        ]
+      },
+      "reason": "Spring forward (LA, 2026-03-08): local 02:00-03:00 does not exist; consecutive UTC buckets label 01:00 PST then 03:00 PDT. The local day is 23 h."
+    },
+    {
+      "id": "rollup-daily-dst-003",
+      "category": "rollup-daily-dst",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-12-01T09:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T07:59:59.999Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-30T08:00:00Z",
+            "OK",
+            "UP",
+            20
+          ]
+        ]
+      },
+      "expected": {
+        "daily": [
+          {
+            "localDate": "2026-11-29",
+            "nTotal": 1
+          },
+          {
+            "localDate": "2026-11-30",
+            "dayEndUtc": "2026-12-01T08:00:00Z",
+            "nTotal": 1
+          }
+        ]
+      },
+      "reason": "Local midnight (PST = 08:00Z) splits days. A day is rolled once now >= its local end."
+    },
+    {
+      "id": "rollup-daily-dst-004",
+      "category": "rollup-daily-dst",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T20:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T10:00:00Z",
+            "OK",
+            "UP",
+            10
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "hourStartUtc": "2026-11-30T10:00:00Z"
+          }
+        ],
+        "daily": []
+      },
+      "reason": "Open local day: hourly row exists, no daily row yet."
+    },
+    {
+      "id": "rollup-daily-dst-005",
+      "category": "rollup-daily-dst",
+      "input": {
+        "zone": "UTC",
+        "now": "2026-12-02T00:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T23:30:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-12-01T00:30:00Z",
+            "OK",
+            "UP",
+            10
+          ]
+        ]
+      },
+      "expected": {
+        "daily": [
+          {
+            "localDate": "2026-11-30",
+            "hoursInDay": 24
+          },
+          {
+            "localDate": "2026-12-01",
+            "dayStartUtc": "2026-12-01T00:00:00Z"
+          }
+        ]
+      },
+      "reason": "Zone UTC: days align with UTC midnight."
+    },
+    {
+      "id": "rollup-daily-dst-006",
+      "category": "rollup-daily-dst",
+      "input": {
+        "zone": "Asia/Kolkata",
+        "now": "2026-12-02T00:00:00Z",
+        "samples": [
+          [
+            "2026-11-29T18:10:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-29T18:40:00Z",
+            "OK",
+            "UP",
+            20
+          ]
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "hourStartUtc": "2026-11-29T18:00:00Z",
+            "localStart": "2026-11-29T23:30:00+05:30",
+            "nTotal": 2
+          }
+        ],
+        "daily": [
+          {
+            "localDate": "2026-11-29",
+            "dayStartUtc": "2026-11-28T18:30:00Z",
+            "dayEndUtc": "2026-11-29T18:30:00Z",
+            "nTotal": 2
+          }
+        ]
+      },
+      "reason": "Half-hour offset zone: UTC hour buckets straddle local midnight. A bucket belongs to the local day of its START, so the 00:10 IST sample counts on Nov 29. Documented approximation (public release; LA is unaffected)."
+    },
+    {
+      "id": "rollup-daily-dst-007",
+      "category": "rollup-daily-dst",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-12-01T09:00:00Z",
+        "samples": [
+          [
+            "2026-11-30T18:00:00Z",
+            "OK",
+            "UP",
+            5
+          ],
+          [
+            "2026-11-30T18:30:00Z",
+            "OK",
+            "SLOW",
+            1200
+          ],
+          [
+            "2026-11-30T19:00:00Z",
+            "FAIL",
+            "UP"
+          ],
+          [
+            "2026-11-30T19:30:00Z",
+            "FAIL",
+            "DOWN"
+          ],
+          [
+            "2026-11-30T19:45:00Z",
+            "OK",
+            "UP",
+            50
+          ]
+        ]
+      },
+      "expected": {
+        "daily": [
+          {
+            "localDate": "2026-11-30",
+            "hoursCovered": 2,
+            "nTotal": 5,
+            "nUp": 3,
+            "nSlow": 1,
+            "nDown": 1,
+            "nFail": 2,
+            "latN": 3,
+            "latSum": 1255,
+            "latMin": 5,
+            "latMax": 1200,
+            "uptimeNum": 4,
+            "uptimeDen": 5,
+            "barStatus": "DOWN"
+          }
+        ]
+      },
+      "reason": "Daily = sums of its hourly rows; min of mins, max of maxes; avg = latSum/latN (never an average of averages)."
+    },
+    {
+      "id": "rollup-retention-001",
+      "category": "rollup-retention",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "samples": [
+          [
+            "2026-11-23T11:59:59.999Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-23T12:00:00Z",
+            "OK",
+            "UP",
+            11
+          ]
+        ]
+      },
+      "expected": {
+        "rawKept": [
+          "2026-11-23T12:00:00Z"
+        ],
+        "hourly": [
+          {
+            "hourStartUtc": "2026-11-23T11:00:00Z",
+            "nTotal": 1
+          },
+          {
+            "hourStartUtc": "2026-11-23T12:00:00Z",
+            "nTotal": 1
+          }
+        ]
+      },
+      "reason": "Raw cutoff = floor_hour(now - 7 d) = 2026-11-23T12:00Z. Older raw is deleted in the same transaction AFTER its hour is rolled up, so no data is lost."
+    },
+    {
+      "id": "rollup-retention-002",
+      "category": "rollup-retention",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:30:00Z",
+        "samples": [
+          [
+            "2026-11-23T12:10:00Z",
+            "OK",
+            "UP",
+            10
+          ],
+          [
+            "2026-11-23T12:40:00Z",
+            "OK",
+            "UP",
+            11
+          ]
+        ]
+      },
+      "expected": {
+        "rawKept": [
+          "2026-11-23T12:10:00Z",
+          "2026-11-23T12:40:00Z"
+        ]
+      },
+      "reason": "Cutoff is hour-aligned: now-7d = 12:30, cutoff = 12:00, so the whole 12:00 hour survives. Raw is never split inside an hour."
+    },
+    {
+      "id": "rollup-retention-003",
+      "category": "rollup-retention",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "existingHourly": [
+          {
+            "hourStartUtc": "2026-09-01T06:00:00Z",
+            "nTotal": 10,
+            "nUp": 10,
+            "nSlow": 0,
+            "nDown": 0,
+            "nUnknown": 0,
+            "nFail": 0,
+            "latN": 10,
+            "latSum": 100,
+            "latMin": 5,
+            "latMax": 20
+          },
+          {
+            "hourStartUtc": "2026-09-01T07:00:00Z",
+            "nTotal": 10,
+            "nUp": 9,
+            "nSlow": 0,
+            "nDown": 1,
+            "nUnknown": 0,
+            "nFail": 2,
+            "latN": 9,
+            "latSum": 90,
+            "latMin": 5,
+            "latMax": 20
+          }
+        ]
+      },
+      "expected": {
+        "hourly": [
+          {
+            "hourStartUtc": "2026-09-01T07:00:00Z"
+          }
+        ],
+        "daily": [
+          {
+            "localDate": "2026-08-31",
+            "nTotal": 10,
+            "hoursCovered": 1
+          },
+          {
+            "localDate": "2026-09-01",
+            "nTotal": 10,
+            "nDown": 1
+          }
+        ]
+      },
+      "reason": "Hourly keeps whole local days: now-90d = 2026-09-01 05:00 PDT, so local days before 2026-09-01 are dropped. 06:00Z is Aug 31 23:00 PDT: rolled into the Aug 31 daily row, then deleted."
+    },
+    {
+      "id": "rollup-retention-004",
+      "category": "rollup-retention",
+      "input": {
+        "zone": "America/Los_Angeles",
+        "now": "2026-11-30T12:00:00Z",
+        "existingDaily": [
+          {
+            "localDate": "2025-10-25",
+            "zoneId": "America/Los_Angeles",
+            "nTotal": 1
+          },
+          {
+            "localDate": "2025-10-26",
+            "zoneId": "America/Los_Angeles",
+            "nTotal": 1
+          }
+        ]
+      },
+      "expected": {
+        "daily": [
+          {
+            "localDate": "2025-10-26"
+          }
+        ]
+      },
+      "reason": "Daily keeps 400 days by local date: now-400d = 2025-10-26 05:00 PDT, so 2025-10-25 goes and 2025-10-26 stays."
+    }
+  ],
+  "statusVectors": [
+    {
+      "id": "status-basic-001",
+      "category": "status-basic",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "OK",
+            "latencyMs": 20
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 60000
+            }
+          }
+        ]
+      },
+      "reason": "SPEC: DOWN only after 2 consecutive failures. Alert on the transition; recovery reports duration from the FIRST failure of the streak."
+    },
+    {
+      "id": "status-basic-002",
+      "category": "status-basic",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          }
+        ]
+      },
+      "reason": "Single blip: no DOWN, no notification (the 2-failure rule is the down debounce)."
+    },
+    {
+      "id": "status-basic-003",
+      "category": "status-basic",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 1000
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "OK",
+            "latencyMs": 1001
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "OK",
+            "latencyMs": 999
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "SLOW",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          }
+        ]
+      },
+      "reason": "SLOW = latency strictly greater than slowThresholdMs (default 1000). UP<->SLOW never notifies."
+    },
+    {
+      "id": "status-basic-004",
+      "category": "status-basic",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          }
+        ]
+      },
+      "reason": "New target: first failure keeps the initial UNKNOWN; second failure is DOWN and alerts."
+    },
+    {
+      "id": "status-basic-005",
+      "category": "status-basic",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          }
+        ]
+      },
+      "reason": "First success from the initial state never produces 'back up'."
+    },
+    {
+      "id": "status-basic-006",
+      "category": "status-basic",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "OK",
+            "latencyMs": 1500
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "SLOW",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 60000
+            }
+          }
+        ]
+      },
+      "reason": "Recovering into SLOW is still a recovery."
+    },
+    {
+      "id": "status-basic-007",
+      "category": "status-basic",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:02:00Z",
+            "check": "FAIL"
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          }
+        ]
+      },
+      "reason": "Transitions only: a continuing outage alerts once."
+    },
+    {
+      "id": "status-basic-008",
+      "category": "status-basic",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:15:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:30:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:45:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 1800000
+            }
+          }
+        ]
+      },
+      "reason": "Background cadence (15 min): DOWN after ~15-30 min; downFor counts from the first failure (t=15)."
+    },
+    {
+      "id": "status-away-001",
+      "category": "status-away",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "AWAY"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:02:00Z",
+            "check": "FAIL"
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          }
+        ]
+      },
+      "reason": "AWAY (not home, no VPN) shows UNKNOWN and resets the failure counter: failures on different networks never combine."
+    },
+    {
+      "id": "status-away-002",
+      "category": "status-away",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "AWAY"
+          },
+          {
+            "t": "2026-11-30T18:02:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:02:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:03:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 150000
+            }
+          }
+        ]
+      },
+      "reason": "Down, away, back and still down: no second DOWN alert (alert still open); recovery measures from the original outage start (t=0.5), including time away."
+    },
+    {
+      "id": "status-away-003",
+      "category": "status-away",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "AWAY"
+          },
+          {
+            "t": "2026-11-30T18:02:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 90000
+            }
+          }
+        ]
+      },
+      "reason": "Recovered while away: first good check closes the open alert."
+    },
+    {
+      "id": "status-restart-001",
+      "category": "status-restart",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:00:42Z",
+            "event": "RESTART",
+            "stateKept": true
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          }
+        ]
+      },
+      "reason": "Process death/app restart mid-sequence: per-target state (status, fails, firstFailAt, downSince, alertOpen, flap window) is persisted in Room, so the pending failure still counts."
+    },
+    {
+      "id": "status-restart-002",
+      "category": "status-restart",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:00:42Z",
+            "event": "RESTART",
+            "stateKept": false
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "FAIL"
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          }
+        ]
+      },
+      "reason": "State lost (data cleared / fresh install): start from UNKNOWN; the earlier failure is forgotten."
+    },
+    {
+      "id": "status-restart-003",
+      "category": "status-restart",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:00:42Z",
+            "event": "RESTART",
+            "stateKept": true
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "OK",
+            "latencyMs": 20
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 90000
+            }
+          }
+        ]
+      },
+      "reason": "Restart while DOWN with state kept: no duplicate DOWN; recovery still reported."
+    },
+    {
+      "id": "status-restart-004",
+      "category": "status-restart",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:00:42Z",
+            "event": "RESTART",
+            "stateKept": false
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "FAIL"
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          }
+        ]
+      },
+      "reason": "Restart while DOWN with state lost: a second DOWN alert is expected; it reuses the per-target notification id so it replaces rather than stacks."
+    },
+    {
+      "id": "status-mute-quiet-001",
+      "category": "status-mute-quiet",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "event": "MUTE"
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "OK",
+            "latencyMs": 20
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          }
+        ]
+      },
+      "reason": "Muted target: status tracked, nothing posted."
+    },
+    {
+      "id": "status-mute-quiet-002",
+      "category": "status-mute-quiet",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:12Z",
+            "event": "MUTE"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "OK",
+            "latencyMs": 20
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          }
+        ]
+      },
+      "reason": "Muting cancels the open notification; no 'back up' afterwards."
+    },
+    {
+      "id": "status-mute-quiet-003",
+      "category": "status-mute-quiet",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:12Z",
+            "event": "MUTE"
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:12Z",
+            "event": "UNMUTE"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:02:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:02:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:03:00Z",
+            "check": "FAIL"
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          }
+        ]
+      },
+      "reason": "Unmuting while DOWN does not alert retroactively; the next new outage does."
+    },
+    {
+      "id": "status-mute-quiet-004",
+      "category": "status-mute-quiet",
+      "input": {
+        "config": {
+          "quietHours": {
+            "start": "22:00",
+            "end": "07:00"
+          }
+        },
+        "events": [
+          {
+            "t": "2026-12-01T06:20:00Z",
+            "check": "OK",
+            "latencyMs": 10
+          },
+          {
+            "t": "2026-12-01T06:30:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-12-01T06:45:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-12-01T15:30:00Z",
+            "check": "OK",
+            "latencyMs": 10
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": true
+            }
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 32400000
+            }
+          }
+        ]
+      },
+      "reason": "Quiet hours 22:00-07:00 local (wraps midnight): post silently (setSilent), never drop. 22:45 PST is quiet; 07:30 PST is not."
+    },
+    {
+      "id": "status-mute-quiet-005",
+      "category": "status-mute-quiet",
+      "input": {
+        "config": {
+          "quietHours": {
+            "start": "22:00",
+            "end": "07:00"
+          }
+        },
+        "events": [
+          {
+            "t": "2026-12-01T05:59:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-12-01T06:00:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-12-01T14:59:00Z",
+            "check": "OK",
+            "latencyMs": 10
+          },
+          {
+            "t": "2026-12-01T15:00:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-12-01T15:00:30Z",
+            "check": "FAIL"
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UNKNOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": true
+            }
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": true,
+              "downForMs": 32400000
+            }
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          }
+        ]
+      },
+      "reason": "Quiet start is inclusive (22:00:00 PST = 06:00Z is quiet), end exclusive (06:59 quiet, 07:00:30 not)."
+    },
+    {
+      "id": "status-flapping-001",
+      "category": "status-flapping",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:02:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:02:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:03:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:03:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:04:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:04:30Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:05:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:05:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T19:06:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 60000
+            }
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 60000
+            }
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "FLAPPING",
+              "silent": false,
+              "downTransitionsInWindow": 3
+            }
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "afterFlapping": true
+            }
+          }
+        ]
+      },
+      "reason": "Flap guard (last DOWN transition at 5.5 min, so the hold lasts until 65.5): the 3rd DOWN transition within 60 min posts one FLAPPING notice (replacing the service's notification) and holds further alerts. The first check with no DOWN transition in the last 60 min ends it; if up, a single 'stable again' RECOVERED."
+    },
+    {
+      "id": "status-flapping-002",
+      "category": "status-flapping",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:00:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:01:30Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:02:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:02:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:03:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:03:30Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:04:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:30:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T19:04:30Z",
+            "check": "FAIL"
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 60000
+            }
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 60000
+            }
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "FLAPPING",
+              "silent": false,
+              "downTransitionsInWindow": 3
+            }
+          },
+          {
+            "status": "DOWN",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false,
+              "afterFlapping": true
+            }
+          }
+        ]
+      },
+      "reason": "Flap episode that ends while still down: one DOWN notice replaces the FLAPPING one."
+    },
+    {
+      "id": "status-flapping-003",
+      "category": "status-flapping",
+      "input": {
+        "events": [
+          {
+            "t": "2026-11-30T18:00:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T18:15:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:30:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T18:45:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T19:00:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T19:15:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T19:30:00Z",
+            "check": "OK",
+            "latencyMs": 20
+          },
+          {
+            "t": "2026-11-30T19:45:00Z",
+            "check": "FAIL"
+          },
+          {
+            "t": "2026-11-30T20:00:00Z",
+            "check": "FAIL"
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 1800000
+            }
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          },
+          {
+            "status": "UP",
+            "notify": {
+              "kind": "RECOVERED",
+              "silent": false,
+              "downForMs": 1800000
+            }
+          },
+          {
+            "status": "UP",
+            "notify": null
+          },
+          {
+            "status": "DOWN",
+            "notify": {
+              "kind": "DOWN",
+              "silent": false
+            }
+          }
+        ]
+      },
+      "reason": "15-min background cadence: DOWN transitions at 30, 75, 120 min are never 3 within 60 min, so no flap hold."
+    }
+  ],
+  "certVectors": [
+    {
+      "id": "cert-expiry-001",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-11-30T18:00:00Z",
+        "notAfter": "2026-12-30T18:00:00Z"
+      },
+      "expected": {
+        "level": "NONE",
+        "notify": false
+      },
+      "reason": "30 days left: nothing."
+    },
+    {
+      "id": "cert-expiry-002",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-11-30T18:00:00Z",
+        "notAfter": "2026-12-14T18:00:00Z"
+      },
+      "expected": {
+        "level": "WARNING",
+        "notify": true,
+        "silent": false
+      },
+      "reason": "Exactly 14 d left: WARNING (SPEC: within 14 days)."
+    },
+    {
+      "id": "cert-expiry-003",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-11-30T18:00:00Z",
+        "notAfter": "2026-12-14T18:00:00.001Z"
+      },
+      "expected": {
+        "level": "NONE",
+        "notify": false
+      },
+      "reason": "14 d + 1 ms: not yet."
+    },
+    {
+      "id": "cert-expiry-004",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-11-30T18:00:00Z",
+        "notAfter": "2026-12-03T18:00:00Z"
+      },
+      "expected": {
+        "level": "CRITICAL",
+        "notify": true
+      },
+      "reason": "Exactly 3 d: CRITICAL."
+    },
+    {
+      "id": "cert-expiry-005",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-11-30T18:00:00Z",
+        "notAfter": "2026-11-30T18:00:00Z"
+      },
+      "expected": {
+        "level": "EXPIRED",
+        "notify": true
+      },
+      "reason": "notAfter <= now: EXPIRED (critical styling)."
+    },
+    {
+      "id": "cert-expiry-006",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-11-30T18:00:00Z",
+        "notAfter": "2026-12-10T18:00:00Z",
+        "lastNotified": {
+          "localDate": "2026-11-30",
+          "level": "WARNING"
+        }
+      },
+      "expected": {
+        "level": "WARNING",
+        "notify": false
+      },
+      "reason": "At most once per local day per host."
+    },
+    {
+      "id": "cert-expiry-007",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-11-30T18:00:00Z",
+        "notAfter": "2026-12-10T18:00:00Z",
+        "lastNotified": {
+          "localDate": "2026-11-29",
+          "level": "WARNING"
+        }
+      },
+      "expected": {
+        "level": "WARNING",
+        "notify": true
+      },
+      "reason": "New local day: notify again."
+    },
+    {
+      "id": "cert-expiry-008",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-11-30T18:00:00Z",
+        "notAfter": "2026-12-02T18:00:00Z",
+        "lastNotified": {
+          "localDate": "2026-11-30",
+          "level": "WARNING"
+        }
+      },
+      "expected": {
+        "level": "CRITICAL",
+        "notify": true
+      },
+      "reason": "Escalation WARNING->CRITICAL may notify the same day (deviation from strict once-a-day; flagged)."
+    },
+    {
+      "id": "cert-expiry-009",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-11-30T07:59:59Z",
+        "notAfter": "2026-12-10T18:00:00Z",
+        "lastNotified": {
+          "localDate": "2026-11-29",
+          "level": "WARNING"
+        }
+      },
+      "expected": {
+        "level": "WARNING",
+        "notify": false
+      },
+      "reason": "07:59:59Z is still Nov 29 in LA: same local day."
+    },
+    {
+      "id": "cert-expiry-010",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-11-30T08:00:00Z",
+        "notAfter": "2026-12-10T18:00:00Z",
+        "lastNotified": {
+          "localDate": "2026-11-29",
+          "level": "WARNING"
+        }
+      },
+      "expected": {
+        "level": "WARNING",
+        "notify": true
+      },
+      "reason": "08:00Z = local midnight PST: new day."
+    },
+    {
+      "id": "cert-expiry-011",
+      "category": "cert-expiry",
+      "input": {
+        "now": "2026-12-01T06:30:00Z",
+        "notAfter": "2026-12-05T18:00:00Z",
+        "quietHours": {
+          "start": "22:00",
+          "end": "07:00"
+        }
+      },
+      "expected": {
+        "level": "WARNING",
+        "notify": true,
+        "silent": true
+      },
+      "reason": "Quiet hours: posted silently."
+    }
+  ],
+  "cycleVectors": [
+    {
+      "id": "cycle-summary-001",
+      "category": "cycle-summary",
+      "input": {
+        "notifications": []
+      },
+      "expected": {
+        "summary": null,
+        "alertingCount": 0
+      },
+      "reason": "Nothing to post."
+    },
+    {
+      "id": "cycle-summary-002",
+      "category": "cycle-summary",
+      "input": {
+        "notifications": [
+          {
+            "target": "nas",
+            "kind": "DOWN"
+          }
+        ]
+      },
+      "expected": {
+        "summary": null,
+        "alertingCount": 1
+      },
+      "reason": "One alert: no summary."
+    },
+    {
+      "id": "cycle-summary-003",
+      "category": "cycle-summary",
+      "input": {
+        "notifications": [
+          {
+            "target": "nas",
+            "kind": "DOWN"
+          },
+          {
+            "target": "ha",
+            "kind": "DOWN"
+          }
+        ]
+      },
+      "expected": {
+        "summary": "2 services down",
+        "alertingCount": 1
+      },
+      "reason": "2+ in one cycle: group with a summary; only the summary alerts (GROUP_ALERT_SUMMARY), so one sound per cycle."
+    },
+    {
+      "id": "cycle-summary-004",
+      "category": "cycle-summary",
+      "input": {
+        "notifications": [
+          {
+            "target": "nas",
+            "kind": "DOWN"
+          },
+          {
+            "target": "ha",
+            "kind": "FLAPPING"
+          },
+          {
+            "target": "pve",
+            "kind": "RECOVERED"
+          }
+        ]
+      },
+      "expected": {
+        "summary": "2 services down, 1 back up",
+        "alertingCount": 1
+      },
+      "reason": "Mixed cycle summary text."
+    }
+  ]
+}

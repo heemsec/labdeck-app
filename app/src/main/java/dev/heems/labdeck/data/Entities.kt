@@ -1,5 +1,6 @@
 package dev.heems.labdeck.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -26,6 +27,10 @@ data class ServiceEntity(
     val integration: String = IntegrationKind.NONE.name,
     val integrationSecretRef: String? = null,
     val failureStreak: Int = 0,
+    val favoriteRank: Int? = null,
+    val lastOpenedAt: Long? = null,
+    @ColumnInfo(defaultValue = "")
+    val tags: String = "",
 )
 
 @Entity(tableName = "devices")
@@ -48,7 +53,6 @@ data class CheckResultEntity(
     val timestamp: Long,
     val status: String,
     val latencyMs: Long?,
-    val certNotAfter: Long?,
     val error: String?,
 )
 
@@ -66,9 +70,13 @@ data class CertPinEntity(
     val allowExpired: Boolean = false,
     val approvedAt: Long,
     val caId: Long? = null,
+    val observedNotAfter: Long? = null,
 )
 
-@Entity(tableName = "trusted_ca")
+@Entity(
+    tableName = "trusted_ca",
+    indices = [Index(value = ["sha256"], unique = true)],
+)
 data class TrustedCaEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val label: String,
@@ -91,11 +99,88 @@ data class PinEventEntity(
     val newSha256: String?,
 )
 
+@Entity(tableName = "target_alert")
+data class TargetAlertEntity(
+    @PrimaryKey val targetId: String,
+    val status: String,
+    val fails: Int,
+    val firstFailAt: Long?,
+    val downSince: Long?,
+    val alertOpen: Boolean,
+    val downTransitions: String,
+    val flapping: Boolean,
+    val muted: Boolean,
+)
+
+@Entity(tableName = "cert_alert")
+data class CertAlertEntity(
+    @PrimaryKey val host: String,
+    val lastLocalDate: String,
+    val lastLevel: String,
+)
+
+@Entity(
+    tableName = "check_sample",
+    indices = [Index(value = ["targetId", "ts"], unique = true)],
+)
+data class CheckSampleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val targetId: String,
+    val ts: Long,
+    val outcome: String,
+    val status: String,
+    val latencyMs: Long?,
+)
+
+@Entity(
+    tableName = "check_hourly",
+    indices = [Index(value = ["targetId", "hourStart"], unique = true)],
+)
+data class CheckHourlyEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val targetId: String,
+    val hourStart: Long,
+    val nTotal: Int,
+    val nUp: Int,
+    val nSlow: Int,
+    val nDown: Int,
+    val nUnknown: Int,
+    val nFail: Int,
+    val latN: Int,
+    val latSum: Long,
+    val latMin: Long?,
+    val latMax: Long?,
+)
+
+@Entity(
+    tableName = "check_daily",
+    indices = [Index(value = ["targetId", "localDate"], unique = true)],
+)
+data class CheckDailyEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val targetId: String,
+    val localDate: String,
+    val nTotal: Int,
+    val nUp: Int,
+    val nSlow: Int,
+    val nDown: Int,
+    val nUnknown: Int,
+    val nFail: Int,
+    val latN: Int,
+    val latSum: Long,
+    val latMin: Long?,
+    val latMax: Long?,
+)
+
+/** Export copies drop lastOpenedAt. Recents stay on the device. */
+fun ServiceEntity.forExport(): ServiceEntity = copy(lastOpenedAt = null)
+
 @Entity(tableName = "blocked_requests")
 data class BlockedRequestEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val timestamp: Long,
     val host: String,
+    val port: Int,
     val reasonCode: String,
-    val reason: String,
+    val source: String,
 )

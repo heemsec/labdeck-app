@@ -84,7 +84,7 @@ class LanLiteralAddressTest {
     @Test
     fun blockedLiteralIsLoggedAndNotConnected() {
         val logged = mutableListOf<String>()
-        val dns = LanDns(LanGate()) { host, reason -> logged += "$host $reason" }
+        val dns = LanDns(LanGate()) { host, _, reason, _ -> logged += "$host $reason" }
         assertThrows(UnknownHostException::class.java) { dns.lookup("8.8.8.8") }
         assertEquals(listOf("8.8.8.8 BLOCKED_NOT_PRIVATE"), logged)
     }

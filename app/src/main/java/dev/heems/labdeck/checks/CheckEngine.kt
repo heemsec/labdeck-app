@@ -1,13 +1,23 @@
 package dev.heems.labdeck.checks
 
+import dev.heems.labdeck.data.CertAlertEntity
 import dev.heems.labdeck.data.CheckResultEntity
+import dev.heems.labdeck.data.CheckSampleEntity
 import dev.heems.labdeck.data.LabDeckDatabase
+import dev.heems.labdeck.data.TargetAlertEntity
 import dev.heems.labdeck.data.ServiceEntity
 import dev.heems.labdeck.data.SettingsStore
 import dev.heems.labdeck.data.isPlaceholderUrl
 import dev.heems.labdeck.net.GateDecision
 import dev.heems.labdeck.net.LanGate
+import dev.heems.labdeck.net.tls.CertProbe
+import dev.heems.labdeck.net.tls.HostKey
+import dev.heems.labdeck.net.tls.PinnedClientFactory
+import dev.heems.labdeck.net.tls.ProbeResult
+import dev.heems.labdeck.security.pin.PinRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -18,6 +28,28 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URI
+
+internal suspend fun healthHttpSample(
+    url: String,
+    timeout: Long,
+    http: OkHttpClient,
+    pinnedClient: (String) -> OkHttpClient,
+    certProbe: CertProbe,
+    hasPin: (HostKey) -> Boolean,
+): HttpSample {
+    if (url.startsWith("https://")) {
+        val key = HostKey.from(url)
+        if (key != null && !hasPin(key)) {
+            return when (val handshake = certProbe.handshake(key)) {
+                is ProbeResult.Ok -> HttpSample(200, handshake.handshakeMs, handshake.chain.first().notAfter.time, "Approve certificate")
+                is ProbeResult.Blocked -> HttpSample(null, 0, null, handshake.reason)
+                is ProbeResult.Failed -> HttpSample(null, 0, null, handshake.message)
+            }
+        }
+        return HttpChecks.execute(pinnedClient(url), url, timeout)
+    }
+        return HttpChecks.execute(pinnedClient(url), url, timeout)
+}
 
 data class CheckPhase(
     val home: Boolean = false,
@@ -32,9 +64,14 @@ class CheckEngine(
     private val settings: SettingsStore,
     private val gate: LanGate,
     private val http: OkHttpClient,
+    private val pinned: PinnedClientFactory,
+    private val certProbe: CertProbe,
+    private val pins: PinRepository,
     private val permitted: () -> Boolean,
     private val vpnActive: () -> Boolean,
-    private val onBlocked: (String, String) -> Unit,
+    private val onBlocked: (String, Int, String, String) -> Unit,
+    private val postAlerts: (List<PlannedAlert>) -> Unit = {},
+    private val cancelAlert: (String) -> Unit = {},
 ) {
     private val mutex = Mutex()
     private val _phase = MutableStateFlow(CheckPhase())
@@ -44,7 +81,10 @@ class CheckEngine(
         if (!mutex.tryLock()) return
         try {
             _phase.value = _phase.value.copy(checking = true)
-            withContext(Dispatchers.IO) { runChecks() }
+            withContext(Dispatchers.IO) {
+                runChecks()
+                maintainHistoryIfDue()
+            }
         } finally {
             _phase.value = _phase.value.copy(checking = false, checkedAt = System.currentTimeMillis())
             mutex.unlock()
@@ -52,12 +92,20 @@ class CheckEngine(
     }
 
     suspend fun recheck(id: String) {
-        withContext(Dispatchers.IO) {
+        mutex.withLock { withContext(Dispatchers.IO) {
             val service = database.services().get(id) ?: return@withContext
             val snapshot = snapshot()
             val atHome = (snapshot.permitted && snapshot.home) || snapshot.vpn
-            checkOne(service, atHome, permissionOff = !snapshot.permitted && !snapshot.vpn)
-        }
+            val current = settings.readNow()
+            val note = checkOne(
+                service,
+                atHome,
+                permissionOff = !snapshot.permitted && !snapshot.vpn,
+                zone = java.time.ZoneId.systemDefault().id,
+                quiet = quietHours(current.quietStartMinutes, current.quietEndMinutes),
+            )
+            if (note != null) postAlerts(listOf(planStatusAlert(service.id, service.name, note)))
+        } }
     }
 
     private suspend fun runChecks() {
@@ -68,44 +116,117 @@ class CheckEngine(
         val home = allowed && current.probeHost.isNotBlank() && hostAnswers(current.probeHost, 1_500)
         _phase.value = _phase.value.copy(home = home, vpn = vpn, permitted = allowed)
         val atHome = (allowed && home) || vpn
-        services.forEach { service -> checkOne(service, atHome, permissionOff = !allowed && !vpn) }
+        val zone = java.time.ZoneId.systemDefault().id
+        val quiet = quietHours(current.quietStartMinutes, current.quietEndMinutes)
+        val planned = mutableListOf<PlannedAlert>()
+        val kinds = mutableListOf<String>()
+        services.forEach { service ->
+            val note = try {
+                kotlinx.coroutines.withTimeout(45_000) {
+                    checkOne(service, atHome, permissionOff = !allowed && !vpn, zone = zone, quiet = quiet)
+                }
+            } catch (_: TimeoutCancellationException) {
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+            if (note != null) {
+                planned += planStatusAlert(service.id, service.name, note)
+                kinds += note.kind
+            }
+        }
+        val now = System.currentTimeMillis()
+        pins.snapshot.value.forEach { (key, pin) ->
+            val seen = pin.observedNotAfter ?: if (pin.mode == dev.heems.labdeck.net.tls.PinMode.LEAF.name) pin.notAfter else null
+            if (seen == null) return@forEach
+            val last = database.certAlerts().get(key.value)
+            val decision = certAlert(
+                isoUtc(now),
+                isoUtc(seen),
+                zone,
+                last?.lastLocalDate,
+                last?.lastLevel,
+                quiet,
+            )
+            if (decision.second) {
+                planned += planCertAlert(key.value, decision.first, decision.third == true)
+                database.certAlerts().upsert(
+                    CertAlertEntity(key.value, zoneLocalDate(now, zone), decision.first),
+                )
+            }
+        }
+        if (planned.isNotEmpty()) postAlerts(finishCycle(planned, kinds))
     }
 
     private suspend fun snapshot(): CheckPhase = _phase.value
 
-    private suspend fun checkOne(service: ServiceEntity, atHome: Boolean, permissionOff: Boolean) {
+    private suspend fun checkOne(
+        service: ServiceEntity,
+        atHome: Boolean,
+        permissionOff: Boolean,
+        zone: String,
+        quiet: Map<String, String>?,
+    ): AlertNote? {
+        val config = mapOf(
+            "thresholdMs" to service.slowThresholdMs,
+            "zone" to zone,
+            "quietHours" to quiet,
+        )
+        val state = loadState(service.id)
+        val nowIso = isoUtc(System.currentTimeMillis())
+        if (service.muted != state.muted) {
+            advanceAlert(state, mapOf("t" to nowIso, "event" to if (service.muted) "MUTE" else "UNMUTE"), config)
+            if (service.muted) cancelAlert("target:${service.id}")
+            saveState(service.id, state)
+        }
         if (!atHome) {
+            val note = advanceAlert(state, mapOf("t" to nowIso, "check" to "AWAY"), config)
+            saveState(service.id, state)
             val reason = if (permissionOff) "Local network permission is off" else "Away"
-            write(service, Status.UNKNOWN, 0, null, null, reason)
-            return
+            write(service, Status.UNKNOWN, 0, null, reason)
+            return note
         }
         if (isPlaceholderUrl(service.url)) {
-            write(service, Status.UNKNOWN, service.failureStreak, null, null, "Example address")
-            return
+            write(service, Status.UNKNOWN, service.failureStreak, null, "Example address")
+            return null
         }
         if (service.checkType == dev.heems.labdeck.data.CheckType.HA_ENTITY.name) {
-            write(service, Status.UNKNOWN, service.failureStreak, null, null, "Integration checks are not in this build")
-            return
+            write(service, Status.UNKNOWN, service.failureStreak, null, "Integration checks are not in this build")
+            return null
         }
         val sample = probe(service)
-        val previous = database.results().latest(service.id)?.status?.let { runCatching { Status.valueOf(it) }.getOrNull() }
-        val decision = StatusRules.decide(
-            previous = previous,
-            streak = service.failureStreak,
-            success = sample.success,
-            latencyMs = sample.latencyMs,
-            slowThresholdMs = service.slowThresholdMs,
-            atHome = true,
-        )
-        write(service, decision.status, decision.streak, sample.latencyMs, sample.certNotAfter, decision.error ?: sample.error)
+        val event = if (sample.success) {
+            mapOf("t" to nowIso, "check" to "OK", "latencyMs" to sample.latencyMs)
+        } else {
+            mapOf("t" to nowIso, "check" to "FAIL")
+        }
+        val note = advanceAlert(state, event, config)
+        saveState(service.id, state)
+        if (sample.success && sample.certNotAfter != null) {
+            val key = dev.heems.labdeck.net.tls.HostKey.from(normalizeHttp(service.url))
+            if (key != null) database.pins().setObservedNotAfter(key.host, key.port, sample.certNotAfter)
+        }
+        val status = runCatching { Status.valueOf(state.status) }.getOrDefault(Status.UNKNOWN)
+        val error = if (sample.success) sample.error else sample.error ?: "No reply"
+        write(service, status, state.fails, sample.latencyMs, error)
+        return note
     }
 
-    private fun probe(service: ServiceEntity): HttpSample {
+    private suspend fun probe(service: ServiceEntity): HttpSample {
         val timeout = service.timeoutMs
         return when (service.checkType) {
             dev.heems.labdeck.data.CheckType.TCP.name -> tcpSample(service.url, timeout, explicitPort = true)
             dev.heems.labdeck.data.CheckType.REACH.name -> reachSample(service.url, timeout)
-            else -> HttpChecks.execute(http, normalizeHttp(service.url), timeout)
+            else -> healthHttpSample(
+                normalizeHttp(service.url),
+                timeout,
+                http,
+                { pinned.forUrl(it) },
+                certProbe,
+            ) { pins.peek(it) != null }
         }
     }
 
@@ -114,7 +235,7 @@ class CheckEngine(
         val started = System.nanoTime()
         val decision = gate.decide(target.host)
         if (!decision.allowed) {
-            recordBlock(decision, target.host)
+            recordBlock(decision, target.host, target.port, "tcp")
             return HttpSample(null, 0, null, decision.reason)
         }
         val address = decision.addresses.firstOrNull() ?: return HttpSample(null, 0, null, "did not resolve")
@@ -128,14 +249,15 @@ class CheckEngine(
         if (target.explicit) return tcpSample(raw, timeoutMs, explicitPort = true)
         val decision = gate.decide(target.host)
         if (!decision.allowed) {
-            recordBlock(decision, target.host)
+            recordBlock(decision, target.host, target.port, "reach")
             return HttpSample(null, 0, null, decision.reason)
         }
         val address = decision.addresses.firstOrNull() ?: return HttpSample(null, 0, null, "did not resolve")
         val started = System.nanoTime()
         val reachable = try {
             address.isReachable(timeoutMs.toInt().coerceAtMost(1_500))
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             false
         }
         if (reachable) {
@@ -154,7 +276,7 @@ class CheckEngine(
         val target = endpoint(raw, explicitPort = false) ?: return false
         val decision = gate.decide(target.host)
         if (!decision.allowed) {
-            recordBlock(decision, target.host)
+            recordBlock(decision, target.host, target.port, "probe")
             return false
         }
         val address = decision.addresses.firstOrNull() ?: return false
@@ -163,15 +285,16 @@ class CheckEngine(
         }
         val reachable = try {
             address.isReachable(timeoutMs.coerceAtMost(1_500))
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             false
         }
         if (reachable) return true
         return connect(address, 80, timeoutMs) || connect(address, 443, timeoutMs)
     }
 
-    private fun recordBlock(decision: GateDecision, fallbackHost: String) {
-        onBlocked(decision.host.ifBlank { fallbackHost }, decision.reason)
+    private fun recordBlock(decision: GateDecision, fallbackHost: String, port: Int, source: String) {
+        onBlocked(decision.host.ifBlank { fallbackHost }, port, decision.reason, source)
     }
 
     private fun connect(address: InetAddress, port: Int, timeoutMs: Int): Boolean {
@@ -180,9 +303,40 @@ class CheckEngine(
                 socket.connect(InetSocketAddress(address, port), timeoutMs.coerceAtLeast(1))
             }
             true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             false
         }
+    }
+
+    private suspend fun loadState(id: String): AlertState {
+        val row = database.alerts().get(id) ?: return AlertState()
+        return AlertState(
+            status = row.status,
+            fails = row.fails,
+            firstFailAt = row.firstFailAt,
+            downSince = row.downSince,
+            alertOpen = row.alertOpen,
+            downTransitions = row.downTransitions.split(',').mapNotNull { it.toLongOrNull() }.toMutableList(),
+            flapping = row.flapping,
+            muted = row.muted,
+        )
+    }
+
+    private suspend fun saveState(id: String, state: AlertState) {
+        database.alerts().upsert(
+            TargetAlertEntity(
+                targetId = id,
+                status = state.status,
+                fails = state.fails,
+                firstFailAt = state.firstFailAt,
+                downSince = state.downSince,
+                alertOpen = state.alertOpen,
+                downTransitions = state.downTransitions.joinToString(","),
+                flapping = state.flapping,
+                muted = state.muted,
+            ),
+        )
     }
 
     private suspend fun write(
@@ -190,21 +344,53 @@ class CheckEngine(
         status: Status,
         streak: Int,
         latencyMs: Long?,
-        certNotAfter: Long?,
         error: String?,
     ) {
+        val now = System.currentTimeMillis()
         database.results().insert(
             CheckResultEntity(
                 targetId = service.id,
-                timestamp = System.currentTimeMillis(),
+                timestamp = now,
                 status = status.name,
                 latencyMs = latencyMs,
-                certNotAfter = certNotAfter,
                 error = error,
+            ),
+        )
+        val outcome = when {
+            error == "Away" || error == "Local network permission is off" -> "AWAY"
+            status == Status.UP || status == Status.SLOW -> "OK"
+            else -> "FAIL"
+        }
+        HistoryStore(database).record(
+            CheckSampleEntity(
+                targetId = service.id,
+                ts = now,
+                outcome = outcome,
+                status = status.name,
+                latencyMs = latencyMs,
             ),
         )
         database.services().setStreak(service.id, streak)
     }
+
+    private suspend fun maintainHistoryIfDue() {
+        try {
+            val now = System.currentTimeMillis()
+            if (!historyMaintenanceDue(now, settings.historyMaintainedAt())) return
+            if (HistoryStore(database).maintain(now)) settings.setHistoryMaintainedAt(now)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+        }
+    }
+}
+
+private fun quietHours(start: Int?, end: Int?): Map<String, String>? {
+    if (start != null && start == end) return null
+    val open = formatQuietMinutes(start) ?: return null
+    val close = formatQuietMinutes(end) ?: return null
+    return mapOf("start" to open, "end" to close)
 }
 
 private data class Endpoint(val host: String, val port: Int, val explicit: Boolean)
@@ -214,7 +400,8 @@ private fun endpoint(raw: String, explicitPort: Boolean): Endpoint? {
     val withScheme = if ("://" in trimmed) trimmed else "http://$trimmed"
     val uri = try {
         URI(withScheme)
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
         return null
     }
     val host = uri.host?.trim()?.removePrefix("[")?.removeSuffix("]")?.lowercase() ?: return null

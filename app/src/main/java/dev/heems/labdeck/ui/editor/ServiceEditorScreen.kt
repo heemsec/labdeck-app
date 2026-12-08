@@ -1,5 +1,7 @@
 package dev.heems.labdeck.ui.editor
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.R
@@ -29,7 +32,9 @@ import dev.heems.labdeck.net.normalizeServiceUrl
 import dev.heems.labdeck.ui.DashboardViewModel
 import dev.heems.labdeck.ui.LocalAppContainer
 import dev.heems.labdeck.ui.icons.ServiceIcons
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ServiceEditorScreen(
@@ -39,11 +44,13 @@ fun ServiceEditorScreen(
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var group by remember { mutableStateOf(existing?.groupName ?: "Server") }
     var url by remember { mutableStateOf(existing?.url ?: "") }
     var icon by remember { mutableStateOf(existing?.iconKey ?: "") }
+    var tags by remember { mutableStateOf(existing?.tags ?: "") }
     var type by remember { mutableStateOf(existing?.checkType ?: CheckType.HTTP.name) }
     var timeout by remember { mutableStateOf((existing?.timeoutMs ?: 5000).toString()) }
     var slow by remember { mutableStateOf((existing?.slowThresholdMs ?: 1000).toString()) }
@@ -72,6 +79,70 @@ fun ServiceEditorScreen(
             if (shown != null && shown != url.trim()) Text(stringResource(R.string.editor_will_save, shown))
         })
         OutlinedTextField(icon, { icon = it }, label = { Text("Icon") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(tags, { tags = it }, label = { Text("Tags") }, modifier = Modifier.fillMaxWidth(), supportingText = {
+            Text("Comma-separated. Search matches these as well as the name.")
+        })
+        Text("Icon order: your image, bundled mark, cached favicon, monogram.", style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                if (uri == null || existing == null) return@rememberLauncherForActivityResult
+                scope.launch(Dispatchers.IO) {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
+                        dev.heems.labdeck.ui.icons.readCapped(-1, stream, 2 * 1024 * 1024)
+                    }
+                    val bitmap = bytes?.let { dev.heems.labdeck.ui.icons.decodeUserImage(it) }
+                    if (bitmap == null || !dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(context, existing.id, bitmap, favicon = false)) {
+                        error = "That image could not be saved."
+                    } else {
+                        error = null
+                    }
+                }
+            }
+            if (existing != null) {
+                TextButton(onClick = {
+                    picker.launch(
+                        androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    )
+                }) { Text("Your image") }
+            }
+            TextButton(onClick = {
+                icon = "@monogram"
+                if (existing != null) dev.heems.labdeck.ui.icons.FaviconStore.userFile(context, existing.id).delete()
+            }) { Text("Monogram") }
+        }
+        if (existing != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    scope.launch {
+                        val page = dev.heems.labdeck.net.normalizeServiceUrl(url).normalized ?: url.trim()
+                        val https = page.startsWith("https://")
+                        val key = dev.heems.labdeck.net.tls.HostKey.from(page)
+                        if (https && (key == null || container.pins.peek(key) == null)) {
+                            error = "Approve the certificate before fetching an icon."
+                            return@launch
+                        }
+                        val allowed = withContext(Dispatchers.IO) {
+                            dev.heems.labdeck.ui.icons.iconCaptureAllowed(page, page, container.gate)
+                        }
+                        if (!allowed) {
+                            error = "That address is not on the LAN."
+                            return@launch
+                        }
+                        val host = key?.host
+                        val fetched = withContext(Dispatchers.IO) {
+                            dev.heems.labdeck.ui.icons.FaviconStore.fetch(container.pinnedClients.forUrl(page), page)
+                        }
+                        val saved = withContext(Dispatchers.IO) {
+                            fetched.getOrNull()?.let { bytes ->
+                                host != null && dev.heems.labdeck.ui.icons.FaviconStore.saveBytes(context, existing.id, bytes, host)
+                            } ?: false
+                        }
+                        error = fetched.exceptionOrNull()?.message ?: if (saved) null else "No icon from this service."
+                    }
+                }) { Text("Fetch icon") }
+                TextButton(onClick = { dev.heems.labdeck.ui.icons.FaviconStore.clear(context, existing.id) }) { Text("Clear icon") }
+            }
+        }
         Text(ServiceIcons.all.joinToString("  ") { it.key }.take(180), style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(type, { type = it.uppercase() }, label = { Text("HTTP, TCP, or REACH") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(timeout, { timeout = it }, label = { Text("Timeout ms") }, modifier = Modifier.fillMaxWidth())
@@ -81,11 +152,17 @@ fun ServiceEditorScreen(
             val shown = normalizeServiceUrl(url).normalized ?: url.trim()
             url = shown
             scope.launch {
+                val previousHost = existing?.url?.let { dev.heems.labdeck.net.tls.HostKey.from(it)?.host }
+                val nextHost = dev.heems.labdeck.net.tls.HostKey.from(shown)?.host
+                if (existing != null && previousHost != null && nextHost != null && !previousHost.equals(nextHost, ignoreCase = true)) {
+                    dev.heems.labdeck.ui.icons.FaviconStore.clearFavicon(context, existing.id)
+                }
                 val draft = (existing ?: container.repository.newService()).copy(
                     name = name.ifBlank { "Service" },
                     groupName = group.ifBlank { "Server" },
                     url = shown,
                     iconKey = icon,
+                    tags = tags,
                     checkType = type.ifBlank { CheckType.HTTP.name },
                     timeoutMs = timeout.toLongOrNull() ?: 5000,
                     slowThresholdMs = slow.toLongOrNull() ?: 1000,

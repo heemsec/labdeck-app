@@ -17,7 +17,7 @@ class PinRepository(
     private val events: PinEventDao,
     scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val onRenewed: (String) -> Unit = {},
+    private val onRenewed: (HostKey) -> Unit = {},
 ) {
     private val _snapshot = MutableStateFlow<Map<HostKey, CertPinEntity>>(emptyMap())
     val snapshot: StateFlow<Map<HostKey, CertPinEntity>> = _snapshot
@@ -38,15 +38,16 @@ class PinRepository(
         val (pin, event) = PinRecords.approve(key, observed, mode, allowExpired, clock())
         pins.upsert(pin)
         events.insert(event)
-        _version.value += 1
+        remember(key, pin)
     }
 
     suspend fun renew(decision: TrustDecision.RenewedSameKey) {
         val (pin, event) = PinRecords.renew(decision.pin, decision.observed, clock())
         pins.upsert(pin)
         events.insert(event)
-        _version.value += 1
-        onRenewed(decision.pin.host)
+        val key = HostKey.of(pin.host, pin.port)
+        remember(key, pin)
+        onRenewed(key)
     }
 
     suspend fun repin(key: HostKey, observed: ObservedCert) {
@@ -54,10 +55,11 @@ class PinRepository(
         val (pin, event) = PinRecords.repin(existing, observed, clock())
         pins.upsert(pin)
         events.insert(event)
-        _version.value += 1
+        remember(key, pin)
     }
 
     suspend fun remove(key: HostKey) {
+        val previous = peek(key)
         pins.delete(key.host, key.port)
         events.insert(
             dev.heems.labdeck.data.PinEventEntity(
@@ -65,10 +67,16 @@ class PinRepository(
                 port = key.port,
                 at = clock(),
                 action = "REMOVED",
-                oldSha256 = peek(key)?.certSha256,
+                oldSha256 = previous?.certSha256,
                 newSha256 = null,
             ),
         )
+        _snapshot.value = _snapshot.value - key
+        _version.value += 1
+    }
+
+    private fun remember(key: HostKey, pin: CertPinEntity) {
+        _snapshot.value = _snapshot.value + (key to pin)
         _version.value += 1
     }
 }

@@ -70,7 +70,7 @@ Purpose: the hard rules that have to be true before any feature exists.
 
 What is set:
 
-- Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, `USE_BIOMETRIC`, and `ACCESS_LOCAL_NETWORK`.
+- Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, and `ACCESS_LOCAL_NETWORK`. `USE_BIOMETRIC` stays out until Phase 7, which is the first place that asks for it.
 - `android:allowBackup="false"`.
 - `dataExtractionRules` excludes root, file, database, sharedpref, and external for both cloud backup and device transfer. `backup_rules.xml` does the same for the older full-backup format.
 - Network security config permits cleartext and trusts system CAs only.
@@ -195,4 +195,30 @@ Cookie isolation uses `androidx.webkit` profiles named `svc-<id>` when the devic
 
 Without the loopback relay, WebSockets and WebRTC are not seen by LanGate. A page can open a socket only after its own navigation was allowed. Service workers on a self-signed host do not get a cert callback, so offline or PWA behavior on those hosts will fail. The relay stays off (`LanGateRelay.ENABLED_BY_DEFAULT` is false) until Nick runs P-3 on the Fold and the WebView answers proxy 407s for pages and WebSocket upgrades. Tools shows that status. Do not flip the saved switch expecting a proxy; this build does not open the port.
 
-Android 17 Certificate Transparency applies to the platform trust manager. Leaf pins and imported CAs do not go through that manager, so a private or self-signed certificate is not failed for lacking a public CT log. ECH needs a public HTTPS record. LAN addresses and `.lab` names do not have one, and the probe omits SNI for IP literals. A LAN host that did publish ECH could be seen differently by WebView than by the probe. That case is not handled here.
+Android 17 Certificate Transparency applies to the platform trust manager. Leaf pins and imported CAs do not go through that manager, so a private or self-signed certificate is not failed for lacking a public CT log. The network security config leaves CT at that default and does not add `certificateTransparency` or an extra trust anchor.
+
+`base-config` sets `<domainEncryption mode="disabled"/>`. That stops platform ECH GREASE on target 37. OkHttp is not given `AndroidDns` or `DnsOverHttps`, so it does not enable ECH either. `LanDns` remains the only resolver. The probe omits SNI for IP literals, including IPv6. Hostname checks use OkHttp's verifier, which covers a single-label wildcard and IP canonicalization.
+
+Phase 6, not this build: the Sunshine confirm-up default port is 47989, and the user can edit it.
+
+## Phase 4 — history, alerts, and the Services launcher
+
+The rollup and the alert state machine live in `HistoryModel` and are checked against all 60 vectors. `check_results` no longer stores `certNotAfter`. Migration 3 to 4 drops that column. The pin record keeps the certificate end date.
+
+Quiet hours, the flap guard, and same-day cert escalation decide what `StatusWorker` posts. Quiet alerts are silent, not dropped. A recovered alert uses a 6 hour timeout. Same-key renewal stays on its own low-importance channel. Settings asks for notification permission with that rationale, and shows Open settings if it is denied.
+
+`StatusWorker` is periodic WorkManager work, 15 minutes, connected network, no foreground service, and it does not call `retry()`.
+
+Services is a top-level destination. Search, grouping, favorite order, column counts, and the LanGate launch decision are plain functions with unit tests. The grid choice is `services_grid` in DataStore. The static shortcut id is `services`. Phase 5 still owns the widget and the Quick Settings tile.
+
+Nick's icon order is user image, then the bundled selfh.st mark, then a favicon cached from that service on the LAN, then the monogram. The editor can pick a photo, a bundled key, or the monogram, and Fetch icon reads only `/favicon.ico` on that service after LanGate allows the host. The read stops at 256 KB, and decode checks the dimensions before allocating pixels. A WebView icon is saved only when the page host is the service and LanGate allows it. Favicon files are removed when the service is deleted or its host changes.
+
+History shows three windows: 24 hours from `check_sample`, 90 days from `check_hourly`, and 12 months from `check_daily`. The daily tier is still kept for 400 days. `check_results` stays as the latest-status table the dashboard reads. Maintenance runs at most once an hour, deletes raw rows older than the cutoff instead of binding every kept timestamp, and a database over 64 MB keeps only 3 days of raw samples. A failure there does not fail the check pass.
+
+Quiet hours with the same start and end are off, not a full day. Tapping a status notification opens that service's history. Search tags are a comma-separated field on the service.
+
+Deferred to Phase 5: a real TLS handshake test for the pinned client (S4), and `WebView.clearSslPreferences` plus a Certificates screen (S7). Two panes at 800 dp by 480 dp stay in Phase 5 as well.
+
+## Phase 5 — panes
+
+Two panes only when the window is at least 800 dp wide and 480 dp tall, and not tabletop. Below that the launcher uses the full width. This is not applied in Phase 4.

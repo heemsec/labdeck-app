@@ -12,14 +12,21 @@ import javax.net.ssl.X509TrustManager
  * through a leaf pin or an imported CA, which do not consult this verifier.
  */
 class AndroidSystemTrust : SystemTrust {
+    private val extensions: X509TrustManagerExtensions by lazy {
+        val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        factory.init(null as KeyStore?)
+        val manager = factory.trustManagers.filterIsInstance<X509TrustManager>().first()
+        X509TrustManagerExtensions(manager)
+    }
+
     override fun verify(chain: List<X509Certificate>, host: String): Boolean {
+        if (chain.isEmpty()) return false
         return try {
-            val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
-            factory.init(null as KeyStore?)
-            val manager = factory.trustManagers.filterIsInstance<X509TrustManager>().first()
-            X509TrustManagerExtensions(manager).checkServerTrusted(chain.toTypedArray(), "RSA", host)
-            true
-        } catch (_: Exception) {
+            val auth = if (chain.first().publicKey.algorithm.equals("EC", ignoreCase = true)) "ECDHE_ECDSA" else "ECDHE_RSA"
+            extensions.checkServerTrusted(chain.toTypedArray(), auth, host)
+            hostnameMatches(chain.first(), host)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             false
         }
     }

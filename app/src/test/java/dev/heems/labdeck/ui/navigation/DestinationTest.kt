@@ -7,7 +7,7 @@ class DestinationTest {
     @Test
     fun bottomNavigationMatchesTheSpec() {
         assertEquals(
-            listOf("Dashboard", "Devices", "Tools", "Settings"),
+            listOf("Dashboard", "Services", "Devices", "Tools", "Settings"),
             Destination.entries.map { it.name },
         )
     }

@@ -370,7 +370,7 @@ Two well-known packs:
 3. Render every logo in a **fixed 40×40dp box** with `ContentScale.Fit` and 12dp rounded container. This is the Heimdall lesson. Never let intrinsic SVG size dictate layout.
 4. Map `Service.iconKey` to a bundled asset. Unknown key → monogram.
 5. **Monogram fallback:** first letter of the name, Manrope SemiBold, `primary` on `surface_container_highest`, 40dp, 12dp corners. Stable and professional when no mark exists.
-6. Users may pick a **local image** through the Storage Access Framework and persist it in app storage. No HTTP fetch, no favicon scraper.
+6. Icon order is the user's own image, then the bundled selfh.st mark, then a favicon cached from that service, then the Graphite monogram. A user image is a local file. A favicon is saved only from the service's own page: passively when the in-app browser receives `onReceivedIcon`, or when the user taps Fetch icon. That fetch is `GET /favicon.ico` on the service host through the pinned LanGate client, with redirects off, a 256 KB cap, and no public favicon service. SVG is rejected. The decoded image is stored as a PNG of at most 192 px under the app's files directory, which backup excludes. Clear icon deletes that file.
 7. Attribution in `About` and `NOTICE`: “Service marks are bundled from selfh.st/icons (CC BY 4.0) and/or dashboard-icons (Apache 2.0). Logos remain the property of their owners and do not imply endorsement.”
 8. Publish a trademark-takedown path in the README (email / issue template). That is expected of a public app.
 
