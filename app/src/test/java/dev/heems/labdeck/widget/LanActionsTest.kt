@@ -52,7 +52,7 @@ class LanActionsTest {
             durationMs = 600_000,
             user = "lab",
             pass = "secret-value",
-            call = { _, _, _, _ -> calls += "called" },
+            call = { _, _, _, _ -> calls += "called"; "Paused" },
         )
         assertTrue(calls.isEmpty())
         assertFalse(blocked.contains("secret-value"))
@@ -64,9 +64,18 @@ class LanActionsTest {
             pass = "secret-value",
         ) { path, body, _, _ ->
             calls += "$path $body"
+            "Paused"
         }
         assertEquals("/control/protection {\"enabled\":false,\"duration\":600000}", calls.single())
         assertEquals("Paused", allowed)
+        assertEquals("Paused", pauseMessage(200))
+        assertEquals("Check the saved login", pauseMessage(401))
+        assertEquals("Couldn't pause the ad blocker", pauseMessage(500))
+        assertEquals("192.168.1.255", pinnedWakeAddress(listOf("192.168.1.255"))?.hostAddress)
+        assertEquals(null, pinnedWakeAddress(listOf("nas.example.lab")))
+        assertTrue(cleartextLogin("https://adguard.example.lab/", { true }) is CleartextLogin.Encrypted)
+        assertTrue(cleartextLogin("http://adguard.example.lab/", { true }) is CleartextLogin.Warn)
+        assertTrue(cleartextLogin("http://adguard.example.lab/", { false }) is CleartextLogin.Refuse)
         assertFalse(allowed.contains("secret-value"))
     }
 }

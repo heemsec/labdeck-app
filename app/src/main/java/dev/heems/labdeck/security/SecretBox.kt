@@ -20,21 +20,27 @@ class SecretBox(context: Context) {
 
     fun put(name: String, value: String) {
         val encrypted = cipher().encrypt(value.encodeToByteArray(), name.encodeToByteArray())
-        prefs.edit().putString(name, android.util.Base64.encodeToString(encrypted, android.util.Base64.NO_WRAP)).apply()
+        prefs.edit().putString(name, android.util.Base64.encodeToString(encrypted, android.util.Base64.NO_WRAP)).commit()
     }
 
     fun get(name: String): String? {
         val stored = prefs.getString(name, null) ?: return null
-        val bytes = android.util.Base64.decode(stored, android.util.Base64.NO_WRAP)
-        return cipher().decrypt(bytes, name.encodeToByteArray()).decodeToString()
+        return runCatching {
+            val bytes = android.util.Base64.decode(stored, android.util.Base64.NO_WRAP)
+            cipher().decrypt(bytes, name.encodeToByteArray()).decodeToString()
+        }.getOrNull()
     }
 
     fun has(name: String): Boolean = prefs.contains(name)
 
+    fun remove(name: String) {
+        prefs.edit().remove(name).commit()
+    }
+
     fun clear() {
         aead = null
-        prefs.edit().clear().apply()
-        app.getSharedPreferences(KEYSET_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        prefs.edit().clear().commit()
+        app.getSharedPreferences(KEYSET_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
         runCatching {
             val store = KeyStore.getInstance("AndroidKeyStore")
             store.load(null)

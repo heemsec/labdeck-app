@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.heems.labdeck.ui.browser.BrowserSessionModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -137,8 +138,18 @@ fun LabDeckRoot(
         )
     }
     val paneDirective = rememberLabDeckPaneDirective()
-    BackHandler(enabled = browserId != null || historyId != null || editorId != null || certHost != null) {
+    val destination = Destination.valueOf(destinationName)
+    val sessions = viewModel<BrowserSessionModel>().sessions
+    val detailVisible = detailBackEnabled(
+        destination.name,
+        browserId != null,
+        historyId != null,
+        editorId != null,
+        certHost != null,
+    )
+    BackHandler(enabled = detailVisible) {
         if (browserId != null && dev.heems.labdeck.ui.browser.BrowserNavigation.back()) return@BackHandler
+        browserId?.let { sessions.close(it) }
         browserId = null
         historyId = null
         editorId = null
@@ -150,7 +161,6 @@ fun LabDeckRoot(
             onHistoryConsumed()
         }
     }
-    val destination = Destination.valueOf(destinationName)
     val themeMode = settings.themeMode
 
     LabDeckTheme(
@@ -248,7 +258,7 @@ fun LabDeckRoot(
                                     container.recordBlocked(host, port, reason, source)
                                 },
                                 onClose = { browserId = null },
-                                sessions = container.sessions,
+                                sessions = sessions,
                             )
                         }
                     }
@@ -328,7 +338,7 @@ fun LabDeckRoot(
                                                 container.recordBlocked(host, port, reason, source)
                                             },
                                             onClose = { browserId = null },
-                                sessions = container.sessions,
+                                sessions = sessions,
                                         )
                                     }
                                     historyId != null -> {
@@ -418,6 +428,17 @@ private fun labDeckNavigationSuiteType(): NavigationSuiteType {
         !size.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND) ||
         info.windowPosture.isTabletop
     return if (compact) NavigationSuiteType.NavigationBar else NavigationSuiteType.NavigationRail
+}
+
+fun detailBackEnabled(
+    destination: String,
+    browserOpen: Boolean,
+    historyOpen: Boolean,
+    editorOpen: Boolean,
+    certOpen: Boolean,
+): Boolean {
+    val ownsDetail = destination == "Dashboard" || destination == "Services"
+    return ownsDetail && (browserOpen || historyOpen || editorOpen || certOpen)
 }
 
 @Preview(name = "Phone", widthDp = 390, heightDp = 844, showBackground = true, backgroundColor = 0xFF0F1012)

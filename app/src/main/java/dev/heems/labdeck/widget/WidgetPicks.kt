@@ -10,15 +10,15 @@ class WidgetPicks(context: Context) {
         prefs.getString(appWidgetId.toString(), null).orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(4)
 
     fun put(appWidgetId: Int, ids: List<String>) {
-        prefs.edit().putString(appWidgetId.toString(), ids.take(4).joinToString(",")).apply()
+        prefs.edit().putString(appWidgetId.toString(), ids.take(4).joinToString(",")).commit()
     }
 
     fun remove(appWidgetId: Int) {
-        prefs.edit().remove(appWidgetId.toString()).apply()
+        prefs.edit().remove(appWidgetId.toString()).commit()
     }
 
     fun clear() {
-        prefs.edit().clear().apply()
+        prefs.edit().clear().commit()
     }
 
     companion object {

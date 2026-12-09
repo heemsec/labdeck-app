@@ -5,7 +5,6 @@ import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.annotation.MainThread
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewFeature
 import androidx.work.WorkManager
@@ -44,20 +43,36 @@ suspend fun eraseAllLocalData(
     hooks: EraseHooks = EraseHooks(),
 ) {
     val app = context.applicationContext
-    clearWebViewData(hooks, sessions)
-    WebViewSsl.clearProfiles(app, profilesToDelete(hooks.profileNames()))
+    val knownProfiles = profilesToDelete(hooks.profileNames())
     sessions?.destroyAll()
+    dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.destroyAll()
+    WebViewSsl.forget(sessions)
+    runCatching {
+        CookieManager.getInstance().removeAllCookies(null)
+        CookieManager.getInstance().flush()
+    }
+    runCatching { WebStorage.getInstance().deleteAllData() }
+    val failedNow = deleteUnloadedProfiles(knownProfiles)
+    if (failedNow.isNotEmpty()) PendingProfileWipe.record(app, failedNow)
+    hooks.profileNames().filter { it.startsWith("svc-") }.forEach { name ->
+        runCatching { hooks.deleteProfile(name) }.onFailure { PendingProfileWipe.record(app, listOf(name)) }
+    }
     dev.heems.labdeck.ui.shortcuts.PendingEntryStore.drop()
+    val shortcutIds = withContext(Dispatchers.IO) {
+        runCatching { database.services().list().map { "svc-${it.id}" } }.getOrElse { emptyList() }
+    }
+    val stillLoaded = deleteUnloadedProfiles(shortcutIds)
+    if (stillLoaded.isNotEmpty()) PendingProfileWipe.record(app, stillLoaded)
     withContext(Dispatchers.IO) {
         runCatching {
             WorkManager.getInstance(app).cancelAllWork().result.get(5, TimeUnit.SECONDS)
         }
-        val shortcutIds = runCatching { database.services().list().map { "svc-${it.id}" } }.getOrDefault(emptyList())
         database.clearAllTables()
         deleteTree(File(app.filesDir, "favicons"))
         deleteTree(File(app.filesDir, "service-icons"))
         app.cacheDir.listFiles()?.forEach { deleteTree(it) }
         deleteKeystoreAliases()
+        dev.heems.labdeck.security.SecretBox(app).clear()
         hooks.clearSecrets()
         runCatching { app.getSystemService(NotificationManager::class.java)?.cancelAll() }
         runCatching { ShortcutManagerCompat.removeAllDynamicShortcuts(app) }
@@ -69,24 +84,11 @@ suspend fun eraseAllLocalData(
         }
         hooks.dropMemory()
         hooks.refreshWidget()
-        WidgetPicksClear(app)
+        dev.heems.labdeck.widget.WidgetPicks(app).clear()
+        dev.heems.labdeck.widget.setTileEnabled(app, dev.heems.labdeck.widget.WakeTileService::class.java, false)
+        dev.heems.labdeck.widget.setTileEnabled(app, dev.heems.labdeck.widget.PauseTileService::class.java, false)
     }
     settings.clearAll()
-}
-
-private fun WidgetPicksClear(context: Context) {
-    runCatching { dev.heems.labdeck.widget.WidgetPicks(context).clear() }
-}
-
-@MainThread
-private fun clearWebViewData(hooks: EraseHooks, sessions: BrowserSessions?) {
-    WebViewSsl.forget(sessions)
-    profilesToDelete(hooks.profileNames()).forEach { name -> runCatching { hooks.deleteProfile(name) } }
-    runCatching {
-        CookieManager.getInstance().removeAllCookies(null)
-        CookieManager.getInstance().flush()
-    }
-    runCatching { WebStorage.getInstance().deleteAllData() }
 }
 
 fun androidProfileNames(): List<String> = runCatching {

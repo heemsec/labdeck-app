@@ -100,26 +100,7 @@ android {
     }
 }
 
-val robolectricRuntime: Configuration by configurations.creating
 val robolectricJars: Configuration by configurations.creating
-
-// Robolectric names its SDK 34 jar from constants inside DefaultSdkProvider.
-// Reading those constants keeps the offline jar aligned when the catalog version changes.
-fun sdk34AndroidAllVersion(): String {
-    val jar = robolectricRuntime.resolve().single { file ->
-        file.name.startsWith("robolectric-") && file.name.endsWith(".jar") && !file.name.contains("android-all")
-    }
-    val process = ProcessBuilder(
-        "javap", "-c", "-p", "-classpath", jar.absolutePath, "org.robolectric.plugins.DefaultSdkProvider",
-    ).redirectErrorStream(true).start()
-    val output = process.inputStream.bufferedReader().readText()
-    check(process.waitFor() == 0) { output }
-    val match = Regex("""bipush\s+34[\s\S]{0,220}?// String (\d+)[\s\S]{0,160}?// String (\d+)""")
-        .findAll(output)
-        .firstOrNull { it.groupValues[2].length >= 5 }
-        ?: error("SDK 34 android-all version was not in ${jar.name}")
-    return "${match.groupValues[1]}-robolectric-${match.groupValues[2]}-i7"
-}
 
 dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
@@ -154,7 +135,6 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
     testImplementation(libs.robolectric)
-    add("robolectricRuntime", libs.robolectric)
-    add("robolectricJars", "org.robolectric:android-all-instrumented:${sdk34AndroidAllVersion()}")
+    add("robolectricJars", "org.robolectric:android-all-instrumented:${libs.versions.robolectricAndroidAll.get()}")
     testImplementation(libs.androidx.test.core)
 }

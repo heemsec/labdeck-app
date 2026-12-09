@@ -76,6 +76,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
+    val sessions = androidx.lifecycle.viewmodel.compose.viewModel<dev.heems.labdeck.ui.browser.BrowserSessionModel>().sessions
     val spacing = LabDeckDesign.spacing
     val transparentItem = ListItemDefaults.colors(containerColor = Color.Transparent)
     val hairline = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -346,7 +347,7 @@ fun SettingsScreen(
                                     context,
                                     container.database,
                                     container.settings,
-                                    container.sessions,
+                                    sessions,
                                     dev.heems.labdeck.data.EraseHooks(
                                         profileNames = { dev.heems.labdeck.data.androidProfileNames() },
                                         deleteProfile = { name ->

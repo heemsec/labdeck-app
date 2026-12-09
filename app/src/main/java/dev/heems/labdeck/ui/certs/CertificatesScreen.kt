@@ -58,9 +58,12 @@ fun CertificatesScreen(highlightHost: String?, onClose: () -> Unit, modifier: Mo
                 TextButton(onClick = {
                     pending = null
                     scope.launch {
-                        container.pins.remove(dev.heems.labdeck.net.tls.HostKey.of(pin.host, pin.port))
-                        WebViewSsl.forget(container.sessions)
-                        WebViewSsl.clearProfiles(container.applicationContext, listOf("svc-${pin.host}"))
+                        val key = dev.heems.labdeck.net.tls.HostKey.of(pin.host, pin.port)
+                        container.repository.servicesOnce()
+                            .filter { dev.heems.labdeck.net.tls.HostKey.from(it.url) == key }
+                            .forEach { dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.invalidate(it.id) }
+                        container.pins.remove(key)
+                        WebViewSsl.forget(dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current)
                     }
                 }) { Text("Remove") }
             },
@@ -86,18 +89,5 @@ object WebViewSsl {
     fun forget(sessions: dev.heems.labdeck.ui.browser.BrowserSessions? = null) {
         val targets = (views + sessions?.webViews().orEmpty()).distinct()
         targets.forEach { view -> runCatching { view.clearSslPreferences() } }
-    }
-
-    fun clearProfiles(context: android.content.Context, names: List<String>) {
-        names.forEach { name ->
-            runCatching {
-                val view = WebView(context)
-                if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.MULTI_PROFILE)) {
-                    androidx.webkit.WebViewCompat.setProfile(view, name)
-                }
-                view.clearSslPreferences()
-                view.destroy()
-            }
-        }
     }
 }

@@ -85,14 +85,39 @@ fun BrowserScreen(
 ) {
     val scope = rememberCoroutineScope()
     val slot = sessions.slot(service.id)
-    var phase by remember(service.id) { mutableStateOf(slot.phase) }
+    var phase by remember(service.id) { mutableStateOf(if (slot.closed) BrowserPhase.Checking else slot.phase) }
     LaunchedEffect(phase) { slot.phase = phase }
     var blockedUrl by remember { mutableStateOf<Pair<String, String>?>(null) }
     var review by remember { mutableStateOf<Pair<HostKey, TrustDecision>?>(null) }
     val key = HostKey.from(service.url)
+    slot.hooks = BrowserSessions.Hooks(
+        autoAcceptSameKey = { autoAcceptSameKey },
+        onNavigationBlocked = { url, reason -> blockedUrl = url to reason },
+        onTrust = { hostKey, decision, main ->
+            if (main) {
+                phase = if (decision is TrustDecision.NeedsApproval) {
+                    BrowserPhase.Approve(decision)
+                } else {
+                    BrowserPhase.Mismatch(hostKey, decision)
+                }
+            } else {
+                review = hostKey to decision
+            }
+        },
+        onRenewed = { decision ->
+            scope.launch {
+                pins.renew(decision)
+                onRenewed(decision.pin.host + ":" + decision.pin.port)
+            }
+        },
+        mainFrame = { key },
+    )
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
-        BrowserBar(title = service.name, lock = phase.lockText(), onClose = onClose)
+        BrowserBar(title = service.name, lock = phase.lockText(), onClose = {
+            sessions.close(service.id)
+            onClose()
+        })
         when (val current = phase) {
             BrowserPhase.Checking -> {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -105,34 +130,16 @@ fun BrowserScreen(
             }
             is BrowserPhase.Page -> AndroidView(
                 factory = { context ->
-                    sessions.obtain(service.id) {
-                        WebView(context).apply {
+                    sessions.obtain(service.id, context, service.url) { wrapped ->
+                        WebView(wrapped).apply {
                         configureWebView(
                             this,
                             service.id,
                             service.url,
                             BrowserClient(
-                                gate, pins, evaluator, { autoAcceptSameKey },
+                                gate, pins, evaluator,
                                 onBlocked = onBlocked,
-                                onNavigationBlocked = { url, reason -> blockedUrl = url to reason },
-                                onTrust = { hostKey, decision, main ->
-                                    if (main) {
-                                        phase = if (decision is TrustDecision.NeedsApproval) {
-                                            BrowserPhase.Approve(decision)
-                                        } else {
-                                            BrowserPhase.Mismatch(hostKey, decision)
-                                        }
-                                    } else {
-                                        review = hostKey to decision
-                                    }
-                                },
-                                onRenewed = { decision ->
-                                    scope.launch {
-                                        pins.renew(decision)
-                                        onRenewed(decision.pin.host + ":" + decision.pin.port)
-                                    }
-                                },
-                                mainFrame = { key },
+                                hooks = { slot.hooks },
                             ),
                             gate,
                             onBlocked,
@@ -147,7 +154,7 @@ fun BrowserScreen(
                     }
                 },
                 onRelease = { view ->
-                    (view.parent as? android.view.ViewGroup)?.removeView(view)
+                    sessions.detach(service.id)
                     BrowserNavigation.unbind(view)
                 },
                 modifier = Modifier.fillMaxSize(),

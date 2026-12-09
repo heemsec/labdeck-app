@@ -34,24 +34,20 @@ class BrowserClient(
     private val gate: LanGate,
     private val pins: PinRepository,
     private val evaluator: TrustEvaluator,
-    private val autoAcceptSameKey: () -> Boolean,
     private val onBlocked: BlockedRecorder,
-    private val onNavigationBlocked: (String, String) -> Unit,
-    private val onTrust: (HostKey, TrustDecision, Boolean) -> Unit,
-    private val onRenewed: (TrustDecision.RenewedSameKey) -> Unit,
-    private val mainFrame: () -> HostKey?,
+    private val hooks: () -> BrowserSessions.Hooks,
 ) : android.webkit.WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url ?: return true
         val scheme = url.scheme?.lowercase()
         if (scheme != "http" && scheme != "https") {
-            onNavigationBlocked(url.toString(), "BLOCKED_SCHEME")
+            hooks().onNavigationBlocked(url.toString(), "BLOCKED_SCHEME")
             return true
         }
         val syntax = gate.checkSyntax(url.toString(), asUrl = true)
         if (!syntax.allowed) {
             logWeb(url, syntax.reason)
-            onNavigationBlocked(url.toString(), syntax.reason)
+            hooks().onNavigationBlocked(url.toString(), syntax.reason)
             return true
         }
         return false
@@ -71,7 +67,7 @@ class BrowserClient(
 
     override fun onPageCommitVisible(view: WebView, url: String) {
         val key = HostKey.from(url) ?: return
-        if (key != mainFrame()) return
+        if (key != hooks().mainFrame()) return
         val pin = pins.peek(key) ?: return
         if (pin.mode != PinMode.LEAF.name) return
         val leaf = view.certificate?.x509Certificate ?: return
@@ -79,7 +75,7 @@ class BrowserClient(
         val spki = sha256Hex(leaf.publicKey.encoded)
         if (!digestsEqual(cert, pin.certSha256) && !digestsEqual(spki, pin.spkiSha256)) {
             view.stopLoading()
-            onTrust(key, TrustDecision.Mismatch(pin, leaf.toObserved(), false, MismatchReason.DIFFERENT_CERT), true)
+            hooks().onTrust(key, TrustDecision.Mismatch(pin, leaf.toObserved(), false, MismatchReason.DIFFERENT_CERT), true)
         }
     }
 
@@ -95,18 +91,19 @@ class BrowserClient(
             return
         }
         val decision = evaluator.evaluate(key, pins.peek(key), listOf(leaf))
-        val main = key == mainFrame()
+        val current = hooks()
+        val main = key == current.mainFrame()
         val allow = when (decision) {
             is TrustDecision.Trusted -> true
-            is TrustDecision.RenewedSameKey -> if (autoAcceptSameKey()) {
-                onRenewed(decision)
+            is TrustDecision.RenewedSameKey -> if (current.autoAcceptSameKey()) {
+                current.onRenewed(decision)
                 true
             } else {
-                onTrust(key, decision, main)
+                current.onTrust(key, decision, main)
                 false
             }
             else -> {
-                onTrust(key, decision, main)
+                current.onTrust(key, decision, main)
                 false
             }
         }

@@ -40,7 +40,10 @@ data class LabSettings(
     val wakeBroadcast: String = "",
     val wakePort: Int = 9,
     val adguardServiceId: String = "",
+    val adguardServiceName: String = "",
     val adguardPauseMinutes: Int = 30,
+    val wakeDevices: String = "",
+    val wakeSelected: String = "",
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -95,7 +98,10 @@ class SettingsStore(context: Context) {
             wakeBroadcast = prefs[Keys.wakeBroadcast].orEmpty(),
             wakePort = prefs[Keys.wakePort] ?: 9,
             adguardServiceId = prefs[Keys.adguardServiceId].orEmpty(),
+            adguardServiceName = prefs[Keys.adguardServiceName].orEmpty(),
             adguardPauseMinutes = prefs[Keys.adguardPauseMinutes] ?: 30,
+            wakeDevices = prefs[Keys.wakeDevices].orEmpty(),
+            wakeSelected = prefs[Keys.wakeSelected].orEmpty(),
         )
     }
 
@@ -133,9 +139,15 @@ class SettingsStore(context: Context) {
         it[Keys.wakePort] = port
     }
 
-    suspend fun setAdGuard(serviceId: String, pauseMinutes: Int) = edit {
+    suspend fun setAdGuard(serviceId: String, pauseMinutes: Int, serviceName: String = "") = edit {
         it[Keys.adguardServiceId] = serviceId
+        it[Keys.adguardServiceName] = serviceName.trim().take(40)
         it[Keys.adguardPauseMinutes] = pauseMinutes.coerceIn(10, 60)
+    }
+
+    suspend fun setWakeDevices(encoded: String, selectedId: String) = edit {
+        it[Keys.wakeDevices] = encoded
+        it[Keys.wakeSelected] = selectedId
     }
 
     suspend fun setQuietHours(startMinutes: Int?, endMinutes: Int?) = edit {
@@ -173,6 +185,9 @@ class SettingsStore(context: Context) {
         val wakeBroadcast = stringPreferencesKey("wake_broadcast")
         val wakePort = intPreferencesKey("wake_port")
         val adguardServiceId = stringPreferencesKey("adguard_service")
+        val adguardServiceName = stringPreferencesKey("adguard_service_name")
         val adguardPauseMinutes = intPreferencesKey("adguard_pause_minutes")
+        val wakeDevices = stringPreferencesKey("wake_devices")
+        val wakeSelected = stringPreferencesKey("wake_selected")
     }
 }

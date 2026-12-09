@@ -1,8 +1,11 @@
 package dev.heems.labdeck.ui.browser
 
+import android.content.MutableContextWrapper
 import android.webkit.WebView
+import dev.heems.labdeck.net.tls.HostKey
+import dev.heems.labdeck.net.tls.TrustDecision
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,20 +18,87 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class BrowserSessionsTest {
     @Test
-    fun keepsOneWebViewAcrossAPaneChange() {
+    fun keepsOneWebViewAcrossAPaneChangeAndSwapsTheActivityContext() {
         val sessions = BrowserSessions()
-        val context = RuntimeEnvironment.getApplication()
-        var loads = 0
-        val first = sessions.obtain("nas") { WebView(context).also { loads += 1 } }
+        val activity = RuntimeEnvironment.getApplication()
+        var created = 0
+        val first = sessions.obtain("nas", activity, "https://nas.example.lab/") { context ->
+            created += 1
+            assertTrue(context is MutableContextWrapper)
+            WebView(context)
+        }
         val slot = sessions.slot("nas")
         slot.loaded = true
         slot.phase = BrowserPhase.Page
-        val second = sessions.obtain("nas") { WebView(context).also { loads += 1 } }
+        sessions.detach("nas")
+        assertSame(activity.applicationContext, slot.wrapper?.baseContext)
+        val second = sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it).also { created += 1 } }
         assertSame(first, second)
-        assertEquals(1, loads)
-        assertEquals(BrowserPhase.Page, sessions.slot("nas").phase)
-        assertTrue(slot.loaded)
-        sessions.destroy("nas")
-        assertFalse(sessions.slot("nas").loaded)
+        assertEquals(1, created)
+        assertSame(activity, slot.wrapper?.baseContext)
+        assertEquals(BrowserPhase.Page, slot.phase)
+    }
+
+    @Test
+    fun closingASessionAsksForAFreshCertificateCheck() {
+        val sessions = BrowserSessions()
+        val activity = RuntimeEnvironment.getApplication()
+        sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
+        sessions.slot("nas").phase = BrowserPhase.Page
+        sessions.close("nas")
+        assertTrue(sessions.slot("nas").closed)
+        assertEquals(BrowserPhase.Checking, sessions.slot("nas").phase)
+    }
+
+    @Test
+    fun aChangedUrlDropsTheOldWebView() {
+        val sessions = BrowserSessions()
+        val activity = RuntimeEnvironment.getApplication()
+        val first = sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
+        val second = sessions.obtain("nas", activity, "https://other.example.lab/") { WebView(it) }
+        assertTrue(first !== second)
+        assertEquals("https://other.example.lab/", sessions.slot("nas").pageUrl)
+    }
+
+    @Test
+    fun theFourthSessionEvictsTheLeastRecentlyUsed() {
+        val sessions = BrowserSessions(maxLive = 3)
+        val activity = RuntimeEnvironment.getApplication()
+        listOf("a", "b", "c").forEach { id ->
+            sessions.obtain(id, activity, "https://$id.example.lab/") { WebView(it) }
+        }
+        sessions.obtain("d", activity, "https://d.example.lab/") { WebView(it) }
+        assertNull(sessions.slot("a").webView)
+        assertTrue(sessions.slot("d").webView != null)
+    }
+
+    @Test
+    fun callbacksFollowTheCurrentScreen() {
+        val sessions = BrowserSessions()
+        val slot = sessions.slot("nas")
+        var seen = ""
+        slot.hooks = BrowserSessions.Hooks(onNavigationBlocked = { url, _ -> seen = url })
+        slot.hooks.onNavigationBlocked("https://old.example.lab/", "blocked")
+        slot.hooks = BrowserSessions.Hooks(onTrust = { _, decision, _ -> seen = decision.toString() })
+        slot.hooks.onTrust(HostKey.of("nas.example.lab", 443), TrustDecision.NeedsApproval(
+            observed = dev.heems.labdeck.net.tls.ObservedCert(
+                certSha256 = "AA",
+                spkiSha256 = "BB",
+                subject = "CN=nas.example.lab",
+                issuer = "CN=nas.example.lab",
+                sans = emptyList(),
+                notBefore = 0,
+                notAfter = 1,
+                selfSigned = true,
+                der = byteArrayOf(),
+            ),
+            chain = emptyList(),
+            options = emptySet(),
+            suggested = dev.heems.labdeck.net.tls.PinMode.LEAF,
+            expired = false,
+            nameMismatch = false,
+        ), true)
+        assertTrue(seen.contains("NeedsApproval"))
+        assertTrue(!seen.contains("old.example.lab"))
     }
 }

@@ -227,6 +227,10 @@ On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Das
 
 `./gradlew testDebugUnitTest lintDebug processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`. 396 tests, 0 failures. Lint 0 errors. No new `uses-permission`. `versionCode` is still 2.
 
+## 2026-12-09 — Delta fixes before merge
+
+Profiles that are still loaded are recorded and deleted on the next cold start, before any WebView. Sessions live in an activity ViewModel, use a context wrapper, pause when detached, and drop the oldest past three. The Pause tile treats only a 2xx response as paused. Wake sends to the address LanGate already returned. Book posture still does not split on the hinge; that stays a device check.
+
 ### Verification
 
 `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`.

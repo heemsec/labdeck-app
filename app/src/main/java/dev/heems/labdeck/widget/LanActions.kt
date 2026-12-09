@@ -39,6 +39,49 @@ fun pauseTileState(adGuardAdded: Boolean, credentialsSaved: Boolean, permissionG
     return android.service.quicksettings.Tile.STATE_INACTIVE to "Tap to pause"
 }
 
+data class WakeDevice(val id: String, val name: String, val mac: String, val broadcast: String, val port: Int)
+
+fun encodeWakeDevices(devices: List<WakeDevice>): String =
+    devices.joinToString("\n") { "${it.id}\t${it.name.replace('\t', ' ')}\t${it.mac}\t${it.broadcast}\t${it.port}" }
+
+fun decodeWakeDevices(raw: String): List<WakeDevice> = raw.lineSequence().mapNotNull { line ->
+    val parts = line.split('\t')
+    if (parts.size != 5) return@mapNotNull null
+    val port = parts[4].toIntOrNull() ?: return@mapNotNull null
+    WakeDevice(parts[0], parts[1], parts[2], parts[3], port)
+}.toList()
+
+fun selectedWakeDevice(raw: String, selectedId: String): WakeDevice? =
+    decodeWakeDevices(raw).firstOrNull { it.id == selectedId }
+
+/** Uses only an address LanGate already returned. A hostname is not looked up again. */
+fun pinnedWakeAddress(connectIps: List<String>): java.net.InetAddress? =
+    connectIps.firstNotNullOfOrNull { dev.heems.labdeck.net.literalAddress(it) }
+
+fun pauseMessage(code: Int): String = when (code) {
+    in 200..299 -> "Paused"
+    401, 403 -> "Check the saved login"
+    else -> "Couldn't pause the ad blocker"
+}
+
+sealed class CleartextLogin {
+    data object Encrypted : CleartextLogin()
+    data class Warn(val text: String) : CleartextLogin()
+    data class Refuse(val text: String) : CleartextLogin()
+}
+
+fun cleartextLogin(url: String, cleartextPermitted: (String) -> Boolean): CleartextLogin {
+    val trimmed = url.trim()
+    if (!trimmed.startsWith("http://")) return CleartextLogin.Encrypted
+    val host = trimmed.removePrefix("http://").substringBefore('/').substringBefore(':')
+    if (host.isBlank()) return CleartextLogin.Refuse("Use an https address for this login.")
+    return if (cleartextPermitted(host)) {
+        CleartextLogin.Warn("This password is sent without encryption.")
+    } else {
+        CleartextLogin.Refuse("This password would be sent without encryption, and that host is not allowed to use plain http.")
+    }
+}
+
 data class PauseOutcome(val blocked: Boolean, val called: Boolean, val message: String)
 
 /**
@@ -46,10 +89,10 @@ data class PauseOutcome(val blocked: Boolean, val called: Boolean, val message: 
  */
 fun pauseAdGuard(
     allowed: Boolean,
-    call: (path: String, body: String) -> Unit,
+    call: (path: String, body: String) -> String,
     durationMs: Long,
 ): PauseOutcome {
     if (!allowed) return PauseOutcome(blocked = true, called = false, message = "That address is not on the LAN.")
-    call("/control/protection", """{"enabled":false,"duration":$durationMs}""")
-    return PauseOutcome(blocked = false, called = true, message = "Paused")
+    val message = call("/control/protection", """{"enabled":false,"duration":$durationMs}""")
+    return PauseOutcome(blocked = false, called = message == "Paused", message = message)
 }

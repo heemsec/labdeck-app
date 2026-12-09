@@ -53,8 +53,18 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     fun refresh() = viewModelScope.launch { container.engine.checkAll() }
     fun recheck(id: String) = viewModelScope.launch { container.engine.recheck(id) }
     fun delete(id: String) = viewModelScope.launch {
+        val wasAdGuard = container.settings.readNow().adguardServiceId == id
         container.repository.delete(id)
-        container.sessions.destroy(id)
+        dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.invalidate(id)
+        if (wasAdGuard) {
+            container.settings.setAdGuard("", 30, "")
+            container.secrets.remove(dev.heems.labdeck.security.SecretBox.ADGUARD)
+            dev.heems.labdeck.widget.setTileEnabled(
+                container.applicationContext,
+                dev.heems.labdeck.widget.PauseTileService::class.java,
+                false,
+            )
+        }
         dev.heems.labdeck.ui.icons.FaviconStore.clear(container.applicationContext, id)
         dev.heems.labdeck.ui.shortcuts.disableServiceShortcut(container.applicationContext, id)
         dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(
@@ -99,8 +109,14 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         container.repository.saveOrder(dev.heems.labdeck.ui.services.reorderFavorites(favorites, fromId, toId))
         dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(container.applicationContext, container.repository.servicesOnce())
     }
-    suspend fun save(service: ServiceEntity) = container.repository.save(service).also {
-        dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(container.applicationContext, container.repository.servicesOnce())
+    suspend fun save(service: ServiceEntity): dev.heems.labdeck.net.GateDecision {
+        val previous = container.repository.servicesOnce().firstOrNull { it.id == service.id }
+        return container.repository.save(service).also { decision ->
+            if (decision.allowed && previous != null && previous.url != service.url) {
+                dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.invalidate(service.id)
+            }
+            dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(container.applicationContext, container.repository.servicesOnce())
+        }
     }
 
     companion object {

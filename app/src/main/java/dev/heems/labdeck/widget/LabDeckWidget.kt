@@ -57,7 +57,7 @@ class LabDeckWidget : GlanceAppWidget() {
             val services by app.container.repository.services.collectAsState(initial = emptyList())
             val results by app.container.repository.latestResults.collectAsState(initial = emptyList())
             val settings by app.container.settings.flow.collectAsState(initial = app.container.settings.readNow())
-            val phase by app.container.engine.phase.collectAsState(initial = app.container.engine.phase.value)
+            val phase by app.container.engine.phase.collectAsState(initial = dev.heems.labdeck.checks.CheckPhase())
             val picked = pickedIds.ifEmpty { settings.widgetServiceIds }
             val snapshot = if (services.isEmpty() && results.isEmpty()) {
                 initial.copy(verdict = if (widgetIsAway(phase.home, phase.vpn, phase.permitted)) WidgetVerdict.AWAY else initial.verdict)
@@ -71,14 +71,22 @@ class LabDeckWidget : GlanceAppWidget() {
                 )
             }
             val verdict = snapshot.verdict.name.replace('_', ' ')
-            val statusLine = if (snapshot.stale) "$verdict ${asOfLabel(snapshot.lastCheckAt)}" else verdict
+            val asOf = asOfLabel(snapshot.lastCheckAt)
             GlanceTheme(colors = androidx.glance.material3.ColorProviders(labDeckLightColorScheme(), labDeckDarkColorScheme())) {
                 Column(GlanceModifier.fillMaxSize().background(GlanceTheme.colors.surface).padding(12.dp).clickable(openApp)) {
                     Text(
                         "${snapshot.upCount}/${snapshot.total} up",
                         style = TextStyle(color = GlanceTheme.colors.onSurface, fontFamily = FontFamily.Monospace),
                     )
-                    Text(statusLine, style = TextStyle(color = statusInk(snapshot.verdict)))
+                    Text(verdict, style = TextStyle(color = statusInk(snapshot.verdict)))
+                    if (asOf.isNotBlank()) {
+                        Text(
+                            asOf,
+                            style = TextStyle(
+                                color = if (snapshot.stale) statusInk(snapshot.verdict) else GlanceTheme.colors.onSurfaceVariant,
+                            ),
+                        )
+                    }
                     snapshot.rows.take(widgetRowBudget(LocalSize.current.height.value)).forEach { row ->
                             val open = actionStartActivity(
                                 Intent(context, ShortcutEntryActivity::class.java)

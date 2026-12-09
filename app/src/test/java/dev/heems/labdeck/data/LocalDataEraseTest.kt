@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,7 +26,11 @@ class LocalDataEraseTest {
         val icon = File(context.filesDir, "favicons/svc.png")
         icon.parentFile?.mkdirs()
         icon.writeText("icon")
-        File(context.filesDir, "homelab.tinkkeyset").writeText("key")
+        context.getSharedPreferences("labdeck_secret_values", Context.MODE_PRIVATE)
+            .edit().putString("adguard-credentials", "stored").commit()
+        dev.heems.labdeck.widget.WidgetPicks(context).put(3, listOf("svc"))
+        val sessions = dev.heems.labdeck.ui.browser.BrowserSessions()
+        sessions.obtain("svc", context, "https://nas.example.lab/") { android.webkit.WebView(it) }
         val manager = context.getSystemService(android.app.NotificationManager::class.java)
         manager.notify(7, androidx.core.app.NotificationCompat.Builder(context, "status_down").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("down").build())
         val db = Room.inMemoryDatabaseBuilder(context, LabDeckDatabase::class.java).allowMainThreadQueries().build()
@@ -41,26 +46,24 @@ class LocalDataEraseTest {
         )
         val settings = SettingsStore(context)
         settings.setProbe("nas.example.lab")
-        var secrets = 0
-        var shortcuts = 0
-        var profiles = 0
         eraseAllLocalData(
             context,
             db,
             settings,
+            sessions,
             hooks = EraseHooks(
-                profileNames = { listOf("svc-nas", "Default") },
-                deleteProfile = { profiles += 1 },
-                removeDynamicShortcuts = { shortcuts += 1 },
-                clearSecrets = { secrets += 1 },
+                profileNames = { listOf("svc-open") },
+                deleteProfile = { throw IllegalStateException("profile still loaded") },
             ),
         )
         assertTrue(db.services().list().isEmpty())
         assertFalse(icon.exists())
-        assertTrue(File(context.filesDir, "homelab.tinkkeyset").exists())
-        assertEquals(1, secrets)
-        assertEquals(1, shortcuts)
-        assertEquals(1, profiles)
+        assertNull(sessions.slot("svc").webView)
+        assertEquals(null, context.getSharedPreferences("labdeck_secret_values", Context.MODE_PRIVATE).getString("adguard-credentials", null))
+        assertTrue(dev.heems.labdeck.widget.WidgetPicks(context).get(3).isEmpty())
+        assertTrue(PendingProfileWipe.read(context).contains("svc-open"))
+        assertEquals(listOf("svc-open"), PendingProfileWipe.consume(context).filter { it == "svc-open" }.distinct())
+        assertTrue(PendingProfileWipe.read(context).isEmpty())
         assertEquals(0, manager.activeNotifications.size)
         assertEquals("", settings.readNow().probeHost)
         assertFalse(settings.readNow().onboardingDone)

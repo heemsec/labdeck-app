@@ -47,6 +47,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.resumeOpen()
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) {
+            dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.pauseInBackground()
+        }
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         accept(intent)

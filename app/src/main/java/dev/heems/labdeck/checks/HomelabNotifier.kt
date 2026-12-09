@@ -30,6 +30,18 @@ fun alertsEnabled(context: Context): Boolean {
     return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
 }
 
+fun postDeviceAction(context: Context, text: String) {
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return
+    ensureHomelabChannels(context)
+    if (Build.VERSION.SDK_INT >= 33 && !manager.areNotificationsEnabled()) return
+    val notification = NotificationCompat.Builder(context, "device_actions")
+        .setSmallIcon(R.drawable.ic_error_filled)
+        .setContentTitle(text)
+        .setSilent(true)
+        .build()
+    manager.notify("device:${text.hashCode()}", 0, notification)
+}
+
 fun ensureHomelabChannels(context: Context) {
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     ensureChannels(manager)

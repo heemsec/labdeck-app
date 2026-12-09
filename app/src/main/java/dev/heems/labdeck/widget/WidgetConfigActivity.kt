@@ -46,8 +46,7 @@ class WidgetConfigActivity : ComponentActivity() {
         val initial = WidgetPicks(this).get(appWidgetId).ifEmpty { container.settings.readNow().widgetServiceIds }
         setContent {
             LabDeckTheme {
-                WidgetPicker(container, initial, onDone = { ids ->
-                    WidgetPicks(this).put(appWidgetId, ids)
+                WidgetPicker(container, appWidgetId, initial, onDone = {
                     val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
                     setResult(Activity.RESULT_OK, result)
                     finish()
@@ -60,8 +59,9 @@ class WidgetConfigActivity : ComponentActivity() {
 @Composable
 private fun WidgetPicker(
     container: AppContainer,
+    appWidgetId: Int,
     initial: List<String>,
-    onDone: (List<String>) -> Unit,
+    onDone: () -> Unit,
 ) {
     val services by container.repository.services.collectAsState(initial = emptyList())
     val selected = remember { mutableStateListOf<String>().apply { addAll(initial) } }
@@ -76,12 +76,14 @@ private fun WidgetPicker(
                 }
             }
         }
+        val context = androidx.compose.ui.platform.LocalContext.current
         Button(onClick = {
             val ids = selected.toList()
             scope.launch {
+                WidgetPicks(context).put(appWidgetId, ids)
                 container.settings.setWidgetServices(ids)
                 LabDeckWidget().updateAll(container.applicationContext)
-                onDone(ids)
+                onDone()
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("Save") }
     }
