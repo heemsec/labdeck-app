@@ -73,17 +73,18 @@ class LanActionsTest {
         assertEquals("Couldn't pause the ad blocker", pauseMessage(500))
         assertEquals("192.168.1.255", pinnedWakeAddress(listOf("192.168.1.255"))?.hostAddress)
         assertEquals(null, pinnedWakeAddress(listOf("nas.example.lab")))
-        assertTrue(cleartextLogin("https://adguard.example.lab/", emptySet()) is CleartextLogin.Encrypted)
-        assertTrue(cleartextLogin("http://adguard.example.lab/", emptySet()) is CleartextLogin.Refuse)
-        assertTrue(cleartextLogin("http://192.168.1.20/", emptySet()) is CleartextLogin.Refuse)
-        assertTrue(cleartextLogin("http://adguard.example.lab/", setOf("adguard.example.lab:80")) is CleartextLogin.Warn)
+        assertTrue(cleartextLogin("https://adguard.example.lab/", emptySet(), lanAllowed = true) is CleartextLogin.Encrypted)
+        assertTrue(cleartextLogin("http://adguard.example.lab/", emptySet(), lanAllowed = true) is CleartextLogin.Refuse)
+        assertTrue(cleartextLogin("http://192.168.1.20/", emptySet(), lanAllowed = true) is CleartextLogin.Refuse)
+        assertTrue(cleartextLogin("http://adguard.example.lab/", setOf("http://adguard.example.lab:80"), lanAllowed = true) is CleartextLogin.Warn)
+        assertTrue(cleartextLogin("http://203.0.113.5/", setOf("http://203.0.113.5:80"), lanAllowed = false) is CleartextLogin.Refuse)
         val saved = encodeAdGuardLogin("https://adguard.example.lab:443", "lab", "secret-value")
-        assertEquals("Check the saved login", savedLoginDecision(saved, "https://other.example.lab/", emptySet()))
-        assertEquals(null, savedLoginDecision(saved, "https://adguard.example.lab/", emptySet()))
-        assertEquals(
-            "Check the saved login",
-            savedLoginDecision(encodeAdGuardLogin("http://adguard.example.lab:80", "lab", "secret-value"), "http://adguard.example.lab/", emptySet()),
-        )
+        assertEquals("Check the saved login", savedLoginDecision(saved, "https://other.example.lab/", emptySet(), lanAllowed = true))
+        assertEquals(null, savedLoginDecision(saved, "https://adguard.example.lab/", emptySet(), lanAllowed = true))
+        val httpSaved = encodeAdGuardLogin("http://adguard.example.lab:80", "lab", "secret-value")
+        assertEquals("Check the saved login", savedLoginDecision(httpSaved, "http://adguard.example.lab/", emptySet(), lanAllowed = true))
+        assertEquals(null, savedLoginDecision(httpSaved, "http://adguard.example.lab/", setOf("http://adguard.example.lab:80"), lanAllowed = true))
+        assertEquals("Check the saved login", savedLoginDecision(httpSaved, "http://203.0.113.5/", setOf("http://203.0.113.5:80"), lanAllowed = false))
         assertFalse(allowed.contains("secret-value"))
     }
 }

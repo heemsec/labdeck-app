@@ -81,9 +81,9 @@ fun loginOrigin(url: String): String? {
 fun encodeAdGuardLogin(origin: String, user: String, pass: String): String = "$origin\n$user\n$pass"
 
 /** Null when the saved login may be sent. Otherwise the tile message, and nothing is sent. */
-fun savedLoginDecision(stored: String, url: String, allowlist: Set<String>): String? {
+fun savedLoginDecision(stored: String, url: String, allowlist: Set<String>, lanAllowed: Boolean): String? {
     if (adGuardLoginFor(stored, url) == null) return "Check the saved login"
-    if (cleartextLogin(url, allowlist) is CleartextLogin.Refuse) return "Check the saved login"
+    if (cleartextLogin(url, allowlist, lanAllowed) is CleartextLogin.Refuse) return "Check the saved login"
     return null
 }
 
@@ -94,16 +94,19 @@ fun adGuardLoginFor(stored: String, url: String): Pair<String, String>? {
     return parts[1] to parts[2]
 }
 
-/** Plain http is refused unless this host:port was explicitly allowlisted. A LAN address is not enough. */
-fun cleartextLogin(url: String, allowlist: Set<String>): CleartextLogin {
+/**
+ * Plain http is refused unless this exact `http://host:port` was opted in.
+ * A public address is refused even if it is on that list. A LAN address without the opt-in is also refused.
+ */
+fun cleartextLogin(url: String, allowlist: Set<String>, lanAllowed: Boolean): CleartextLogin {
     val trimmed = url.trim()
     if (!trimmed.startsWith("http://")) return CleartextLogin.Encrypted
+    if (!lanAllowed) return CleartextLogin.Refuse("Plain http to a public address is not allowed.")
     val origin = loginOrigin(trimmed) ?: return CleartextLogin.Refuse("Use an https address for this login.")
-    val hostPort = origin.removePrefix("http://")
-    return if (hostPort in allowlist) {
+    return if (origin in allowlist) {
         CleartextLogin.Warn("This password is sent without encryption.")
     } else {
-        CleartextLogin.Refuse("Plain http is off for this host. The password is not sent until you allow it.")
+        CleartextLogin.Refuse("Plain http is off for this service. Turn on Allow plain HTTP login for this service to send it.")
     }
 }
 

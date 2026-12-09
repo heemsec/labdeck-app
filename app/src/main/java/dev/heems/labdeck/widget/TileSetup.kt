@@ -53,9 +53,9 @@ fun TileSetup(container: AppContainer) {
     var allowHttp by remember(chosen?.url) { mutableStateOf(false) }
     val savedAllowlist = settings.cleartextHosts.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
     val login = chosen?.let { service ->
-        val hostPort = loginOrigin(service.url)?.removePrefix("http://")
-        val allowlist = if (allowHttp && hostPort != null) savedAllowlist + hostPort else savedAllowlist
-        cleartextLogin(service.url, allowlist)
+        val origin = loginOrigin(service.url)
+        val allowlist = if (allowHttp && origin != null) savedAllowlist + origin else savedAllowlist
+        cleartextLogin(service.url, allowlist, lanAllowed = true)
     } ?: CleartextLogin.Encrypted
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Text("Wake a device")
@@ -139,7 +139,7 @@ fun TileSetup(container: AppContainer) {
                     if (chosen?.url?.trim()?.startsWith("http://") == true) {
                         Row {
                             Checkbox(checked = allowHttp, onCheckedChange = { allowHttp = it })
-                            Text("Allow plain http for this host")
+                            Text("Allow plain HTTP login for this service")
                         }
                     }
                 }
@@ -164,7 +164,12 @@ fun TileSetup(container: AppContainer) {
                 val service = chosen
                 val origin = loginOrigin(service.url) ?: return@Button
                 scope.launch(Dispatchers.IO) {
-                    if (allowHttp) container.settings.setCleartextHost(origin.removePrefix("http://"), true)
+                    val onLan = container.gate.decide(service.url, asUrl = true).allowed
+                    if (!onLan || cleartextLogin(service.url, if (allowHttp) setOf(origin) else emptySet(), onLan) is CleartextLogin.Refuse) {
+                        withContext(Dispatchers.Main) { saved = "Plain http is off for this service." }
+                        return@launch
+                    }
+                    container.settings.setCleartextHost(origin, allowHttp)
                     container.secrets.put(SecretBox.ADGUARD, encodeAdGuardLogin(origin, user, pass))
                     container.settings.setAdGuard(service.id, minutes, service.name)
                     setTileEnabled(context, PauseTileService::class.java, true)

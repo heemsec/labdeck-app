@@ -84,6 +84,18 @@ fun ServiceEditorScreen(
                 if (shown != null && shown != url.trim()) Text(stringResource(R.string.editor_will_save, shown))
             }
         })
+        val httpLogin = url.trim().startsWith("http://")
+        val httpOrigin = dev.heems.labdeck.widget.loginOrigin(normalizeServiceUrl(url).normalized ?: url.trim())
+        var allowHttp by remember(httpOrigin) {
+            mutableStateOf(httpOrigin != null && container.settings.readNow().cleartextHosts.lineSequence().any { it.trim() == httpOrigin })
+        }
+        if (httpLogin) {
+            Row {
+                androidx.compose.material3.Checkbox(checked = allowHttp, onCheckedChange = { allowHttp = it })
+                Text("Allow plain HTTP login for this service")
+            }
+            Text("The password is sent without encryption.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         OutlinedTextField(icon, { icon = it }, label = { Text("Icon") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(tags, { tags = it }, label = { Text("Tags") }, isError = fieldError("tags") != null, modifier = Modifier.fillMaxWidth(), supportingText = {
             Text(fieldError("tags") ?: "Comma-separated. Search matches these as well as the name.")
@@ -183,6 +195,10 @@ fun ServiceEditorScreen(
                     slowThresholdMs = slow.toLongOrNull() ?: 1000,
                 )
                 val decision = model.save(draft)
+                if (decision.allowed && shown.startsWith("http://")) {
+                    val origin = dev.heems.labdeck.widget.loginOrigin(shown)
+                    if (origin != null) container.settings.setCleartextHost(origin, allowHttp)
+                }
                 if (decision.allowed) {
                     pendingIcon?.let { bitmap ->
                         withContext(Dispatchers.IO) {
