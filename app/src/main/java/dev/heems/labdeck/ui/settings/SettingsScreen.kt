@@ -44,6 +44,8 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.BuildConfig
+import dev.heems.labdeck.ui.brand.LegalDocument
+import dev.heems.labdeck.ui.brand.LegalPage
 import androidx.glance.appwidget.updateAll
 import dev.heems.labdeck.R
 import dev.heems.labdeck.data.BlockedRequestEntity
@@ -80,6 +82,12 @@ fun SettingsScreen(
     val spacing = LabDeckDesign.spacing
     val transparentItem = ListItemDefaults.colors(containerColor = Color.Transparent)
     val hairline = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    var legal by remember { mutableStateOf<LegalPage?>(null) }
+    val openLegal = legal
+    if (openLegal != null) {
+        LegalDocument(openLegal, onBack = { legal = null }, modifier)
+        return
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -388,9 +396,12 @@ fun SettingsScreen(
                 dismissButton = { TextButton(onClick = { eraseOpen = false }) { Text("Cancel") } },
             )
         }
+        TextButton(onClick = onOpenCertificates, modifier = Modifier.padding(top = spacing.space4)) {
+            Text(stringResource(R.string.settings_certificates))
+        }
         SectionLabel(
             text = stringResource(R.string.settings_section_about),
-            modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2),
+            modifier = Modifier.padding(top = spacing.space2, bottom = spacing.space2),
         )
         Surface(
             shape = LabDeckLargeIncreased,
@@ -412,32 +423,17 @@ fun SettingsScreen(
                     Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                TextButton(onClick = onOpenCertificates, modifier = Modifier.padding(horizontal = spacing.space2)) {
-                    Text(stringResource(R.string.settings_certificates))
+                TextButton(onClick = { legal = LegalPage.Privacy }, modifier = Modifier.padding(horizontal = spacing.space2)) {
+                    Text(stringResource(R.string.settings_privacy))
                 }
-                TextButton(
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_SENDTO, "mailto:heems.sec@gmail.com".toUri())
-                        runCatching { context.startActivity(intent) }
-                    },
-                    modifier = Modifier.padding(horizontal = spacing.space2),
-                ) { Text(stringResource(R.string.settings_support)) }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                TextButton(onClick = { legal = LegalPage.Terms }, modifier = Modifier.padding(horizontal = spacing.space2)) {
+                    Text(stringResource(R.string.settings_terms))
+                }
                 Text(
-                    text = stringResource(R.string.settings_about),
+                    text = stringResource(R.string.settings_footer),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = spacing.space4, vertical = spacing.space3),
-                )
-                Text(
-                    text = stringResource(R.string.settings_licenses),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(
-                        start = spacing.space4,
-                        end = spacing.space4,
-                        bottom = spacing.space4,
-                    ),
                 )
             }
         }

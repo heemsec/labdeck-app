@@ -205,7 +205,7 @@ JDK 21 locally (CI still uses 17). `./gradlew assembleDebug lint testDebugUnitTe
 - Static shortcuts target `ShortcutEntryActivity` (`Theme.NoDisplay`, not exported, empty task affinity). `ShortcutEntryTest` covers a bad id, history redelivery, the 120 second hold, and `CLEAR_TOP` without `CLEAR_TASK`.
 - Editor and settings validation for URLs, ports, tags, quiet hours, and the probe host. `FieldRulesTest`.
 - A real TLS handshake in `PinnedHandshakeTest`. Certificates can be listed and removed, which calls `clearSslPreferences`.
-- Support opens a mail intent to heems.sec@gmail.com. Erase all data requires the typed word ERASE. `LocalDataEraseTest`.
+- Erase all data requires the typed word ERASE. `LocalDataEraseTest`. The support mail action was removed in the family-copy pass.
 - The merged release manifest has no foreground-service permission and no `SystemForegroundService`. `versionCode` is still 2.
 
 ### What Nick should see
@@ -226,6 +226,10 @@ On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Das
 ### Verification
 
 `./gradlew testDebugUnitTest lintDebug processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`. 396 tests, 0 failures. Lint 0 errors. No new `uses-permission`. `versionCode` is still 2.
+
+## 2026-12-09 — Family copy
+
+The dashboard header uses `Brand.TAGLINE`, "Your homelab, at a glance." An empty string hides that line and the layout keeps no gap. Settings → About keeps Version, Privacy policy, and Terms. The crash-report toggle waits for Phase 7. Support, the mailto action, and "Source on GitHub" are not in the app. `heems.sec@gmail.com` is only on the privacy and terms pages. The About footer is one line: "No ads. No tracking. Your data stays on this device."
 
 ## 2026-12-09 — Delta fixes before merge
 
