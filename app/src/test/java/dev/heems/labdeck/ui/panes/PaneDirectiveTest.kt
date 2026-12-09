@@ -16,6 +16,18 @@ import org.robolectric.annotation.Config
 
 class PaneDirectiveTest {
     @Test
+    fun anUnknownWindowLayoutStaysOnePane() {
+        val waiting = labDeckPane(1280.0, 800.0, tabletop = false, layoutKnown = false)
+        assertFalse(waiting.twoPane)
+        val known = labDeckPane(1280.0, 800.0, tabletop = false, layoutKnown = true)
+        assertTrue(known.twoPane)
+        assertEquals("RAIL", known.nav)
+        val tabletop = labDeckPane(1280.0, 800.0, tabletop = true, layoutKnown = true)
+        assertFalse(tabletop.twoPane)
+        assertEquals("BAR", tabletop.nav)
+    }
+
+    @Test
     fun twoPanesOnlyAtTheDecidedSize() {
         assertEquals(1, panePartitions(799.0, 480.0, false))
         assertEquals(2, panePartitions(800.0, 480.0, false))

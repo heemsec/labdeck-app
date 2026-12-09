@@ -43,10 +43,11 @@ fun labDeckPane(
     heightDp: Double,
     tabletop: Boolean,
     hinge: VerticalHinge? = null,
+    layoutKnown: Boolean = true,
 ): PaneChoice {
     val bar = widthDp < 600.0 || heightDp < TWO_PANE_MIN_HEIGHT_DP || tabletop
     val rail = if (bar) 0.0 else 80.0
-    val two = widthDp >= TWO_PANE_MIN_WIDTH_DP && heightDp >= TWO_PANE_MIN_HEIGHT_DP && !tabletop
+    val two = layoutKnown && widthDp >= TWO_PANE_MIN_WIDTH_DP && heightDp >= TWO_PANE_MIN_HEIGHT_DP && !tabletop
     return if (two) {
         val hinged = hinge?.let { listBesideHinge(widthDp, rail, it) }
         val list = hinged ?: min(400.0, floor(widthDp * 0.42 + 0.5))
@@ -104,6 +105,7 @@ fun rememberLabDeckPane(): PaneChoice {
         height.value.toDouble(),
         info?.let(::windowIsTabletop) == true,
         info?.let { verticalHingeOf(it, density) },
+        layoutKnown = info != null,
     )
 }
 

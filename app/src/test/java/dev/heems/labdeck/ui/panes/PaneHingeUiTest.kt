@@ -32,6 +32,8 @@ class PaneHingeUiTest {
     @Test
     fun noFoldingFeatureKeepsTheListAtFortyTwoPercent() {
         showSplit()
+        publisher.overrideWindowLayoutInfo(TestFolds.empty())
+        compose.waitForIdle()
         compose.onNodeWithTag("list").assertWidthIsEqualTo(400.dp)
         compose.onNodeWithTag("gap").assertWidthIsEqualTo(24.dp)
     }

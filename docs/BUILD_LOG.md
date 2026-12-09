@@ -229,7 +229,7 @@ On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Das
 
 ## 2026-12-09 — Delta fixes before merge
 
-Profiles that are still loaded are recorded and deleted on the next cold start, before any WebView. Sessions live in an activity ViewModel, use a context wrapper, pause when detached, and drop the oldest past three. The Pause tile treats only a 2xx response as paused. Wake sends to the address LanGate already returned. The layout follows the window. LabDeck adapts to any phone or tablet, with extra hinge handling on foldables. Two panes stay at 800 dp by 480 dp. A vertical separating hinge only moves that split. Tabletop stays one pane. Rotate and resize on any phone or tablet.
+Profiles that are still loaded are recorded and deleted on the next cold start, before any WebView. Sessions live in an activity ViewModel and use a context wrapper. Closing the browser, or leaving Dashboard and Services, destroys that WebView so the next open checks the certificate again. A configuration change keeps only the visible session. The Pause tile treats only a 2xx response as paused. Wake sends to the address LanGate already returned. Deleting a service or changing its origin removes the plain-HTTP opt-in. The layout follows the window. LabDeck adapts to any phone or tablet, with extra hinge handling on foldables. Two panes stay at 800 dp by 480 dp. A vertical separating hinge, read from `WindowLayoutInfo`, only moves that split. Until that info arrives the layout stays one pane. Tabletop stays one pane, and the navigation bar uses that same choice. Rotate and resize on any phone or tablet. WindowManager is 1.5.1.
 
 ### Verification
 

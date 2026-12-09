@@ -6,6 +6,7 @@ import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModelProvider
 import dev.heems.labdeck.net.tls.HostKey
+import dev.heems.labdeck.ui.browserShownId
 import dev.heems.labdeck.net.tls.TrustDecision
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -56,6 +57,25 @@ class BrowserSessionsTest {
         sessions.visibleId = null
         sessions.screenGone("nas")
         assertTrue(sessions.webViews().isEmpty())
+    }
+
+    @Test
+    fun leavingDashboardOrServicesDestroysTheBrowserAndTheReturnRechecks() {
+        val sessions = BrowserSessions()
+        val activity = RuntimeEnvironment.getApplication()
+        val first = sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
+        sessions.slot("nas").phase = BrowserPhase.Page
+        sessions.visibleId = browserShownId("Dashboard", "nas")
+        sessions.screenGone("nas")
+        assertSame(first, sessions.slot("nas").webView)
+        sessions.visibleId = browserShownId("Settings", "nas")
+        sessions.screenGone("nas")
+        assertTrue(sessions.webViews().isEmpty())
+        sessions.retainVisible()
+        sessions.visibleId = browserShownId("Services", "nas")
+        val second = sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
+        assertTrue(first !== second)
+        assertEquals(BrowserPhase.Checking, sessions.slot("nas").phase)
     }
 
     @Test

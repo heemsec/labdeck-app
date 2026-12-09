@@ -33,4 +33,8 @@ public final class TestFolds {
     public static WindowLayoutInfo layout(FoldingFeature feature) {
         return WindowLayoutInfoTesting.createWindowLayoutInfo(java.util.List.of(feature));
     }
+
+    public static WindowLayoutInfo empty() {
+        return WindowLayoutInfoTesting.createWindowLayoutInfo(java.util.List.of());
+    }
 }

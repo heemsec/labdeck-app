@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.ui.certs.CertificatesScreen
+import dev.heems.labdeck.ui.panes.PaneChoice
 import dev.heems.labdeck.ui.panes.rememberLabDeckPane
 import dev.heems.labdeck.ui.panes.rememberLabDeckPaneDirective
 import dev.heems.labdeck.ui.shortcuts.Entry
@@ -22,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.window.core.layout.WindowSizeClass
 import dev.heems.labdeck.ui.browser.BlockedRecorder
 import dev.heems.labdeck.ui.browser.BrowserScreen
 import dev.heems.labdeck.ui.history.HistoryScreen
@@ -129,7 +128,7 @@ fun LabDeckRoot(
     val paneDirective = rememberLabDeckPaneDirective(pane)
     val destination = Destination.valueOf(destinationName)
     val sessions = viewModel<BrowserSessionModel>().sessions
-    sessions.visibleId = browserId
+    sessions.visibleId = browserShownId(destination.name, browserId)
     val detailVisible = detailBackEnabled(
         destination.name,
         browserId != null,
@@ -179,7 +178,7 @@ fun LabDeckRoot(
             if (hideBar) navState.hide() else navState.show()
         }
         NavigationSuiteScaffold(
-            layoutType = labDeckNavigationSuiteType(),
+            layoutType = labDeckNavigationSuiteType(pane),
             state = navState,
             containerColor = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onBackground,
@@ -409,14 +408,13 @@ fun LabDeckRoot(
  * Bar when the window is short, narrow, or tabletop. Rail otherwise.
  * Expanded width stays a rail, not a drawer.
  */
-@Composable
-private fun labDeckNavigationSuiteType(): NavigationSuiteType {
-    val info = currentWindowAdaptiveInfoV2()
-    val size = info.windowSizeClass
-    val compact = !size.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) ||
-        !size.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND) ||
-        info.windowPosture.isTabletop
-    return if (compact) NavigationSuiteType.NavigationBar else NavigationSuiteType.NavigationRail
+private fun labDeckNavigationSuiteType(pane: PaneChoice): NavigationSuiteType =
+    if (pane.nav == "BAR") NavigationSuiteType.NavigationBar else NavigationSuiteType.NavigationRail
+
+/** The browser is on screen only for Dashboard and Services. Other tabs must not keep it alive. */
+fun browserShownId(destination: String, browserId: String?): String? {
+    val ownsDetail = destination == "Dashboard" || destination == "Services"
+    return if (ownsDetail) browserId else null
 }
 
 fun detailBackEnabled(
