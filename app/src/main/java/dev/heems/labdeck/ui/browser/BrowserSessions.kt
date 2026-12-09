@@ -26,12 +26,17 @@ class BrowserSessions(private val maxLive: Int = 3) {
         var wrapper: MutableContextWrapper? = null
         var loaded: Boolean = false
         var phase: BrowserPhase = BrowserPhase.Checking
-        var closed: Boolean = false
         var pageUrl: String? = null
         var hooks: Hooks = Hooks()
     }
 
     private val slots = LinkedHashMap<String, Slot>(16, 0.75f, true)
+
+    /** The browser the shell is showing. A dispose while this still matches is a pane move, not a close. */
+    @Volatile
+    var visibleId: String? = null
+
+    internal var timerResumes: Int = 0
 
     fun slot(id: String): Slot = slots.getOrPut(id) { Slot() }
 
@@ -43,13 +48,11 @@ class BrowserSessions(private val maxLive: Int = 3) {
             slot.phase = BrowserPhase.Checking
         }
         slot.pageUrl = pageUrl
-        slot.closed = false
         val existing = slot.webView
         if (existing != null) {
             (existing.parent as? ViewGroup)?.removeView(existing)
             slot.wrapper?.baseContext = activity
-            existing.onResume()
-            existing.resumeTimers()
+            resume(existing)
             evict(id)
             return existing
         }
@@ -58,8 +61,18 @@ class BrowserSessions(private val maxLive: Int = 3) {
         slot.wrapper = wrapper
         return create(wrapper).also {
             slot.webView = it
+            resume(it)
             evict(id)
         }
+    }
+
+    /** The screen left composition. A pane move keeps the same visible id and does not reset the check. */
+    fun screenGone(id: String) {
+        if (visibleId == id) return
+        val slot = slots[id] ?: return
+        slot.phase = BrowserPhase.Checking
+        slot.hooks = Hooks()
+        slot.webView?.onPause()
     }
 
     fun detach(id: String) {
@@ -67,18 +80,18 @@ class BrowserSessions(private val maxLive: Int = 3) {
         val view = slot.webView ?: return
         (view.parent as? ViewGroup)?.removeView(view)
         view.onPause()
+        slot.hooks = Hooks()
         slot.wrapper?.baseContext = view.context.applicationContext
     }
 
-    /** Closing destroys the view. The next open creates a new one and checks the certificate again. */
-    fun close(id: String) {
-        val slot = slots[id] ?: return
-        val view = slot.webView
-        view?.onPause()
-        if (slots.values.none { it !== slot && it.webView != null }) {
-            view?.pauseTimers()
-        }
-        destroy(id)
+    fun prepareReload(id: String) {
+        slots[id]?.loaded = false
+    }
+
+    private fun resume(view: WebView) {
+        timerResumes += 1
+        view.onResume()
+        view.resumeTimers()
     }
 
     fun pauseInBackground() {
@@ -87,10 +100,9 @@ class BrowserSessions(private val maxLive: Int = 3) {
     }
 
     fun resumeOpen() {
-        val open = slots.values.filter { it.webView != null && !it.closed }
+        val open = listOfNotNull(visibleId?.let { slots[it] }).filter { it.webView != null }
         if (open.isEmpty()) return
-        open.forEach { it.webView?.onResume() }
-        open.first().webView?.resumeTimers()
+        open.forEach { slot -> slot.webView?.let { resume(it) } }
     }
 
     fun webViews(): List<WebView> = slots.values.mapNotNull { it.webView }

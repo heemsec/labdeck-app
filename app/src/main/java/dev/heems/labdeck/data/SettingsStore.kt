@@ -43,6 +43,7 @@ data class LabSettings(
     val adguardServiceName: String = "",
     val adguardPauseMinutes: Int = 30,
     val wakeDevices: String = "",
+    val cleartextHosts: String = "",
     val wakeSelected: String = "",
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
@@ -101,6 +102,7 @@ class SettingsStore(context: Context) {
             adguardServiceName = prefs[Keys.adguardServiceName].orEmpty(),
             adguardPauseMinutes = prefs[Keys.adguardPauseMinutes] ?: 30,
             wakeDevices = prefs[Keys.wakeDevices].orEmpty(),
+            cleartextHosts = prefs[Keys.cleartextHosts].orEmpty(),
             wakeSelected = prefs[Keys.wakeSelected].orEmpty(),
         )
     }
@@ -143,6 +145,12 @@ class SettingsStore(context: Context) {
         it[Keys.adguardServiceId] = serviceId
         it[Keys.adguardServiceName] = serviceName.trim().take(40)
         it[Keys.adguardPauseMinutes] = pauseMinutes.coerceIn(10, 60)
+    }
+
+    suspend fun setCleartextHost(hostPort: String, allowed: Boolean) = edit { prefs ->
+        val current = prefs[Keys.cleartextHosts].orEmpty().split('\n').map { host -> host.trim() }.filter { host -> host.isNotEmpty() }.toMutableSet()
+        if (allowed) current += hostPort.trim() else current -= hostPort.trim()
+        prefs[Keys.cleartextHosts] = current.joinToString("\n")
     }
 
     suspend fun setWakeDevices(encoded: String, selectedId: String) = edit {
@@ -188,6 +196,7 @@ class SettingsStore(context: Context) {
         val adguardServiceName = stringPreferencesKey("adguard_service_name")
         val adguardPauseMinutes = intPreferencesKey("adguard_pause_minutes")
         val wakeDevices = stringPreferencesKey("wake_devices")
+        val cleartextHosts = stringPreferencesKey("cleartext_hosts")
         val wakeSelected = stringPreferencesKey("wake_selected")
     }
 }

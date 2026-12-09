@@ -5,7 +5,6 @@ import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewFeature
 import androidx.work.WorkManager
 import dev.heems.labdeck.ui.browser.BrowserSessions
@@ -93,7 +92,7 @@ suspend fun eraseAllLocalData(
 
 fun androidProfileNames(): List<String> = runCatching {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return emptyList()
-    ProfileStore.getInstance().allProfileNames.toList()
+    labDeckProfiles().allProfileNames.toList()
 }.getOrDefault(emptyList())
 
 private fun deleteTree(file: File) {

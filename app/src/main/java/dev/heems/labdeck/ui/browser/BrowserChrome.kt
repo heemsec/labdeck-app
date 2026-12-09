@@ -3,7 +3,9 @@ package dev.heems.labdeck.ui.browser
 import android.content.Intent
 import androidx.core.net.toUri
 import android.webkit.WebView
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,12 +88,13 @@ fun BrowserScreen(
 ) {
     val scope = rememberCoroutineScope()
     val slot = sessions.slot(service.id)
-    var phase by remember(service.id) { mutableStateOf(if (slot.closed) BrowserPhase.Checking else slot.phase) }
+    var phase by remember(service.id) { mutableStateOf(slot.phase) }
     LaunchedEffect(phase) { slot.phase = phase }
     var blockedUrl by remember { mutableStateOf<Pair<String, String>?>(null) }
     var review by remember { mutableStateOf<Pair<HostKey, TrustDecision>?>(null) }
     val key = HostKey.from(service.url)
-    slot.hooks = BrowserSessions.Hooks(
+    SideEffect {
+        slot.hooks = BrowserSessions.Hooks(
         autoAcceptSameKey = { autoAcceptSameKey },
         onNavigationBlocked = { url, reason -> blockedUrl = url to reason },
         onTrust = { hostKey, decision, main ->
@@ -112,21 +115,30 @@ fun BrowserScreen(
             }
         },
         mainFrame = { key },
-    )
+        )
+    }
+    DisposableEffect(service.id) {
+        onDispose {
+            slot.hooks = BrowserSessions.Hooks()
+            sessions.screenGone(service.id)
+        }
+    }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
-        BrowserBar(title = service.name, lock = phase.lockText(), onClose = {
-            sessions.close(service.id)
-            onClose()
-        })
+        BrowserBar(title = service.name, lock = phase.lockText(), onClose = onClose)
         when (val current = phase) {
             BrowserPhase.Checking -> {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text("Checking certificate…", modifier = Modifier.padding(16.dp))
+                Text(
+                    if (service.url.startsWith("http://")) "Opening this service…" else "Checking certificate…",
+                    modifier = Modifier.padding(16.dp),
+                )
                 LaunchedEffect(service.id) {
-                    phase = withContext(Dispatchers.IO) {
+                    val next = withContext(Dispatchers.IO) {
                         openPhase(service, key, gate, pins, evaluator, probe, autoAcceptSameKey, onRenewed)
                     }
+                    if (next !is BrowserPhase.Page) sessions.prepareReload(service.id)
+                    phase = next
                 }
             }
             is BrowserPhase.Page -> AndroidView(

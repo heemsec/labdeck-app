@@ -69,4 +69,11 @@ class LocalDataEraseTest {
         assertFalse(settings.readNow().onboardingDone)
         db.close()
     }
+
+    @Test
+    fun deletingAServiceRecordsAProfileThatIsStillLoaded() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        dev.heems.labdeck.data.deleteServiceProfile(context, "svc") { listOf("svc-svc") }
+        assertTrue(PendingProfileWipe.read(context).contains("svc-svc"))
+    }
 }

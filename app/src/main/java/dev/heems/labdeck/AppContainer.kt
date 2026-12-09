@@ -70,7 +70,9 @@ class AppContainer(context: Context) {
         permitted = { localNetworkGranted() },
         vpnActive = { vpnActive() },
         onBlocked = ::recordBlocked,
-        postAlerts = { postHomelabAlerts(applicationContext, it) },
+        postAlerts = { alerts ->
+            if (dev.heems.labdeck.checks.alertsEnabled(applicationContext)) postHomelabAlerts(applicationContext, alerts)
+        },
         cancelAlert = { cancelHomelabAlert(applicationContext, it) },
         onFinished = {
             val app = applicationContext as? LabDeckApplication

@@ -40,16 +40,31 @@ class BrowserSessionsTest {
     }
 
     @Test
-    fun closingASessionAsksForAFreshCertificateCheck() {
+    fun leavingTheScreenResetsTheCertificateCheck() {
         val sessions = BrowserSessions()
         val activity = RuntimeEnvironment.getApplication()
         val first = sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
         sessions.slot("nas").phase = BrowserPhase.Page
-        sessions.close("nas")
-        assertNull(sessions.slot("nas").webView)
-        val second = sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
-        assertTrue(first !== second)
+        sessions.visibleId = "other"
+        sessions.screenGone("nas")
         assertEquals(BrowserPhase.Checking, sessions.slot("nas").phase)
+        assertSame(first, sessions.slot("nas").webView)
+        sessions.visibleId = "nas"
+        sessions.slot("nas").phase = BrowserPhase.Page
+        sessions.screenGone("nas")
+        assertEquals(BrowserPhase.Page, sessions.slot("nas").phase)
+    }
+
+    @Test
+    fun aNewWebViewResumesTimers() {
+        val sessions = BrowserSessions()
+        val activity = RuntimeEnvironment.getApplication()
+        val before = sessions.timerResumes
+        sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
+        assertEquals(before + 1, sessions.timerResumes)
+        sessions.pauseInBackground()
+        sessions.obtain("other", activity, "https://other.example.lab/") { WebView(it) }
+        assertEquals(before + 2, sessions.timerResumes)
     }
 
     @Test

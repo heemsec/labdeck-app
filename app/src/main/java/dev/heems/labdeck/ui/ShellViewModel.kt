@@ -53,9 +53,14 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     fun refresh() = viewModelScope.launch { container.engine.checkAll() }
     fun recheck(id: String) = viewModelScope.launch { container.engine.recheck(id) }
     fun delete(id: String) = viewModelScope.launch {
+        val existing = container.repository.servicesOnce().firstOrNull { it.id == id }
         val wasAdGuard = container.settings.readNow().adguardServiceId == id
         container.repository.delete(id)
         dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.invalidate(id)
+        dev.heems.labdeck.data.deleteServiceProfile(container.applicationContext, id)
+        existing?.let { service ->
+            dev.heems.labdeck.net.tls.HostKey.from(service.url)?.let { key -> container.pins.remove(key) }
+        }
         if (wasAdGuard) {
             container.settings.setAdGuard("", 30, "")
             container.secrets.remove(dev.heems.labdeck.security.SecretBox.ADGUARD)
@@ -114,6 +119,9 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         return container.repository.save(service).also { decision ->
             if (decision.allowed && previous != null && previous.url != service.url) {
                 dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.invalidate(service.id)
+                if (container.settings.readNow().adguardServiceId == service.id) {
+                    container.secrets.remove(dev.heems.labdeck.security.SecretBox.ADGUARD)
+                }
             }
             dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(container.applicationContext, container.repository.servicesOnce())
         }

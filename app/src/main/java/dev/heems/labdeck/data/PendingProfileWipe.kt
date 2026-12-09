@@ -1,6 +1,7 @@
 package dev.heems.labdeck.data
 
 import android.content.Context
+import androidx.annotation.RequiresFeature
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewFeature
 
@@ -44,14 +45,30 @@ object PendingProfileWipe {
 }
 
 /** Deletes profiles that are not loaded. Names that throw are returned for the next cold start. */
+@RequiresFeature(name = WebViewFeature.MULTI_PROFILE, enforcement = "androidx.webkit.WebViewFeature#isFeatureSupported")
+fun labDeckProfiles(): ProfileStore = ProfileStore.getInstance()
+
+@RequiresFeature(name = WebViewFeature.MULTI_PROFILE, enforcement = "androidx.webkit.WebViewFeature#isFeatureSupported")
+fun deleteNamedProfile(name: String) {
+    labDeckProfiles().deleteProfile(name)
+}
+
+fun deleteServiceProfile(
+    context: Context,
+    serviceId: String,
+    delete: (List<String>) -> List<String> = ::deleteUnloadedProfiles,
+) {
+    val failed = delete(listOf("svc-$serviceId"))
+    if (failed.isNotEmpty()) PendingProfileWipe.record(context, failed)
+}
+
 fun deleteUnloadedProfiles(names: List<String>): List<String> {
     if (names.isEmpty()) return emptyList()
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return emptyList()
-    val store = runCatching { ProfileStore.getInstance() }.getOrNull() ?: return names
     val failed = mutableListOf<String>()
     names.forEach { name ->
         try {
-            store.deleteProfile(name)
+            deleteNamedProfile(name)
         } catch (_: Exception) {
             failed += name
         }

@@ -140,6 +140,7 @@ fun LabDeckRoot(
     val paneDirective = rememberLabDeckPaneDirective()
     val destination = Destination.valueOf(destinationName)
     val sessions = viewModel<BrowserSessionModel>().sessions
+    sessions.visibleId = browserId
     val detailVisible = detailBackEnabled(
         destination.name,
         browserId != null,
@@ -149,7 +150,6 @@ fun LabDeckRoot(
     )
     BackHandler(enabled = detailVisible) {
         if (browserId != null && dev.heems.labdeck.ui.browser.BrowserNavigation.back()) return@BackHandler
-        browserId?.let { sessions.close(it) }
         browserId = null
         historyId = null
         editorId = null

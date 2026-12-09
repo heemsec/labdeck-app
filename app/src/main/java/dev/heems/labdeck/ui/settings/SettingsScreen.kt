@@ -352,7 +352,7 @@ fun SettingsScreen(
                                         profileNames = { dev.heems.labdeck.data.androidProfileNames() },
                                         deleteProfile = { name ->
                                             if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.MULTI_PROFILE)) {
-                                                runCatching { androidx.webkit.ProfileStore.getInstance().deleteProfile(name) }
+                                                runCatching { dev.heems.labdeck.data.deleteNamedProfile(name) }
                                             }
                                         },
                                         removeDynamicShortcuts = {

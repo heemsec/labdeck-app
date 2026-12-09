@@ -70,14 +70,40 @@ sealed class CleartextLogin {
     data class Refuse(val text: String) : CleartextLogin()
 }
 
-/** http logins follow LanGate. An allowlisted host warns. Any other host is refused. */
-fun cleartextLogin(url: String, gate: dev.heems.labdeck.net.LanGate): CleartextLogin {
+fun loginOrigin(url: String): String? {
+    val trimmed = url.trim()
+    val scheme = trimmed.substringBefore("://", "").lowercase()
+    if (scheme != "http" && scheme != "https") return null
+    val key = dev.heems.labdeck.net.tls.HostKey.from(trimmed) ?: return null
+    return "$scheme://${key.host}:${key.port}"
+}
+
+fun encodeAdGuardLogin(origin: String, user: String, pass: String): String = "$origin\n$user\n$pass"
+
+/** Null when the saved login may be sent. Otherwise the tile message, and nothing is sent. */
+fun savedLoginDecision(stored: String, url: String, allowlist: Set<String>): String? {
+    if (adGuardLoginFor(stored, url) == null) return "Check the saved login"
+    if (cleartextLogin(url, allowlist) is CleartextLogin.Refuse) return "Check the saved login"
+    return null
+}
+
+fun adGuardLoginFor(stored: String, url: String): Pair<String, String>? {
+    val origin = loginOrigin(url) ?: return null
+    val parts = stored.split('\n', limit = 3)
+    if (parts.size < 3 || parts[0] != origin) return null
+    return parts[1] to parts[2]
+}
+
+/** Plain http is refused unless this host:port was explicitly allowlisted. A LAN address is not enough. */
+fun cleartextLogin(url: String, allowlist: Set<String>): CleartextLogin {
     val trimmed = url.trim()
     if (!trimmed.startsWith("http://")) return CleartextLogin.Encrypted
-    return if (gate.decide(trimmed, asUrl = true).allowed) {
+    val origin = loginOrigin(trimmed) ?: return CleartextLogin.Refuse("Use an https address for this login.")
+    val hostPort = origin.removePrefix("http://")
+    return if (hostPort in allowlist) {
         CleartextLogin.Warn("This password is sent without encryption.")
     } else {
-        CleartextLogin.Refuse("This password would be sent without encryption, and that host is not allowed to use plain http.")
+        CleartextLogin.Refuse("Plain http is off for this host. The password is not sent until you allow it.")
     }
 }
 

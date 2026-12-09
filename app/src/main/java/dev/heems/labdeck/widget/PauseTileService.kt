@@ -70,9 +70,9 @@ private fun pauseNow(app: LabDeckApplication): String {
         .firstOrNull { it.id == settings.adguardServiceId }
         ?: return "Not set up"
     val stored = app.container.secrets.get(dev.heems.labdeck.security.SecretBox.ADGUARD).orEmpty()
-    if (stored.isBlank()) return "Check the saved login"
-    val user = stored.substringBefore('\n')
-    val pass = stored.substringAfter('\n', "")
+    val allowlist = settings.cleartextHosts.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    savedLoginDecision(stored, service.url, allowlist)?.let { return it }
+    val (user, pass) = adGuardLoginFor(stored, service.url) ?: return "Check the saved login"
     return pauseOnLan(
         app.container.gate,
         service.url,

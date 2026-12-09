@@ -73,11 +73,17 @@ class LanActionsTest {
         assertEquals("Couldn't pause the ad blocker", pauseMessage(500))
         assertEquals("192.168.1.255", pinnedWakeAddress(listOf("192.168.1.255"))?.hostAddress)
         assertEquals(null, pinnedWakeAddress(listOf("nas.example.lab")))
-        val allowedGate = LanGate(policy = { LanPolicy() }, resolver = HostResolver { listOf("192.168.1.20") })
-        val blockedGate = LanGate(policy = { LanPolicy() }, resolver = HostResolver { listOf("203.0.113.5") })
-        assertTrue(cleartextLogin("https://adguard.example.lab/", allowedGate) is CleartextLogin.Encrypted)
-        assertTrue(cleartextLogin("http://adguard.example.lab/", allowedGate) is CleartextLogin.Warn)
-        assertTrue(cleartextLogin("http://adguard.example.lab/", blockedGate) is CleartextLogin.Refuse)
+        assertTrue(cleartextLogin("https://adguard.example.lab/", emptySet()) is CleartextLogin.Encrypted)
+        assertTrue(cleartextLogin("http://adguard.example.lab/", emptySet()) is CleartextLogin.Refuse)
+        assertTrue(cleartextLogin("http://192.168.1.20/", emptySet()) is CleartextLogin.Refuse)
+        assertTrue(cleartextLogin("http://adguard.example.lab/", setOf("adguard.example.lab:80")) is CleartextLogin.Warn)
+        val saved = encodeAdGuardLogin("https://adguard.example.lab:443", "lab", "secret-value")
+        assertEquals("Check the saved login", savedLoginDecision(saved, "https://other.example.lab/", emptySet()))
+        assertEquals(null, savedLoginDecision(saved, "https://adguard.example.lab/", emptySet()))
+        assertEquals(
+            "Check the saved login",
+            savedLoginDecision(encodeAdGuardLogin("http://adguard.example.lab:80", "lab", "secret-value"), "http://adguard.example.lab/", emptySet()),
+        )
         assertFalse(allowed.contains("secret-value"))
     }
 }

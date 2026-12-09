@@ -1,6 +1,7 @@
 package dev.heems.labdeck.ui.browser
 
 import android.annotation.SuppressLint
+import androidx.annotation.RequiresFeature
 import android.net.Uri
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
@@ -169,10 +170,10 @@ fun configureWebView(
     log: BlockedRecorder,
 ) {
     if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-        WebViewCompat.setProfile(webView, "svc-$serviceId")
+        applyServiceProfile(webView, serviceId)
     }
     val cookies = if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-        WebViewCompat.getProfile(webView).cookieManager
+        serviceProfile(webView).cookieManager
     } else {
         android.webkit.CookieManager.getInstance()
     }
@@ -214,9 +215,17 @@ fun configureWebView(
     }
     if (WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)) {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            WebViewCompat.getProfile(webView).serviceWorkerController.setServiceWorkerClient(ProfileWorker(gate, log))
+            serviceProfile(webView).serviceWorkerController.setServiceWorkerClient(ProfileWorker(gate, log))
         } else {
             ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(LanGateServiceWorkerClient(gate, log))
         }
     }
 }
+
+@RequiresFeature(name = WebViewFeature.MULTI_PROFILE, enforcement = "androidx.webkit.WebViewFeature#isFeatureSupported")
+private fun applyServiceProfile(webView: WebView, serviceId: String) {
+    WebViewCompat.setProfile(webView, "svc-$serviceId")
+}
+
+@RequiresFeature(name = WebViewFeature.MULTI_PROFILE, enforcement = "androidx.webkit.WebViewFeature#isFeatureSupported")
+private fun serviceProfile(webView: WebView) = WebViewCompat.getProfile(webView)

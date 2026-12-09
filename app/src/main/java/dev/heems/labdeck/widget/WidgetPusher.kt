@@ -3,19 +3,15 @@ package dev.heems.labdeck.widget
 import android.content.Context
 import androidx.glance.appwidget.updateAll
 import dev.heems.labdeck.LabDeckApplication
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-
 object WidgetPusher {
     private val clock = WidgetPushClock()
+    private val lock = Any()
 
-    fun maybePush(context: Context, hash: Int, force: Boolean) {
-        pushWidget(clock, System.currentTimeMillis(), hash, force) {
-            CoroutineScope(Dispatchers.IO).launch {
-                runCatching { LabDeckWidget().updateAll(context.applicationContext) }
-            }
+    suspend fun push(context: Context, hash: Int, force: Boolean) {
+        val should = synchronized(lock) {
+            pushWidget(clock, System.currentTimeMillis(), hash, force) {}
         }
+        if (should) LabDeckWidget().updateAll(context.applicationContext)
     }
 }
 
@@ -31,5 +27,5 @@ suspend fun pushWidgetFrom(app: LabDeckApplication, force: Boolean) {
         System.currentTimeMillis(),
         away = widgetIsAway(phase.home, phase.vpn, phase.permitted),
     )
-    WidgetPusher.maybePush(app, snapshot.hashCode(), force)
+    WidgetPusher.push(app, snapshot.hashCode(), force)
 }

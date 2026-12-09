@@ -5,11 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,23 +50,13 @@ fun TileSetup(container: AppContainer) {
     var minutes by remember(settings.adguardPauseMinutes) { mutableStateOf(settings.adguardPauseMinutes) }
     var saved by remember { mutableStateOf<String?>(null) }
     val chosen = adguards.firstOrNull { it.id == selectedAdGuard }
-    var login by remember(chosen?.url) {
-        mutableStateOf(
-            if (chosen?.url?.trim()?.startsWith("http://") == true) {
-                CleartextLogin.Refuse("Checking whether this host can use plain http.")
-            } else {
-                CleartextLogin.Encrypted
-            },
-        )
-    }
-    LaunchedEffect(chosen?.url) {
-        val url = chosen?.url
-        login = if (url.isNullOrBlank()) {
-            CleartextLogin.Encrypted
-        } else {
-            withContext(Dispatchers.IO) { cleartextLogin(url, container.gate) }
-        }
-    }
+    var allowHttp by remember(chosen?.url) { mutableStateOf(false) }
+    val savedAllowlist = settings.cleartextHosts.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    val login = chosen?.let { service ->
+        val hostPort = loginOrigin(service.url)?.removePrefix("http://")
+        val allowlist = if (allowHttp && hostPort != null) savedAllowlist + hostPort else savedAllowlist
+        cleartextLogin(service.url, allowlist)
+    } ?: CleartextLogin.Encrypted
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Text("Wake a device")
         if (devices.isEmpty()) Text("Add a device, then pick it.")
@@ -143,7 +134,15 @@ fun TileSetup(container: AppContainer) {
             }
             when (val current = login) {
                 is CleartextLogin.Warn -> Text(current.text)
-                is CleartextLogin.Refuse -> Text(current.text)
+                is CleartextLogin.Refuse -> {
+                    Text(current.text)
+                    if (chosen?.url?.trim()?.startsWith("http://") == true) {
+                        Row {
+                            Checkbox(checked = allowHttp, onCheckedChange = { allowHttp = it })
+                            Text("Allow plain http for this host")
+                        }
+                    }
+                }
                 CleartextLogin.Encrypted -> Unit
             }
             Text("AdGuard has no read-only user. This is an admin login stored only in the keystore-backed secret box.")
@@ -163,8 +162,10 @@ fun TileSetup(container: AppContainer) {
                 if (user.isBlank() || pass.isBlank() || chosen == null) return@Button
                 if (login is CleartextLogin.Refuse) return@Button
                 val service = chosen
+                val origin = loginOrigin(service.url) ?: return@Button
                 scope.launch(Dispatchers.IO) {
-                    container.secrets.put(SecretBox.ADGUARD, "$user\n$pass")
+                    if (allowHttp) container.settings.setCleartextHost(origin.removePrefix("http://"), true)
+                    container.secrets.put(SecretBox.ADGUARD, encodeAdGuardLogin(origin, user, pass))
                     container.settings.setAdGuard(service.id, minutes, service.name)
                     setTileEnabled(context, PauseTileService::class.java, true)
                     withContext(Dispatchers.Main) { saved = "Pause tile uses ${service.name}" }
