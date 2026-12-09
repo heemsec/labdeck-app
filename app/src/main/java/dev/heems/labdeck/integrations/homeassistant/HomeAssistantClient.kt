@@ -1,0 +1,75 @@
+package dev.heems.labdeck.integrations.homeassistant
+
+import dev.heems.labdeck.integrations.CallFailure
+import dev.heems.labdeck.integrations.CallResult
+import dev.heems.labdeck.integrations.Wire
+import dev.heems.labdeck.integrations.WireRequest
+import dev.heems.labdeck.integrations.joinUrl
+import dev.heems.labdeck.integrations.jsonString
+import dev.heems.labdeck.integrations.replyFailure
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+data class HaState(val entityId: String, val state: String)
+
+enum class WakeWatch { Waiting, Up, TimedOut }
+
+class HomeAssistant(private val wire: Wire) {
+    fun state(base: String, token: String, entityId: String): CallResult<HaState> {
+        val reply = wire.exchange(
+            WireRequest(joinUrl(base, "/api/states/$entityId"), "GET", headers = bearer(token)),
+        )
+        if (reply is CallResult.Failed) return reply
+        val http = reply as CallResult.Ok
+        replyFailure(http.value.code)?.let { return CallResult.Failed(it) }
+        return parseState(http.value.body)?.let { CallResult.Ok(it) } ?: CallResult.Failed(CallFailure.MALFORMED)
+    }
+
+    fun wakePc(base: String, token: String, mac: String, pcIp: String): CallResult<Unit> =
+        post(base, token, "wake_on_lan/send_magic_packet", wakePayload(mac, pcIp))
+
+    fun turnOn(base: String, token: String, domain: String, entityId: String): CallResult<Unit> =
+        post(base, token, "$domain/turn_on", entityPayload(entityId))
+
+    fun vacuumStart(base: String, token: String, entityId: String): CallResult<Unit> =
+        post(base, token, "vacuum/start", entityPayload(entityId))
+
+    fun vacuumReturn(base: String, token: String, entityId: String): CallResult<Unit> =
+        post(base, token, "vacuum/return_to_base", entityPayload(entityId))
+
+    fun pressButton(base: String, token: String, entityId: String): CallResult<Unit> =
+        post(base, token, "button/press", entityPayload(entityId))
+
+    private fun post(base: String, token: String, action: String, body: String): CallResult<Unit> {
+        val reply = wire.exchange(
+            WireRequest(joinUrl(base, "/api/services/$action"), "POST", body, bearer(token)),
+        )
+        if (reply is CallResult.Failed) return reply
+        val http = reply as CallResult.Ok
+        return replyFailure(http.value.code)?.let { CallResult.Failed(it) } ?: CallResult.Ok(Unit)
+    }
+}
+
+fun wakePayload(mac: String, pcIp: String): String =
+    """{"mac":${jsonString(mac)},"broadcast_address":${jsonString(pcIp)}}"""
+
+fun entityPayload(entityId: String): String = """{"entity_id":${jsonString(entityId)}}"""
+
+fun wakeWatch(elapsedMs: Long, state: String?, limitMs: Long = 90_000): WakeWatch = when {
+    state == "on" -> WakeWatch.Up
+    elapsedMs >= limitMs -> WakeWatch.TimedOut
+    else -> WakeWatch.Waiting
+}
+
+private fun bearer(token: String) = mapOf("Authorization" to "Bearer $token")
+
+private val json = Json { ignoreUnknownKeys = true }
+
+private fun parseState(body: String): HaState? = runCatching {
+    val obj = json.parseToJsonElement(body).jsonObject
+    val id = obj["entity_id"]?.jsonPrimitive?.contentOrNull ?: return null
+    val state = obj["state"]?.jsonPrimitive?.contentOrNull ?: return null
+    HaState(id, state)
+}.getOrNull()

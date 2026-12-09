@@ -125,7 +125,7 @@ fun BrowserScreen(
     }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
-        BrowserBar(title = service.name, lock = phase.lockText(), onClose = onClose)
+        BrowserBar(title = service.name, lock = phase.lockText(service.url), onClose = onClose)
         when (val current = phase) {
             BrowserPhase.Checking -> {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -275,10 +275,11 @@ sealed interface BrowserPhase {
     data class Review(val host: HostKey, val decision: TrustDecision) : BrowserPhase
     data class Blocked(val url: String, val reason: String) : BrowserPhase
     data class Failed(val message: String) : BrowserPhase
-    fun lockText(): String = when (this) {
-        is Mismatch -> "Certificate changed"
-        is Blocked -> "Blocked"
-        is Page -> "Locked"
+    fun lockText(url: String = ""): String = when {
+        this is Page && url.trim().startsWith("http://") -> "Unencrypted"
+        this is Mismatch -> "Certificate changed"
+        this is Blocked -> "Blocked"
+        this is Page -> "Locked"
         else -> "Checking"
     }
 }

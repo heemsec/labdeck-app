@@ -128,7 +128,8 @@ fun LabDeckRoot(
     val paneDirective = rememberLabDeckPaneDirective(pane)
     val destination = Destination.valueOf(destinationName)
     val sessions = viewModel<BrowserSessionModel>().sessions
-    sessions.visibleId = browserShownId(destination.name, browserId)
+    val browserCovered = pane.twoPane.not() && (certHost != null || historyId != null || editorId != null)
+    sessions.visibleId = browserShownId(destination.name, browserId, browserCovered)
     val detailVisible = detailBackEnabled(
         destination.name,
         browserId != null,
@@ -412,9 +413,9 @@ private fun labDeckNavigationSuiteType(pane: PaneChoice): NavigationSuiteType =
     if (pane.nav == "BAR") NavigationSuiteType.NavigationBar else NavigationSuiteType.NavigationRail
 
 /** The browser is on screen only for Dashboard and Services. Other tabs must not keep it alive. */
-fun browserShownId(destination: String, browserId: String?): String? {
+fun browserShownId(destination: String, browserId: String?, covered: Boolean = false): String? {
     val ownsDetail = destination == "Dashboard" || destination == "Services"
-    return if (ownsDetail) browserId else null
+    return if (ownsDetail && !covered) browserId else null
 }
 
 fun detailBackEnabled(

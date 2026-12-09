@@ -17,5 +17,6 @@ class DetailBackTest {
         assertNull(browserShownId("Settings", "nas"))
         assertNull(browserShownId("Devices", "nas"))
         assertNull(browserShownId("Tools", "nas"))
+        assertNull(browserShownId("Dashboard", "nas", covered = true))
     }
 }

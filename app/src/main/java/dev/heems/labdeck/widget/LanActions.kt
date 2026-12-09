@@ -130,6 +130,9 @@ fun cleartextLogin(url: String, allowlist: Set<String>, lanAllowed: Boolean): Cl
     }
 }
 
+fun protectionJson(enabled: Boolean, durationMs: Long): String =
+    if (enabled) """{"enabled":true}""" else """{"enabled":false,"duration":$durationMs}"""
+
 data class PauseOutcome(val blocked: Boolean, val called: Boolean, val message: String)
 
 /**
@@ -141,6 +144,6 @@ fun pauseAdGuard(
     durationMs: Long,
 ): PauseOutcome {
     if (!allowed) return PauseOutcome(blocked = true, called = false, message = "That address is not on the LAN.")
-    val message = call("/control/protection", """{"enabled":false,"duration":$durationMs}""")
+    val message = call("/control/protection", protectionJson(enabled = false, durationMs))
     return PauseOutcome(blocked = false, called = message == "Paused", message = message)
 }

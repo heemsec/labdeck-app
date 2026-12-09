@@ -547,7 +547,7 @@ Slim top bar, `surface_container_high`, 48–56dp:
 
 - Leading: close, then Back / Forward (enabled state only).
 - Title: service name, Title Small, one line.
-- Cert lock icon, tinted by pin state (`primary` when pinned and matching, `status_slow` when cleartext or about to expire, `error` on mismatch).
+- Cert lock icon, tinted by pin state (`primary` when pinned and matching, `status_slow` when cleartext or about to expire, `error` on mismatch). An http page or integration shows the word Unencrypted. SPEC rule 8: the network security config permits cleartext, and code enforces it. LanGate blocks hosts outside the allowlist. A password or token over http also needs the per-origin opt-in.
 - Trailing: reload, desktop-mode toggle, overflow (Open externally, copy URL).
 
 The WebView is the content. No faux-browser brand chrome, no accent-colored address bar. Blocked navigation uses a full-pane message with “Copy link” and “Open in system browser” (confirm first), not a toast.
