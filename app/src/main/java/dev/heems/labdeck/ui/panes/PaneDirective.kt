@@ -1,15 +1,25 @@
 package dev.heems.labdeck.ui.panes
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowLayoutInfo
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -58,23 +68,49 @@ internal fun listBesideHinge(widthDp: Double, railDp: Double, hinge: VerticalHin
 fun panePartitions(widthDp: Double, heightDp: Double, tabletop: Boolean): Int =
     if (labDeckPane(widthDp, heightDp, tabletop).twoPane) 2 else 1
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+/** A vertical separating hinge from [WindowLayoutInfo], or null when the window has none. */
+fun verticalHingeOf(info: WindowLayoutInfo, density: Density): VerticalHinge? {
+    val feature = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull { fold ->
+        fold.orientation == FoldingFeature.Orientation.VERTICAL && fold.isSeparating
+    } ?: return null
+    return with(density) {
+        VerticalHinge(
+            leftDp = feature.bounds.left.toDp().value.toDouble(),
+            widthDp = feature.bounds.width().toDp().value.toDouble(),
+        )
+    }
+}
+
+/** Tabletop is a half-opened horizontal fold. It stays one pane. */
+fun windowIsTabletop(info: WindowLayoutInfo): Boolean =
+    info.displayFeatures.filterIsInstance<FoldingFeature>().any { fold ->
+        fold.orientation == FoldingFeature.Orientation.HORIZONTAL && fold.state == FoldingFeature.State.HALF_OPENED
+    }
+
 @Composable
-fun rememberLabDeckPaneDirective(): PaneScaffoldDirective {
-    val info = currentWindowAdaptiveInfoV2()
-    val container = LocalWindowInfo.current.containerSize
+fun rememberLabDeckPane(): PaneChoice {
+    val context = LocalContext.current
     val density = LocalDensity.current
+    val container = LocalWindowInfo.current.containerSize
+    val layoutInfo by produceState<WindowLayoutInfo?>(null, context) {
+        val activity = context.findActivity() ?: return@produceState
+        WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity).collect { value = it }
+    }
     val width = with(density) { container.width.toDp() }
     val height = with(density) { container.height.toDp() }
-    val hinge = info.windowPosture.hingeList
-        .firstOrNull { it.isVertical && it.isSeparating && !info.windowPosture.isTabletop }
-        ?.let { feature ->
-            VerticalHinge(
-                leftDp = with(density) { feature.bounds.left.toDp().value }.toDouble(),
-                widthDp = with(density) { feature.bounds.width.toDp().value }.toDouble(),
-            )
-        }
-    val choice = labDeckPane(width.value.toDouble(), height.value.toDouble(), info.windowPosture.isTabletop, hinge)
+    val info = layoutInfo
+    return labDeckPane(
+        width.value.toDouble(),
+        height.value.toDouble(),
+        info?.let(::windowIsTabletop) == true,
+        info?.let { verticalHingeOf(it, density) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun rememberLabDeckPaneDirective(choice: PaneChoice): PaneScaffoldDirective {
+    val info = currentWindowAdaptiveInfoV2()
     val base = calculatePaneScaffoldDirective(info)
     return remember(base, choice.twoPane, choice.spacerDp) {
         base.copy(
@@ -82,6 +118,15 @@ fun rememberLabDeckPaneDirective(): PaneScaffoldDirective {
             horizontalPartitionSpacerSize = choice.spacerDp.dp,
         )
     }
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
 }
 
 fun listPaneWidth(windowWidth: Dp): Dp = minOf(400.dp, windowWidth * 0.42f)

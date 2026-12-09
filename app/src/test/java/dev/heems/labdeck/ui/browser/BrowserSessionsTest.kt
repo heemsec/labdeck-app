@@ -44,19 +44,18 @@ class BrowserSessionsTest {
     }
 
     @Test
-    fun leavingTheScreenResetsTheCertificateCheck() {
+    fun closingDestroysTheWebViewAndTheOpenOneStays() {
         val sessions = BrowserSessions()
         val activity = RuntimeEnvironment.getApplication()
         val first = sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
         sessions.slot("nas").phase = BrowserPhase.Page
-        sessions.visibleId = "other"
-        sessions.screenGone("nas")
-        assertEquals(BrowserPhase.Checking, sessions.slot("nas").phase)
         assertSame(first, sessions.slot("nas").webView)
         sessions.visibleId = "nas"
-        sessions.slot("nas").phase = BrowserPhase.Page
         sessions.screenGone("nas")
-        assertEquals(BrowserPhase.Page, sessions.slot("nas").phase)
+        assertSame(first, sessions.slot("nas").webView)
+        sessions.visibleId = null
+        sessions.screenGone("nas")
+        assertTrue(sessions.webViews().isEmpty())
     }
 
     @Test
@@ -129,15 +128,18 @@ class BrowserSessionsTest {
         val factory = ViewModelProvider.AndroidViewModelFactory.getInstance(RuntimeEnvironment.getApplication())
         val model = ViewModelProvider(controller.get(), factory)[BrowserSessionModel::class.java]
         val view = model.sessions.obtain("nas", controller.get(), "https://nas.example.lab/") { WebView(it) }
+        val hidden = model.sessions.obtain("dns", controller.get(), "https://dns.example.lab/") { WebView(it) }
         model.sessions.visibleId = "nas"
         val resized = Configuration(controller.get().resources.configuration)
         resized.orientation = Configuration.ORIENTATION_LANDSCAPE
         resized.screenWidthDp = 800
         resized.screenHeightDp = 360
         controller.configurationChange(resized)
+        model.sessions.retainVisible()
         val again = ViewModelProvider(controller.get(), factory)[BrowserSessionModel::class.java]
         assertSame(model, again)
         assertSame(view, again.sessions.slot("nas").webView)
+        assertTrue(again.sessions.webViews().none { it === hidden })
         assertEquals("nas", again.sessions.visibleId)
         assertEquals(800, controller.get().resources.configuration.screenWidthDp)
     }

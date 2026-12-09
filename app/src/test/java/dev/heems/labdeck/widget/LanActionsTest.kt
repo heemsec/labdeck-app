@@ -87,4 +87,34 @@ class LanActionsTest {
         assertEquals("Check the saved login", savedLoginDecision(httpSaved, "http://203.0.113.5/", setOf("http://203.0.113.5:80"), lanAllowed = false))
         assertFalse(allowed.contains("secret-value"))
     }
+
+    @Test
+    fun anEditorOptInLetsThePauseSetupSave() {
+        val origin = "http://adguard.example.lab:80"
+        val saved = setOf(origin)
+        assertTrue(httpLoginOptedIn(saved, origin))
+        val kept = pauseLoginAllowlist(saved, origin, allowHttp = true)
+        assertTrue(cleartextLogin("http://adguard.example.lab/", kept, lanAllowed = true) is CleartextLogin.Warn)
+        val cleared = pauseLoginAllowlist(saved, origin, allowHttp = false)
+        assertTrue(cleartextLogin("http://adguard.example.lab/", cleared, lanAllowed = true) is CleartextLogin.Refuse)
+        assertFalse(httpLoginOptedIn(emptySet(), origin))
+    }
+
+    @Test
+    fun deleteAndAnOriginChangeNameTheOptInToRemove() {
+        assertEquals(
+            "http://adguard.example.lab:80",
+            cleartextOriginToForget("http://adguard.example.lab/control", null),
+        )
+        assertEquals(
+            "http://adguard.example.lab:80",
+            cleartextOriginToForget("http://adguard.example.lab/", "https://adguard.example.lab/"),
+        )
+        assertEquals(
+            "http://adguard.example.lab:80",
+            cleartextOriginToForget("http://adguard.example.lab/", "http://nas.example.lab/"),
+        )
+        assertNull(cleartextOriginToForget("http://adguard.example.lab/a", "http://adguard.example.lab/b"))
+        assertNull(cleartextOriginToForget("https://adguard.example.lab/", null))
+    }
 }

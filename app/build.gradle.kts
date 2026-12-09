@@ -125,11 +125,13 @@ dependencies {
     implementation(libs.androidx.work)
     implementation(libs.androidx.adaptive.layout)
     implementation(libs.androidx.adaptive.navigation)
+    implementation(libs.androidx.window)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(libs.tink.android)
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
@@ -137,4 +139,6 @@ dependencies {
     testImplementation(libs.robolectric)
     add("robolectricJars", "org.robolectric:android-all-instrumented:${libs.versions.robolectricAndroidAll.get()}")
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.window.testing)
 }

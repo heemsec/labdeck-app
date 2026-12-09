@@ -1,5 +1,6 @@
 package dev.heems.labdeck.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.annotation.RequiresFeature
 import androidx.webkit.ProfileStore
@@ -45,9 +46,11 @@ object PendingProfileWipe {
 }
 
 /** Deletes profiles that are not loaded. Names that throw are returned for the next cold start. */
+@SuppressLint("RequiresFeature")
 @RequiresFeature(name = WebViewFeature.MULTI_PROFILE, enforcement = "androidx.webkit.WebViewFeature#isFeatureSupported")
 fun labDeckProfiles(): ProfileStore = ProfileStore.getInstance()
 
+@SuppressLint("RequiresFeature")
 @RequiresFeature(name = WebViewFeature.MULTI_PROFILE, enforcement = "androidx.webkit.WebViewFeature#isFeatureSupported")
 fun deleteNamedProfile(name: String) {
     labDeckProfiles().deleteProfile(name)

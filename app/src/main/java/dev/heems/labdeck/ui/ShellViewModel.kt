@@ -59,6 +59,9 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.invalidate(id)
         dev.heems.labdeck.data.deleteServiceProfile(container.applicationContext, id)
         existing?.let { service ->
+            dev.heems.labdeck.widget.cleartextOriginToForget(service.url, null)?.let { origin ->
+                container.settings.setCleartextHost(origin, false)
+            }
             dev.heems.labdeck.net.tls.HostKey.from(service.url)?.let { key -> container.pins.remove(key) }
         }
         if (wasAdGuard) {
@@ -118,6 +121,9 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         val previous = container.repository.servicesOnce().firstOrNull { it.id == service.id }
         return container.repository.save(service).also { decision ->
             if (decision.allowed && previous != null && previous.url != service.url) {
+                dev.heems.labdeck.widget.cleartextOriginToForget(previous.url, service.url)?.let { origin ->
+                    container.settings.setCleartextHost(origin, false)
+                }
                 dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.invalidate(service.id)
                 if (container.settings.readNow().adguardServiceId == service.id) {
                     container.secrets.remove(dev.heems.labdeck.security.SecretBox.ADGUARD)

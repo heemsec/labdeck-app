@@ -47,6 +47,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.retainVisible()
+    }
+
     override fun onStart() {
         super.onStart()
         dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.resumeOpen()

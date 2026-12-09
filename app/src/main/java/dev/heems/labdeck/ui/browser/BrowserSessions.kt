@@ -66,13 +66,16 @@ class BrowserSessions(private val maxLive: Int = 3) {
         }
     }
 
-    /** The screen left composition. A pane move keeps the same visible id and does not reset the check. */
+    /** The screen left composition. A pane move keeps the visible view. Closing destroys it. */
     fun screenGone(id: String) {
         if (visibleId == id) return
-        val slot = slots[id] ?: return
-        slot.phase = BrowserPhase.Checking
-        slot.hooks = Hooks()
-        slot.webView?.onPause()
+        destroy(id)
+    }
+
+    /** A resize keeps the open page and drops every other one, so a closed page is not left paused. */
+    fun retainVisible() {
+        val keep = visibleId
+        slots.keys.toList().filter { it != keep }.forEach { destroy(it) }
     }
 
     fun detach(id: String) {

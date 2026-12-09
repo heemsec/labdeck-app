@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.ui.certs.CertificatesScreen
-import dev.heems.labdeck.ui.panes.labDeckPane
+import dev.heems.labdeck.ui.panes.rememberLabDeckPane
 import dev.heems.labdeck.ui.panes.rememberLabDeckPaneDirective
 import dev.heems.labdeck.ui.shortcuts.Entry
 import dev.heems.labdeck.ui.shortcuts.PendingEntryStore
@@ -127,17 +125,8 @@ fun LabDeckRoot(
             null -> Unit
         }
     }
-    val windowInfo = LocalWindowInfo.current
-    val density = LocalDensity.current
-    val tabletop = currentWindowAdaptiveInfoV2().windowPosture.isTabletop
-    val pane = with(density) {
-        labDeckPane(
-            windowInfo.containerSize.width.toDp().value.toDouble(),
-            windowInfo.containerSize.height.toDp().value.toDouble(),
-            tabletop,
-        )
-    }
-    val paneDirective = rememberLabDeckPaneDirective()
+    val pane = rememberLabDeckPane()
+    val paneDirective = rememberLabDeckPaneDirective(pane)
     val destination = Destination.valueOf(destinationName)
     val sessions = viewModel<BrowserSessionModel>().sessions
     sessions.visibleId = browserId

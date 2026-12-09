@@ -222,10 +222,12 @@ fun configureWebView(
     }
 }
 
+@SuppressLint("RequiresFeature")
 @RequiresFeature(name = WebViewFeature.MULTI_PROFILE, enforcement = "androidx.webkit.WebViewFeature#isFeatureSupported")
 private fun applyServiceProfile(webView: WebView, serviceId: String) {
     WebViewCompat.setProfile(webView, "svc-$serviceId")
 }
 
+@SuppressLint("RequiresFeature")
 @RequiresFeature(name = WebViewFeature.MULTI_PROFILE, enforcement = "androidx.webkit.WebViewFeature#isFeatureSupported")
 private fun serviceProfile(webView: WebView) = WebViewCompat.getProfile(webView)

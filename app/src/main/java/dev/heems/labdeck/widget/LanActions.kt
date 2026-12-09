@@ -70,6 +70,26 @@ sealed class CleartextLogin {
     data class Refuse(val text: String) : CleartextLogin()
 }
 
+/** True when this exact origin is already opted in for a plain HTTP login. */
+fun httpLoginOptedIn(allowlist: Set<String>, origin: String?): Boolean =
+    origin != null && origin in allowlist
+
+/** The allowlist the Pause setup screen checks. The checkbox adds or removes this origin. */
+fun pauseLoginAllowlist(saved: Set<String>, origin: String?, allowHttp: Boolean): Set<String> {
+    if (origin == null) return saved
+    return if (allowHttp) saved + origin else saved - origin
+}
+
+/**
+ * The saved plain-HTTP origin to remove. Delete passes a null next URL.
+ * A URL edit removes the old origin only when the scheme, host, or port changed.
+ */
+fun cleartextOriginToForget(previousUrl: String, nextUrl: String?): String? {
+    val previous = loginOrigin(previousUrl)?.takeIf { it.startsWith("http://") } ?: return null
+    if (nextUrl != null && loginOrigin(nextUrl) == previous) return null
+    return previous
+}
+
 fun loginOrigin(url: String): String? {
     val trimmed = url.trim()
     val scheme = trimmed.substringBefore("://", "").lowercase()
