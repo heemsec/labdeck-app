@@ -16,7 +16,7 @@ fun validateServiceFields(name: String, url: String, tags: String, timeoutMs: St
     val edited = normalizeServiceUrl(url)
     val scheme = edited.normalized?.substringBefore("://")?.lowercase()
     if (edited.result == ConfigResult.INVALID || edited.normalized.isNullOrBlank() || scheme !in setOf("http", "https")) {
-        issues += FieldIssue("url", "Use an http or https address on your network.")
+        issues += FieldIssue("url", "Use an http or https address.")
     } else {
         val normalized = edited.normalized
         if (normalized.length > 2048 || normalized.any { it.isISOControl() || it == '\\' }) {
@@ -45,7 +45,6 @@ fun quietHoursIssue(start: Int?, end: Int?): String? {
     if (start == null && end == null) return null
     if (start == null || end == null) return "Set both quiet hours, or clear them."
     if (start !in 0..1439 || end !in 0..1439) return "Quiet hours must be a time of day."
-    if (start == end) return null
     return null
 }
 

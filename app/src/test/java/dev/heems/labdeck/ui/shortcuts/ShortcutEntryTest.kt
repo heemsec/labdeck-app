@@ -49,6 +49,17 @@ class ShortcutEntryTest {
         assertTrue(started.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP != 0)
         assertTrue(started.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK == 0)
         assertTrue(controller.get().isFinishing)
+        assertTrue(PendingEntryStore.launchAccepted(started))
         assertEquals(Entry.Recheck, PendingEntryStore.take())
+    }
+
+    @Test
+    fun externalLaunchDoesNotCarryTheInternalToken() {
+        val external = Intent(ACTION_OPEN_SERVICE).putExtra(EXTRA_SERVICE_ID, "svc-1")
+        assertEquals(Entry.OpenService("svc-1"), EntryParser.parse(external))
+        assertTrue(!PendingEntryStore.launchAccepted(external))
+        PendingEntryStore.hold(Entry.OpenService("svc-1"), now = 1_000)
+        PendingEntryStore.drop()
+        assertNull(PendingEntryStore.take(1_100))
     }
 }

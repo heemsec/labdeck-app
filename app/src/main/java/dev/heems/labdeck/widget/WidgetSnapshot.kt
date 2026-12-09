@@ -78,3 +78,13 @@ fun tileLabel(permissionGranted: Boolean, configured: Boolean): Pair<Int, String
 }
 
 fun collapseUsesPendingIntent(sdk: Int): Boolean = sdk >= 34
+
+fun widgetIsAway(home: Boolean, vpn: Boolean, permitted: Boolean): Boolean =
+    !permitted || (!home && !vpn)
+
+/** 110dp widgets keep the header only. Taller widgets add rows that still fit. */
+fun widgetRowBudget(heightDp: Float): Int = when {
+    heightDp < 180f -> 0
+    heightDp < 220f -> 2
+    else -> 4
+}

@@ -35,6 +35,12 @@ data class LabSettings(
     val quietStartMinutes: Int? = null,
     val quietEndMinutes: Int? = null,
     val widgetServiceIds: List<String> = emptyList(),
+    val wakeLabel: String = "",
+    val wakeMac: String = "",
+    val wakeBroadcast: String = "",
+    val wakePort: Int = 9,
+    val adguardServiceId: String = "",
+    val adguardPauseMinutes: Int = 30,
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -84,6 +90,12 @@ class SettingsStore(context: Context) {
             quietStartMinutes = prefs[Keys.quietStartMinutes] ?: parseQuietClock(prefs[Keys.quietStart]),
             quietEndMinutes = prefs[Keys.quietEndMinutes] ?: parseQuietClock(prefs[Keys.quietEnd]),
             widgetServiceIds = prefs[Keys.widgetServices].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(4),
+            wakeLabel = prefs[Keys.wakeLabel].orEmpty(),
+            wakeMac = prefs[Keys.wakeMac].orEmpty(),
+            wakeBroadcast = prefs[Keys.wakeBroadcast].orEmpty(),
+            wakePort = prefs[Keys.wakePort] ?: 9,
+            adguardServiceId = prefs[Keys.adguardServiceId].orEmpty(),
+            adguardPauseMinutes = prefs[Keys.adguardPauseMinutes] ?: 30,
         )
     }
 
@@ -112,6 +124,18 @@ class SettingsStore(context: Context) {
 
     suspend fun setWidgetServices(ids: List<String>) = edit {
         it[Keys.widgetServices] = ids.take(4).joinToString(",")
+    }
+
+    suspend fun setWake(label: String, mac: String, broadcast: String, port: Int) = edit {
+        it[Keys.wakeLabel] = label.trim().take(40)
+        it[Keys.wakeMac] = mac.trim()
+        it[Keys.wakeBroadcast] = broadcast.trim()
+        it[Keys.wakePort] = port
+    }
+
+    suspend fun setAdGuard(serviceId: String, pauseMinutes: Int) = edit {
+        it[Keys.adguardServiceId] = serviceId
+        it[Keys.adguardPauseMinutes] = pauseMinutes.coerceIn(10, 60)
     }
 
     suspend fun setQuietHours(startMinutes: Int?, endMinutes: Int?) = edit {
@@ -144,5 +168,11 @@ class SettingsStore(context: Context) {
         val quietEndMinutes = intPreferencesKey("quiet_end_minutes")
         val historyMaintainedAt = longPreferencesKey("history_maintained_at")
         val widgetServices = stringPreferencesKey("widget_services")
+        val wakeLabel = stringPreferencesKey("wake_label")
+        val wakeMac = stringPreferencesKey("wake_mac")
+        val wakeBroadcast = stringPreferencesKey("wake_broadcast")
+        val wakePort = intPreferencesKey("wake_port")
+        val adguardServiceId = stringPreferencesKey("adguard_service")
+        val adguardPauseMinutes = intPreferencesKey("adguard_pause_minutes")
     }
 }

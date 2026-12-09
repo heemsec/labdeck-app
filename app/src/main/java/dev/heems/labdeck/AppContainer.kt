@@ -56,6 +56,8 @@ class AppContainer(context: Context) {
     val pinnedClients = PinnedClientFactory(gatedClient(gate, ::recordBlocked), pins, evaluator) { decision ->
         scope.launch { pins.renew(decision) }
     }
+    val sessions = dev.heems.labdeck.ui.browser.BrowserSessions()
+    val secrets = dev.heems.labdeck.security.SecretBox(applicationContext)
     val repository = LabDeckRepository(database, gate)
     val templateExamples = loadTemplate(applicationContext).services
     val engine = CheckEngine(
@@ -71,6 +73,10 @@ class AppContainer(context: Context) {
         onBlocked = ::recordBlocked,
         postAlerts = { postHomelabAlerts(applicationContext, it) },
         cancelAlert = { cancelHomelabAlert(applicationContext, it) },
+        onFinished = {
+            val app = applicationContext as? LabDeckApplication
+            if (app != null) dev.heems.labdeck.widget.pushWidgetFrom(app, force = false)
+        },
     )
 
     fun recordBlocked(host: String, port: Int, reasonCode: String, source: String) {

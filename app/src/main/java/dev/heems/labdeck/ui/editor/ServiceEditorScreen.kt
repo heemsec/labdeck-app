@@ -55,6 +55,8 @@ fun ServiceEditorScreen(
     var timeout by remember { mutableStateOf((existing?.timeoutMs ?: 5000).toString()) }
     var slow by remember { mutableStateOf((existing?.slowThresholdMs ?: 1000).toString()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var issues by remember { mutableStateOf(emptyList<dev.heems.labdeck.data.FieldIssue>()) }
+    fun fieldError(field: String) = issues.firstOrNull { it.field == field }?.message
     var pendingIcon by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -73,15 +75,18 @@ fun ServiceEditorScreen(
                 }) { Text(example.group) }
             }
         }
-        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.editor_name)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.editor_name)) }, isError = fieldError("name") != null, supportingText = { fieldError("name")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(group, { group = it }, label = { Text(stringResource(R.string.editor_group)) }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.editor_url)) }, modifier = Modifier.fillMaxWidth(), supportingText = {
-            val shown = normalizeServiceUrl(url).normalized
-            if (shown != null && shown != url.trim()) Text(stringResource(R.string.editor_will_save, shown))
+        OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.editor_url)) }, isError = fieldError("url") != null, modifier = Modifier.fillMaxWidth(), supportingText = {
+            val issue = fieldError("url")
+            if (issue != null) Text(issue) else {
+                val shown = normalizeServiceUrl(url).normalized
+                if (shown != null && shown != url.trim()) Text(stringResource(R.string.editor_will_save, shown))
+            }
         })
         OutlinedTextField(icon, { icon = it }, label = { Text("Icon") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(tags, { tags = it }, label = { Text("Tags") }, modifier = Modifier.fillMaxWidth(), supportingText = {
-            Text("Comma-separated. Search matches these as well as the name.")
+        OutlinedTextField(tags, { tags = it }, label = { Text("Tags") }, isError = fieldError("tags") != null, modifier = Modifier.fillMaxWidth(), supportingText = {
+            Text(fieldError("tags") ?: "Comma-separated. Search matches these as well as the name.")
         })
         Text("Icon order: your image, bundled mark, cached favicon, monogram.", style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -152,15 +157,13 @@ fun ServiceEditorScreen(
         }
         Text(ServiceIcons.all.joinToString("  ") { it.key }.take(180), style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(type, { type = it.uppercase() }, label = { Text("HTTP, TCP, or REACH") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(timeout, { timeout = it }, label = { Text("Timeout ms") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(slow, { slow = it }, label = { Text("Slow after ms") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(timeout, { timeout = it }, label = { Text("Timeout ms") }, isError = fieldError("timeout") != null, supportingText = { fieldError("timeout")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(slow, { slow = it }, label = { Text("Slow after ms") }, isError = fieldError("slow") != null, supportingText = { fieldError("slow")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = {
-            val issues = dev.heems.labdeck.data.validateServiceFields(name, url, tags, timeout, slow)
-            if (issues.isNotEmpty()) {
-                error = issues.first().message
-                return@Button
-            }
+            val found = dev.heems.labdeck.data.validateServiceFields(name, url, tags, timeout, slow)
+            issues = found
+            if (found.isNotEmpty()) return@Button
             val shown = normalizeServiceUrl(url).normalized ?: url.trim()
             url = shown
             scope.launch {
@@ -182,7 +185,9 @@ fun ServiceEditorScreen(
                 val decision = model.save(draft)
                 if (decision.allowed) {
                     pendingIcon?.let { bitmap ->
-                        dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(context, draft.id, bitmap, favicon = false)
+                        withContext(Dispatchers.IO) {
+                            dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(context, draft.id, bitmap, favicon = false)
+                        }
                         pendingIcon = null
                     }
                     onDone()

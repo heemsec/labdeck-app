@@ -26,6 +26,8 @@ class LocalDataEraseTest {
         icon.parentFile?.mkdirs()
         icon.writeText("icon")
         File(context.filesDir, "homelab.tinkkeyset").writeText("key")
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.notify(7, androidx.core.app.NotificationCompat.Builder(context, "status_down").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("down").build())
         val db = Room.inMemoryDatabaseBuilder(context, LabDeckDatabase::class.java).allowMainThreadQueries().build()
         db.services().upsert(
             ServiceEntity(
@@ -39,10 +41,27 @@ class LocalDataEraseTest {
         )
         val settings = SettingsStore(context)
         settings.setProbe("nas.example.lab")
-        eraseAllLocalData(context, db, settings)
+        var secrets = 0
+        var shortcuts = 0
+        var profiles = 0
+        eraseAllLocalData(
+            context,
+            db,
+            settings,
+            hooks = EraseHooks(
+                profileNames = { listOf("svc-nas", "Default") },
+                deleteProfile = { profiles += 1 },
+                removeDynamicShortcuts = { shortcuts += 1 },
+                clearSecrets = { secrets += 1 },
+            ),
+        )
         assertTrue(db.services().list().isEmpty())
         assertFalse(icon.exists())
-        assertFalse(File(context.filesDir, "homelab.tinkkeyset").exists())
+        assertTrue(File(context.filesDir, "homelab.tinkkeyset").exists())
+        assertEquals(1, secrets)
+        assertEquals(1, shortcuts)
+        assertEquals(1, profiles)
+        assertEquals(0, manager.activeNotifications.size)
         assertEquals("", settings.readNow().probeHost)
         assertFalse(settings.readNow().onboardingDone)
         db.close()

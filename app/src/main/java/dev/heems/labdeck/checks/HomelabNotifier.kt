@@ -76,7 +76,7 @@ const val EXTRA_OPEN_HISTORY = "dev.heems.labdeck.OPEN_HISTORY"
 const val EXTRA_OPEN_CERT = "dev.heems.labdeck.OPEN_CERT"
 
 private fun historyIntent(context: Context, serviceId: String): PendingIntent {
-    val intent = Intent(context, MainActivity::class.java).apply {
+    val intent = Intent(context, dev.heems.labdeck.ShortcutEntryActivity::class.java).apply {
         putExtra(EXTRA_OPEN_HISTORY, serviceId)
         flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
@@ -89,7 +89,7 @@ private fun historyIntent(context: Context, serviceId: String): PendingIntent {
 }
 
 private fun certIntent(context: Context, host: String): PendingIntent {
-    val intent = Intent(context, MainActivity::class.java).apply {
+    val intent = Intent(context, dev.heems.labdeck.ShortcutEntryActivity::class.java).apply {
         putExtra(EXTRA_OPEN_CERT, host)
         flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }

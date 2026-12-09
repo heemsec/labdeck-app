@@ -72,6 +72,7 @@ class CheckEngine(
     private val onBlocked: (String, Int, String, String) -> Unit,
     private val postAlerts: (List<PlannedAlert>) -> Unit = {},
     private val cancelAlert: (String) -> Unit = {},
+    private val onFinished: suspend () -> Unit = {},
 ) {
     private val mutex = Mutex()
     private val _phase = MutableStateFlow(CheckPhase())
@@ -84,6 +85,7 @@ class CheckEngine(
             withContext(Dispatchers.IO) {
                 runChecks()
                 maintainHistoryIfDue()
+                onFinished()
             }
         } finally {
             _phase.value = _phase.value.copy(checking = false, checkedAt = System.currentTimeMillis())

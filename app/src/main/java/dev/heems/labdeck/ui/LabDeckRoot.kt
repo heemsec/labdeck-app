@@ -1,7 +1,9 @@
 package dev.heems.labdeck.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalDensity
@@ -99,6 +101,12 @@ fun LabDeckRoot(
             onCertConsumed()
         }
     }
+    androidx.compose.runtime.LaunchedEffect(browserId, services) {
+        if (browserId != null && services.none { it.id == browserId }) browserId = null
+    }
+    androidx.compose.runtime.LaunchedEffect(historyId, services) {
+        if (historyId != null && services.none { it.id == historyId }) historyId = null
+    }
     androidx.compose.runtime.LaunchedEffect(entryTick) {
         when (val entry = PendingEntryStore.take()) {
             Entry.Recheck -> dashboard.refresh()
@@ -107,6 +115,14 @@ fun LabDeckRoot(
                 browserId = entry.id
             }
             is Entry.Destination -> destinationName = entry.name
+            is Entry.OpenHistory -> {
+                destinationName = Destination.Dashboard.name
+                historyId = entry.id
+            }
+            is Entry.OpenCert -> {
+                destinationName = Destination.Dashboard.name
+                certHost = entry.host
+            }
             null -> Unit
         }
     }
@@ -157,8 +173,15 @@ fun LabDeckRoot(
                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
+        val hideBar = paneDirective.maxHorizontalPartitions < 2 && browserId != null &&
+            (destination == Destination.Dashboard || destination == Destination.Services)
+        val navState = androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState()
+        androidx.compose.runtime.LaunchedEffect(hideBar) {
+            if (hideBar) navState.hide() else navState.show()
+        }
         NavigationSuiteScaffold(
             layoutType = labDeckNavigationSuiteType(),
+            state = navState,
             containerColor = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onBackground,
             navigationSuiteColors = NavigationSuiteDefaults.colors(
@@ -200,15 +223,15 @@ fun LabDeckRoot(
                     .fillMaxSize()
                     .statusBarsPadding(),
             ) {
-                val splitDetail = paneDirective.maxHorizontalPartitions >= 2 && settings.onboardingDone &&
-                    (destination == Destination.Dashboard || destination == Destination.Services)
+                val ownsDetail = destination == Destination.Dashboard || destination == Destination.Services
+                val splitDetail = paneDirective.maxHorizontalPartitions >= 2 && settings.onboardingDone && ownsDetail
                 when {
                     !settings.onboardingDone -> OnboardingScreen(shell, dashboard, Modifier.fillMaxSize())
-                    certHost != null && !splitDetail -> CertificatesScreen(certHost, onClose = { certHost = null }, modifier = Modifier.fillMaxSize())
-                    browserId != null && !splitDetail -> {
+                    certHost != null && ownsDetail && !splitDetail -> CertificatesScreen(certHost, onClose = { certHost = null }, modifier = Modifier.fillMaxSize())
+                    browserId != null && ownsDetail && !splitDetail -> {
                         val service = services.firstOrNull { it.id == browserId }
                         if (service == null) {
-                            browserId = null
+                            Text("That service is gone", modifier = Modifier.padding(16.dp))
                         } else {
                             BrowserScreen(
                                 service = service,
@@ -225,13 +248,14 @@ fun LabDeckRoot(
                                     container.recordBlocked(host, port, reason, source)
                                 },
                                 onClose = { browserId = null },
+                                sessions = container.sessions,
                             )
                         }
                     }
-                    historyId != null && !splitDetail -> {
+                    historyId != null && ownsDetail && !splitDetail -> {
                         val service = services.firstOrNull { it.id == historyId }
                         if (service == null) {
-                            historyId = null
+                            Text("That service is gone", modifier = Modifier.padding(16.dp))
                         } else {
                             HistoryScreen(
                                 service,
@@ -243,7 +267,7 @@ fun LabDeckRoot(
                             )
                         }
                     }
-                    editorId != null && !splitDetail -> ServiceEditorScreen(
+                    editorId != null && ownsDetail && !splitDetail -> ServiceEditorScreen(
                         existing = services.firstOrNull { it.id == editorId },
                         model = dashboard,
                         onDone = { editorId = null },
@@ -251,7 +275,7 @@ fun LabDeckRoot(
                     )
                     else -> if (splitDetail) {
                         Row(Modifier.fillMaxSize()) {
-                            Box(Modifier.width(pane.listDp.dp).fillMaxHeight()) {
+                            Box(Modifier.width(dev.heems.labdeck.ui.panes.listPaneWidth(with(density) { windowInfo.containerSize.width.toDp() })).fillMaxHeight()) {
                                 if (destination == Destination.Services) {
                                     ServicesScreen(
                                         services = services,
@@ -289,7 +313,7 @@ fun LabDeckRoot(
                                     certHost != null -> CertificatesScreen(certHost, onClose = { certHost = null })
                                     browserId != null -> {
                                         val service = services.firstOrNull { it.id == browserId }
-                                        if (service == null) browserId = null else BrowserScreen(
+                                        if (service == null) Text("That service is gone") else BrowserScreen(
                                             service = service,
                                             gate = container.gate,
                                             pins = container.pins,
@@ -304,14 +328,18 @@ fun LabDeckRoot(
                                                 container.recordBlocked(host, port, reason, source)
                                             },
                                             onClose = { browserId = null },
+                                sessions = container.sessions,
                                         )
                                     }
                                     historyId != null -> {
                                         val service = services.firstOrNull { it.id == historyId }
-                                        if (service == null) historyId = null else HistoryScreen(service, historySamples, historyHours, historyDays, { historyId = null })
+                                        if (service == null) Text("That service is gone") else HistoryScreen(service, historySamples, historyHours, historyDays, { historyId = null })
                                     }
                                     editorId != null -> ServiceEditorScreen(services.firstOrNull { it.id == editorId }, dashboard, { editorId = null })
-                                    else -> Text("Select a service", modifier = Modifier.padding(24.dp), style = MaterialTheme.typography.titleMedium)
+                                    else -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("Select a service", style = MaterialTheme.typography.titleMedium)
+                                        Text("Open one from the list.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                             }
                         }

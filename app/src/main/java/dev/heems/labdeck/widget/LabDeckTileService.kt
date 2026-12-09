@@ -28,6 +28,7 @@ class LabDeckTileService : TileService() {
     }
 
     @RequiresApi(34)
+    @SuppressLint("NewApi")
     private fun collapseWithPendingIntent(intent: Intent) {
         val pending = android.app.PendingIntent.getActivity(
             this,

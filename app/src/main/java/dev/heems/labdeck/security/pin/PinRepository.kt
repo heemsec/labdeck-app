@@ -34,6 +34,11 @@ class PinRepository(
 
     fun peek(key: HostKey): CertPinEntity? = _snapshot.value[key]
 
+    fun dropMemory() {
+        _snapshot.value = emptyMap()
+        _version.value += 1
+    }
+
     suspend fun approve(key: HostKey, observed: ObservedCert, mode: PinMode, allowExpired: Boolean) {
         val (pin, event) = PinRecords.approve(key, observed, mode, allowExpired, clock())
         pins.upsert(pin)

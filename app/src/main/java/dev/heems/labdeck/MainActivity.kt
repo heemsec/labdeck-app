@@ -11,9 +11,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.heems.labdeck.checks.EXTRA_OPEN_CERT
-import dev.heems.labdeck.checks.EXTRA_OPEN_HISTORY
-import dev.heems.labdeck.ui.shortcuts.EntryParser
 import dev.heems.labdeck.ui.shortcuts.PendingEntryStore
 import dev.heems.labdeck.ui.LabDeckRoot
 import dev.heems.labdeck.ui.LocalAppContainer
@@ -56,12 +53,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun accept(incoming: Intent?) {
-        openHistoryId = incoming?.getStringExtra(EXTRA_OPEN_HISTORY) ?: openHistoryId
-        openCertHost = incoming?.getStringExtra(EXTRA_OPEN_CERT) ?: openCertHost
-        val entry = EntryParser.parse(incoming)
-        if (entry != null) {
-            PendingEntryStore.hold(entry)
+        if (PendingEntryStore.launchAccepted(incoming)) {
             entryTick += 1
+        } else {
+            PendingEntryStore.drop()
         }
         setIntent(Intent(Intent.ACTION_MAIN))
     }

@@ -18,6 +18,7 @@ class StatusWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         if (!alertsEnabled(applicationContext)) return Result.success()
         try {
             withTimeout(60_000) { app.container.engine.checkAll() }
+            dev.heems.labdeck.widget.pushWidgetFrom(app, force = true)
         } catch (_: TimeoutCancellationException) {
             return Result.success()
         }

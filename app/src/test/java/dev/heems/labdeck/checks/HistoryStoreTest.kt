@@ -92,8 +92,15 @@ class HistoryStoreTest {
         assertTrue(measured > 0)
         assertTrue(measured < HISTORY_SIZE_LIMIT_BYTES)
         assertTrue(store.maintain(now, "UTC"))
-        val cutoff = historyRawCutoff(now, 7)
-        assertTrue(db.history().samples("svc").all { it.ts >= cutoff })
+        val kept = db.history().samples("svc")
+        val week = historyRawCutoff(now, 7)
+        assertTrue(kept.all { it.ts >= week })
+        val before = kept.size
+        assertTrue(store.maintain(now, "UTC", databaseBytes = HISTORY_SIZE_LIMIT_BYTES + 1))
+        val trimmed = db.history().samples("svc")
+        val threeDays = historyRawCutoff(now, 3)
+        assertTrue(trimmed.all { it.ts >= threeDays })
+        assertTrue(trimmed.size < before)
         db.close()
     }
 

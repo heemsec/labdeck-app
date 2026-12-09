@@ -54,8 +54,13 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     fun recheck(id: String) = viewModelScope.launch { container.engine.recheck(id) }
     fun delete(id: String) = viewModelScope.launch {
         container.repository.delete(id)
+        container.sessions.destroy(id)
         dev.heems.labdeck.ui.icons.FaviconStore.clear(container.applicationContext, id)
         dev.heems.labdeck.ui.shortcuts.disableServiceShortcut(container.applicationContext, id)
+        dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(
+            container.applicationContext,
+            container.repository.servicesOnce(),
+        )
         dev.heems.labdeck.checks.cancelHomelabAlert(container.applicationContext, "target:$id")
     }
     fun setFavorite(service: ServiceEntity, favorite: Boolean) = viewModelScope.launch {
@@ -92,8 +97,11 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     fun moveFavorite(services: List<ServiceEntity>, fromId: String, toId: String) = viewModelScope.launch {
         val favorites = services.filter { it.favorite }
         container.repository.saveOrder(dev.heems.labdeck.ui.services.reorderFavorites(favorites, fromId, toId))
+        dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(container.applicationContext, container.repository.servicesOnce())
     }
-    suspend fun save(service: ServiceEntity) = container.repository.save(service)
+    suspend fun save(service: ServiceEntity) = container.repository.save(service).also {
+        dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(container.applicationContext, container.repository.servicesOnce())
+    }
 
     companion object {
         fun factory(container: AppContainer) = object : ViewModelProvider.Factory {

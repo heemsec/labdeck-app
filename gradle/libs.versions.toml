@@ -20,6 +20,7 @@ robolectric = "4.16"
 testCore = "1.7.0"
 work = "2.11.0"
 glance = "1.2.0"
+tink = "1.17.0"
 okhttpTls = "5.5.1"
 
 [libraries]
@@ -49,6 +50,7 @@ androidx-adaptive-layout = { group = "androidx.compose.material3.adaptive", name
 androidx-adaptive-navigation = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation" }
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
+tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
 okhttp-tls = { group = "com.squareup.okhttp3", name = "okhttp-tls", version.ref = "okhttpTls" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "testCore" }

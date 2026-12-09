@@ -210,7 +210,22 @@ JDK 21 locally (CI still uses 17). `./gradlew assembleDebug lint testDebugUnitTe
 
 ### What Nick should see
 
-On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Dashboard and Services keep the list beside the open service. The widget can be placed from the launcher. The Quick Settings tile says Open LabDeck. Long-press the launcher icon for Recheck all and Services. Settings → Erase all data returns to the first-run screen after ERASE is typed. Support starts an email. Wake PC and AdGuard are not on the tile yet.
+On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Dashboard and Services keep the list beside the open service. The widget can be placed from the launcher. Quick Settings shows Open LabDeck. Wake a device and Pause ad blocker appear after they are saved in Settings. Long-press the launcher icon for Recheck all, Services, and favorite services. Settings → Erase all data returns to the first-run screen after ERASE is typed. Support starts an email.
+
+## 2026-12-09 — Phase 5 review fixes
+
+### What changed
+
+- Browser sessions keep one WebView per service across a pane change. Erase, delete, and pin removal clear SSL preferences on those views and on `svc-*` profiles.
+- The widget follows live status, including Away, pushes after checks, opens through the trampoline, and uses day/night status colors. The config activity returns `RESULT_OK` with the widget id. A 110 dp height shows no rows.
+- Shortcuts sync at process start and after save, delete, and reorder. `MainActivity` ignores shortcut, tile, and widget extras unless `ShortcutEntryActivity` issued the token. `PendingEntryStore` is locked, and a launch without that token calls `drop()`.
+- Wake a device and Pause ad blocker are disabled until configured. Wake is a LanGate-checked UDP magic packet. Pause is AdGuard's protection API through the pinned client, with the secret in Tink and Keystore.
+- Erase also cancels notifications and shortcuts, and clears secrets through the secret box and Keystore rather than by file name.
+- CI `push` is limited to `main`. The Robolectric SDK 34 jar name is read from the catalog's Robolectric artifact. A replaced pinned client closes the previous pool. The 64 MB guard test covers the over-limit path. `PaneDirectiveTest` runs all 12 pane vectors.
+
+### Verification
+
+`./gradlew testDebugUnitTest lintDebug processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`. 396 tests, 0 failures. Lint 0 errors. No new `uses-permission`. `versionCode` is still 2.
 
 ### Verification
 

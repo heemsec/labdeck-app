@@ -46,22 +46,34 @@ class PinnedClientFactory(
             .hostnameVerifier(verifier(key))
             .addNetworkInterceptor(BoundHostInterceptor(key))
             .build()
-        cache.put(key, version, client)?.let { evicted ->
+        cache.put(key, version, client).forEach { evicted ->
             evicted.connectionPool.evictAll()
             evicted.dispatcher.cancelAll()
         }
         return client
     }
 
+    fun clear() {
+        cache.drain().forEach { client ->
+            client.connectionPool.evictAll()
+            client.dispatcher.cancelAll()
+        }
+    }
+
     private fun verifier(key: HostKey) = HostnameVerifier { host, session ->
         when (pins.peek(key)?.mode) {
-            PinMode.LEAF.name -> host.equals(key.host, ignoreCase = true)
+            PinMode.LEAF.name -> host.equals(key.host, ignoreCase = true) && peerNameMatches(session, host)
             PinMode.LOCAL_CA.name, PinMode.SYSTEM.name -> {
                 val cert = session.peerCertificates.firstOrNull() as? X509Certificate ?: return@HostnameVerifier false
                 hostnameMatches(cert, host)
             }
             else -> false
         }
+    }
+
+    private fun peerNameMatches(session: javax.net.ssl.SSLSession, host: String): Boolean {
+        val cert = session.peerCertificates.firstOrNull() as? X509Certificate ?: return false
+        return hostnameMatches(cert, host)
     }
 }
 
@@ -75,11 +87,21 @@ internal class PinnedClientCache(private val maxSize: Int = 32) {
         cached.second
     }
 
-    fun put(key: HostKey, version: Long, client: OkHttpClient): OkHttpClient? = synchronized(map) {
-        map[key] = version to client
-        if (map.size <= maxSize) return null
-        val eldest = map.entries.first()
-        map.remove(eldest.key)
-        eldest.value.second
+    fun put(key: HostKey, version: Long, client: OkHttpClient): List<OkHttpClient> = synchronized(map) {
+        val previous = map.put(key, version to client)
+        val closing = mutableListOf<OkHttpClient>()
+        if (previous != null && previous.second !== client) closing += previous.second
+        if (map.size > maxSize) {
+            val eldest = map.entries.first()
+            map.remove(eldest.key)
+            if (eldest.value.second !== client && eldest.value.second !in closing) closing += eldest.value.second
+        }
+        closing
+    }
+
+    fun drain(): List<OkHttpClient> = synchronized(map) {
+        val clients = map.values.map { it.second }
+        map.clear()
+        clients
     }
 }

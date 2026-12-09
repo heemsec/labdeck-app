@@ -55,7 +55,11 @@
     <string name="settings_about">LabDeck runs on this phone. Hosts and tokens are added on the device, not shipped with the app.</string>
     <string name="settings_support">Support</string>
     <string name="settings_erase">Erase all data</string>
-    <string name="settings_erase_body">This removes services, history, pins, icons, and settings from this phone. Type ERASE to confirm.</string>
+    <string name="settings_erase_body">This removes services, history, pins, icons, each service WebView profile, shortcuts, and the home-screen widget from this phone. Type ERASE to confirm.</string>
+    <string name="widget_preview_count">3/4 up</string>
+    <string name="widget_preview_name">NAS</string>
+    <string name="tile_wake">Wake a device</string>
+    <string name="tile_pause">Pause ad blocker</string>
     <string name="settings_certificates">Certificates</string>
     <string name="tile_label">LabDeck</string>
     <string name="widget_description">Homelab status for the services you pick.</string>

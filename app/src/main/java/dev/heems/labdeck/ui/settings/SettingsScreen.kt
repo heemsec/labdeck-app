@@ -44,6 +44,7 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.BuildConfig
+import androidx.glance.appwidget.updateAll
 import dev.heems.labdeck.R
 import dev.heems.labdeck.data.BlockedRequestEntity
 import dev.heems.labdeck.net.ConfigResult
@@ -314,6 +315,7 @@ fun SettingsScreen(
                 text = { TimePicker(state) },
             )
         }
+        dev.heems.labdeck.widget.TileSetup(container)
         var eraseOpen by remember { mutableStateOf(false) }
         var eraseTyped by remember { mutableStateOf("") }
         TextButton(onClick = { eraseOpen = true; eraseTyped = "" }) {
@@ -339,12 +341,43 @@ fun SettingsScreen(
                         enabled = dev.heems.labdeck.data.erasePhraseMatches(eraseTyped),
                         onClick = {
                             scope.launch {
+                                val ids = container.repository.servicesOnce().map { "svc-${it.id}" }
                                 dev.heems.labdeck.data.eraseAllLocalData(
                                     context,
                                     container.database,
                                     container.settings,
+                                    container.sessions,
+                                    dev.heems.labdeck.data.EraseHooks(
+                                        profileNames = { dev.heems.labdeck.data.androidProfileNames() },
+                                        deleteProfile = { name ->
+                                            runCatching { androidx.webkit.ProfileStore.getInstance().deleteProfile(name) }
+                                        },
+                                        removeDynamicShortcuts = {
+                                            androidx.core.content.pm.ShortcutManagerCompat.removeAllDynamicShortcuts(context)
+                                        },
+                                        disablePinnedShortcuts = { pinned ->
+                                            androidx.core.content.pm.ShortcutManagerCompat.disableShortcuts(context, pinned, "Removed")
+                                        },
+                                        pinnedIds = { ids },
+                                        dropMemory = {
+                                            container.pins.dropMemory()
+                                            container.pinnedClients.clear()
+                                        },
+                                        clearSecrets = { container.secrets.clear() },
+                                        refreshWidget = {
+                                            runCatching {
+                                                kotlinx.coroutines.runBlocking {
+                                                    dev.heems.labdeck.widget.LabDeckWidget().updateAll(context)
+                                                }
+                                            }
+                                        },
+                                    ),
                                 )
                                 eraseOpen = false
+                                val restart = android.content.Intent(context, dev.heems.labdeck.MainActivity::class.java)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                                context.startActivity(restart)
+                                android.os.Process.killProcess(android.os.Process.myPid())
                             }
                         },
                     ) { Text(stringResource(R.string.settings_erase)) }

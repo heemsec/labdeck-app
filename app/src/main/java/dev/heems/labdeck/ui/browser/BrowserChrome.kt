@@ -81,9 +81,12 @@ fun BrowserScreen(
     onRenewed: (String) -> Unit,
     onBlocked: BlockedRecorder,
     onClose: () -> Unit,
+    sessions: BrowserSessions = BrowserSessions(),
 ) {
     val scope = rememberCoroutineScope()
-    var phase by remember(service.id) { mutableStateOf<BrowserPhase>(BrowserPhase.Checking) }
+    val slot = sessions.slot(service.id)
+    var phase by remember(service.id) { mutableStateOf(slot.phase) }
+    LaunchedEffect(phase) { slot.phase = phase }
     var blockedUrl by remember { mutableStateOf<Pair<String, String>?>(null) }
     var review by remember { mutableStateOf<Pair<HostKey, TrustDecision>?>(null) }
     val key = HostKey.from(service.url)
@@ -102,7 +105,8 @@ fun BrowserScreen(
             }
             is BrowserPhase.Page -> AndroidView(
                 factory = { context ->
-                    WebView(context).apply {
+                    sessions.obtain(service.id) {
+                        WebView(context).apply {
                         configureWebView(
                             this,
                             service.id,
@@ -133,11 +137,19 @@ fun BrowserScreen(
                             gate,
                             onBlocked,
                         )
-                        loadUrl(service.url)
-                        BrowserNavigation.bind(this)
+                        }
+                    }.also { view ->
+                        if (!slot.loaded) {
+                            view.loadUrl(service.url)
+                            slot.loaded = true
+                        }
+                        BrowserNavigation.bind(view)
                     }
                 },
-                onRelease = { BrowserNavigation.unbind(it) },
+                onRelease = { view ->
+                    (view.parent as? android.view.ViewGroup)?.removeView(view)
+                    BrowserNavigation.unbind(view)
+                },
                 modifier = Modifier.fillMaxSize(),
             )
             is BrowserPhase.Approve -> TofuSheet(

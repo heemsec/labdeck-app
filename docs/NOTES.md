@@ -223,12 +223,18 @@ Deferred to Phase 5: a real TLS handshake test for the pinned client (S4), and `
 
 Two panes only when the window is at least 800 dp wide and 480 dp tall, and not tabletop. `rememberLabDeckPaneDirective` copies that choice onto a `PaneScaffoldDirective` measured from `LocalWindowInfo.containerSize`. The list pane is `min(400dp, 42% of the width)`. A single-pane browser covers the list; back goes through WebView history first, then closes the detail. The navigation suite stays a bar when the window is narrow, short, or tabletop, and a rail otherwise.
 
-The Glance widget reads Room and shows up to four picked services. It does not open a socket. Wake PC and Pause AdGuard are not wired; the Quick Settings tile only opens LabDeck. Static shortcuts go through the non-exported `ShortcutEntryActivity`, which forwards a destination or a service id and finishes. `PendingEntryStore` drops a held entry after 120 seconds, and a cancelled unlock calls `drop()`.
+The list and the open service share one `BrowserSessions` WebView. Folding reparents that view and does not call `loadUrl` again. The browser is detail only on Dashboard and Services. A single-pane browser hides the navigation bar. Back still walks WebView history before it closes the detail.
 
-Settings has Certificates, Support, and Erase all data. Support opens `mailto:heems.sec@gmail.com`. Erase clears Room, DataStore, icon files, keyset files, Keystore aliases, WebView cookies and SSL preferences, and WorkManager jobs, then onboarding runs again. The confirmation text is `ERASE`.
+The Glance widget reads services, the latest results, and the check phase. Away follows the same home, VPN, and permission flags as the dashboard. A 110 dp-tall widget shows the header only, so the 250×110 size does not clip rows. Taps open the app or a service through `ShortcutEntryActivity`, with a service id and no URL. Status colors are day and night pairs that clear 4.5:1 on both surfaces. The config activity starts cancelled, preloads the pick, scrolls, and returns `RESULT_OK` with `EXTRA_APPWIDGET_ID`. Picks are stored per widget id. Checks and the 15-minute worker call `updateAll`.
 
-WorkManager stays for the 15-minute checker. Its foreground-service permission and `SystemForegroundService` are removed from the merged manifest. CI runs `.github/scripts/check-no-foreground-service.sh` after `processReleaseMainManifest`.
+Quick Settings has three tiles. Open LabDeck is always available. Wake a device and Pause ad blocker are `android:enabled="false"` until Settings saves a valid setup, then the component is enabled. Wake sends a UDP magic packet to the broadcast address and port the user entered, after LanGate accepts that address. Pause calls AdGuard Home `POST /control/protection` through LanGate and the pinned client. The username and password live in a Tink keyset whose master key is in Android Keystore, and they are not written to logs. No new permission was added.
 
-`versionCode` stays 2 until Phase 8.
+Static and dynamic shortcuts go through the non-exported `ShortcutEntryActivity`. It is the only writer of `PendingEntryStore`. `MainActivity` accepts that entry only when the launch carries the in-process token, and a launch without the token calls `drop()`. Notification taps use the trampoline too. The store is locked. There is no app lock until Phase 7, so `drop()` is not a cancelled unlock. Favorites are synced when the process starts and after save, delete, and reorder.
 
-Device checks still open: Fold window dp, a non-exported shortcut on One UI, and the tile subtitle. Wake, AdGuard, and the biometric lock stay later.
+Settings has Certificates, Support, and Erase all data. Support opens `mailto:heems.sec@gmail.com`. Erase clears Room, DataStore, icon files, the Tink secret box and Keystore aliases, each `svc-*` WebView profile, posted notifications, dynamic and pinned shortcuts, the widget picks, in-memory pins and clients, and WorkManager jobs, then restarts into onboarding. The confirmation text is `ERASE`.
+
+WorkManager stays for the 15-minute checker. Its foreground-service permission and `SystemForegroundService` are removed from the merged manifest. CI runs `.github/scripts/check-no-foreground-service.sh` after `processReleaseMainManifest`. Push CI is limited to `main`. Pull requests still run CI.
+
+`versionCode` stays 2 until Phase 8. The offline Robolectric jar name is read from the Robolectric 4.16 `DefaultSdkProvider` constants, and tests stay on SDK 34.
+
+Device checks still open: Fold window dp, a non-exported shortcut on One UI, and the tile subtitle on a real quick-settings panel. The biometric lock stays in Phase 7. The two-pane layout is still a row driven by the pane directive, not `NavigableListDetailPaneScaffold`.
