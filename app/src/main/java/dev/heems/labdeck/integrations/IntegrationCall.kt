@@ -51,7 +51,7 @@ class GatedWire(
                 else -> call.method(request.method, (request.body ?: "").toRequestBody(request.contentType.toMediaType()))
             }
             clientFor(request.url).newCall(call.build()).execute().use { response ->
-                CallResult.Ok(WireReply(response.code, response.body?.string().orEmpty()))
+                CallResult.Ok(WireReply(response.code, response.body.string()))
             }
         } catch (_: SocketTimeoutException) {
             CallResult.Failed(CallFailure.TIMEOUT)
