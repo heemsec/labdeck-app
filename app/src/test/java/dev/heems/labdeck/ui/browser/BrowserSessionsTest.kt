@@ -43,10 +43,12 @@ class BrowserSessionsTest {
     fun closingASessionAsksForAFreshCertificateCheck() {
         val sessions = BrowserSessions()
         val activity = RuntimeEnvironment.getApplication()
-        sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
+        val first = sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
         sessions.slot("nas").phase = BrowserPhase.Page
         sessions.close("nas")
-        assertTrue(sessions.slot("nas").closed)
+        assertNull(sessions.slot("nas").webView)
+        val second = sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
+        assertTrue(first !== second)
         assertEquals(BrowserPhase.Checking, sessions.slot("nas").phase)
     }
 

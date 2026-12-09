@@ -70,15 +70,15 @@ class BrowserSessions(private val maxLive: Int = 3) {
         slot.wrapper?.baseContext = view.context.applicationContext
     }
 
-    /** The browser was closed. The next open runs the certificate check again. */
+    /** Closing destroys the view. The next open creates a new one and checks the certificate again. */
     fun close(id: String) {
         val slot = slots[id] ?: return
-        slot.closed = true
-        slot.phase = BrowserPhase.Checking
-        slot.webView?.onPause()
-        if (slots.values.none { it.webView != null && !it.closed }) {
-            slot.webView?.pauseTimers()
+        val view = slot.webView
+        view?.onPause()
+        if (slots.values.none { it !== slot && it.webView != null }) {
+            view?.pauseTimers()
         }
+        destroy(id)
     }
 
     fun pauseInBackground() {

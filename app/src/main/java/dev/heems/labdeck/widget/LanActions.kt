@@ -70,12 +70,11 @@ sealed class CleartextLogin {
     data class Refuse(val text: String) : CleartextLogin()
 }
 
-fun cleartextLogin(url: String, cleartextPermitted: (String) -> Boolean): CleartextLogin {
+/** http logins follow LanGate. An allowlisted host warns. Any other host is refused. */
+fun cleartextLogin(url: String, gate: dev.heems.labdeck.net.LanGate): CleartextLogin {
     val trimmed = url.trim()
     if (!trimmed.startsWith("http://")) return CleartextLogin.Encrypted
-    val host = trimmed.removePrefix("http://").substringBefore('/').substringBefore(':')
-    if (host.isBlank()) return CleartextLogin.Refuse("Use an https address for this login.")
-    return if (cleartextPermitted(host)) {
+    return if (gate.decide(trimmed, asUrl = true).allowed) {
         CleartextLogin.Warn("This password is sent without encryption.")
     } else {
         CleartextLogin.Refuse("This password would be sent without encryption, and that host is not allowed to use plain http.")

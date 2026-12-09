@@ -47,23 +47,24 @@ import dev.heems.labdeck.security.pin.PinRepository
 import dev.heems.labdeck.ui.theme.LabDeckTheme
 import dev.heems.labdeck.ui.theme.LabDeckThemeMode
 import dev.heems.labdeck.ui.theme.LabDeckType
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 object BrowserNavigation {
-    private var view: android.webkit.WebView? = null
+    private var view: WeakReference<android.webkit.WebView>? = null
 
     fun bind(webView: android.webkit.WebView) {
-        view = webView
+        view = WeakReference(webView)
     }
 
     fun unbind(webView: android.webkit.WebView) {
-        if (view == webView) view = null
+        if (view?.get() == webView) view = null
     }
 
     fun back(): Boolean {
-        val web = view ?: return false
+        val web = view?.get() ?: return false
         if (!web.canGoBack()) return false
         web.goBack()
         return true

@@ -351,7 +351,9 @@ fun SettingsScreen(
                                     dev.heems.labdeck.data.EraseHooks(
                                         profileNames = { dev.heems.labdeck.data.androidProfileNames() },
                                         deleteProfile = { name ->
-                                            runCatching { androidx.webkit.ProfileStore.getInstance().deleteProfile(name) }
+                                            if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.MULTI_PROFILE)) {
+                                                runCatching { androidx.webkit.ProfileStore.getInstance().deleteProfile(name) }
+                                            }
                                         },
                                         removeDynamicShortcuts = {
                                             androidx.core.content.pm.ShortcutManagerCompat.removeAllDynamicShortcuts(context)

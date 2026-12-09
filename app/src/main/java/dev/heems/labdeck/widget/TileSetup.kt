@@ -1,7 +1,5 @@
 package dev.heems.labdeck.widget
 
-import android.security.NetworkSecurityPolicy
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +9,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +49,23 @@ fun TileSetup(container: AppContainer) {
     var minutes by remember(settings.adguardPauseMinutes) { mutableStateOf(settings.adguardPauseMinutes) }
     var saved by remember { mutableStateOf<String?>(null) }
     val chosen = adguards.firstOrNull { it.id == selectedAdGuard }
-    val login = chosen?.let { cleartextLogin(it.url) { host -> cleartextAllowed(host) } } ?: CleartextLogin.Encrypted
+    var login by remember(chosen?.url) {
+        mutableStateOf(
+            if (chosen?.url?.trim()?.startsWith("http://") == true) {
+                CleartextLogin.Refuse("Checking whether this host can use plain http.")
+            } else {
+                CleartextLogin.Encrypted
+            },
+        )
+    }
+    LaunchedEffect(chosen?.url) {
+        val url = chosen?.url
+        login = if (url.isNullOrBlank()) {
+            CleartextLogin.Encrypted
+        } else {
+            withContext(Dispatchers.IO) { cleartextLogin(url, container.gate) }
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Text("Wake a device")
         if (devices.isEmpty()) Text("Add a device, then pick it.")
@@ -126,9 +141,9 @@ fun TileSetup(container: AppContainer) {
                     label = { Text(service.name) },
                 )
             }
-            when (login) {
-                is CleartextLogin.Warn -> Text(login.text)
-                is CleartextLogin.Refuse -> Text(login.text)
+            when (val current = login) {
+                is CleartextLogin.Warn -> Text(current.text)
+                is CleartextLogin.Refuse -> Text(current.text)
                 CleartextLogin.Encrypted -> Unit
             }
             Text("AdGuard has no read-only user. This is an admin login stored only in the keystore-backed secret box.")
@@ -159,6 +174,3 @@ fun TileSetup(container: AppContainer) {
         saved?.let { Text(it) }
     }
 }
-
-private fun cleartextAllowed(host: String): Boolean =
-    if (Build.VERSION.SDK_INT >= 24) NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted(host) else true
