@@ -4,6 +4,8 @@ LabDeck is a private homelab dashboard for Android. It runs on the phone and is 
 
 The project is generic. Real hosts, addresses, and tokens stay on the device. The example catalog in `app/src/main/assets/template.json` uses `example.lab` and `192.168.1.x` placeholders only.
 
+LabDeck adapts to any phone or tablet, with extra hinge handling on foldables. Two panes appear only when the window is at least 800 dp wide and 480 dp tall. Rotate and resize on any phone or tablet.
+
 ## Status
 
 Phase 2 is the LAN dashboard. `LanGate` allows private addresses and the suffixes `lab`, `home.arpa`, and `internal`, and blocks everything else, including public names that resolve to a private address only when the preflight sees a second disallowed answer. The dashboard shows service health, a fleet strip, and groups. Theme choice is saved. The in-app browser, history charts, integrations, and the list-detail layout are later phases.

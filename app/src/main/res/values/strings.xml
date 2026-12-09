@@ -4,6 +4,8 @@
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_services">Services</string>
     <string name="services_shortcut">Services</string>
+    <string name="shortcut_recheck">Recheck all</string>
+    <string name="shortcut_removed">Service removed</string>
     <string name="nav_devices">Devices</string>
     <string name="nav_tools">Tools</string>
     <string name="nav_settings">Settings</string>
@@ -51,5 +53,15 @@
     <string name="settings_version">Version %1$s</string>
     <string name="settings_package">Package %1$s</string>
     <string name="settings_about">LabDeck runs on this phone. Hosts and tokens are added on the device, not shipped with the app.</string>
+    <string name="settings_support">Support</string>
+    <string name="settings_erase">Erase all data</string>
+    <string name="settings_erase_body">This removes services, history, pins, icons, each service WebView profile, shortcuts, and the home-screen widget from this phone. Type ERASE to confirm.</string>
+    <string name="widget_preview_count">3/4 up</string>
+    <string name="widget_preview_name">NAS</string>
+    <string name="tile_wake">Wake a device</string>
+    <string name="tile_pause">Pause ad blocker</string>
+    <string name="settings_certificates">Certificates</string>
+    <string name="tile_label">LabDeck</string>
+    <string name="widget_description">Homelab status for the services you pick.</string>
     <string name="settings_licenses">Manrope and IBM Plex Mono are included under the SIL Open Font License. Navigation symbols are Material Symbols, Apache 2.0. Service logos are from selfh.st/icons (CC BY 4.0), converted to vector drawables. Logos identify services only and do not imply endorsement. To request removal of a mark, open a GitHub issue titled Takedown.</string>
 </resources>

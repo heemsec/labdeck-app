@@ -1,6 +1,20 @@
 package dev.heems.labdeck.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp
+import dev.heems.labdeck.ui.certs.CertificatesScreen
+import dev.heems.labdeck.ui.panes.PaneChoice
+import dev.heems.labdeck.ui.panes.rememberLabDeckPane
+import dev.heems.labdeck.ui.panes.rememberLabDeckPaneDirective
+import dev.heems.labdeck.ui.shortcuts.Entry
+import dev.heems.labdeck.ui.shortcuts.PendingEntryStore
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -9,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
@@ -20,11 +33,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.heems.labdeck.ui.browser.BrowserSessionModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.window.core.layout.WindowSizeClass
 import dev.heems.labdeck.ui.browser.BlockedRecorder
 import dev.heems.labdeck.ui.browser.BrowserScreen
 import dev.heems.labdeck.ui.history.HistoryScreen
@@ -53,6 +66,9 @@ fun LabDeckRoot(
     startDestination: String = Destination.Dashboard.name,
     openHistoryId: String? = null,
     onHistoryConsumed: () -> Unit = {},
+    openCertHost: String? = null,
+    onCertConsumed: () -> Unit = {},
+    entryTick: Int = 0,
 ) {
     val container = LocalAppContainer.current
     val shell: ShellViewModel = viewModel(factory = ShellViewModel.factory(container))
@@ -69,6 +85,7 @@ fun LabDeckRoot(
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var browserId by rememberSaveable { mutableStateOf<String?>(null) }
     var historyId by rememberSaveable { mutableStateOf<String?>(null) }
+    var certHost by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val sampleFlow = androidx.compose.runtime.remember(historyId) { dashboard.samplesOf(historyId) }
     val hourFlow = androidx.compose.runtime.remember(historyId) { dashboard.hoursOf(historyId) }
@@ -76,13 +93,62 @@ fun LabDeckRoot(
     val historySamples by sampleFlow.collectAsStateWithLifecycle(emptyList())
     val historyHours by hourFlow.collectAsStateWithLifecycle(emptyList())
     val historyDays by dayFlow.collectAsStateWithLifecycle(emptyList())
+    androidx.compose.runtime.LaunchedEffect(openCertHost) {
+        if (openCertHost != null) {
+            certHost = openCertHost
+            onCertConsumed()
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(browserId, services) {
+        if (browserId != null && services.none { it.id == browserId }) browserId = null
+    }
+    androidx.compose.runtime.LaunchedEffect(historyId, services) {
+        if (historyId != null && services.none { it.id == historyId }) historyId = null
+    }
+    androidx.compose.runtime.LaunchedEffect(entryTick) {
+        when (val entry = PendingEntryStore.take()) {
+            Entry.Recheck -> dashboard.refresh()
+            is Entry.OpenService -> {
+                destinationName = Destination.Services.name
+                browserId = entry.id
+            }
+            is Entry.Destination -> destinationName = entry.name
+            is Entry.OpenHistory -> {
+                destinationName = Destination.Dashboard.name
+                historyId = entry.id
+            }
+            is Entry.OpenCert -> {
+                destinationName = Destination.Dashboard.name
+                certHost = entry.host
+            }
+            null -> Unit
+        }
+    }
+    val pane = rememberLabDeckPane()
+    val paneDirective = rememberLabDeckPaneDirective(pane)
+    val destination = Destination.valueOf(destinationName)
+    val sessions = viewModel<BrowserSessionModel>().sessions
+    sessions.visibleId = browserShownId(destination.name, browserId)
+    val detailVisible = detailBackEnabled(
+        destination.name,
+        browserId != null,
+        historyId != null,
+        editorId != null,
+        certHost != null,
+    )
+    BackHandler(enabled = detailVisible) {
+        if (browserId != null && dev.heems.labdeck.ui.browser.BrowserNavigation.back()) return@BackHandler
+        browserId = null
+        historyId = null
+        editorId = null
+        certHost = null
+    }
     androidx.compose.runtime.LaunchedEffect(openHistoryId) {
         if (!openHistoryId.isNullOrBlank()) {
             historyId = openHistoryId
             onHistoryConsumed()
         }
     }
-    val destination = Destination.valueOf(destinationName)
     val themeMode = settings.themeMode
 
     LabDeckTheme(
@@ -105,8 +171,15 @@ fun LabDeckRoot(
                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
+        val hideBar = paneDirective.maxHorizontalPartitions < 2 && browserId != null &&
+            (destination == Destination.Dashboard || destination == Destination.Services)
+        val navState = androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState()
+        androidx.compose.runtime.LaunchedEffect(hideBar) {
+            if (hideBar) navState.hide() else navState.show()
+        }
         NavigationSuiteScaffold(
-            layoutType = labDeckNavigationSuiteType(),
+            layoutType = labDeckNavigationSuiteType(pane),
+            state = navState,
             containerColor = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onBackground,
             navigationSuiteColors = NavigationSuiteDefaults.colors(
@@ -148,12 +221,15 @@ fun LabDeckRoot(
                     .fillMaxSize()
                     .statusBarsPadding(),
             ) {
+                val ownsDetail = destination == Destination.Dashboard || destination == Destination.Services
+                val splitDetail = paneDirective.maxHorizontalPartitions >= 2 && settings.onboardingDone && ownsDetail
                 when {
                     !settings.onboardingDone -> OnboardingScreen(shell, dashboard, Modifier.fillMaxSize())
-                    browserId != null -> {
+                    certHost != null && ownsDetail && !splitDetail -> CertificatesScreen(certHost, onClose = { certHost = null }, modifier = Modifier.fillMaxSize())
+                    browserId != null && ownsDetail && !splitDetail -> {
                         val service = services.firstOrNull { it.id == browserId }
                         if (service == null) {
-                            browserId = null
+                            Text("That service is gone", modifier = Modifier.padding(16.dp))
                         } else {
                             BrowserScreen(
                                 service = service,
@@ -170,13 +246,14 @@ fun LabDeckRoot(
                                     container.recordBlocked(host, port, reason, source)
                                 },
                                 onClose = { browserId = null },
+                                sessions = sessions,
                             )
                         }
                     }
-                    historyId != null -> {
+                    historyId != null && ownsDetail && !splitDetail -> {
                         val service = services.firstOrNull { it.id == historyId }
                         if (service == null) {
-                            historyId = null
+                            Text("That service is gone", modifier = Modifier.padding(16.dp))
                         } else {
                             HistoryScreen(
                                 service,
@@ -188,13 +265,83 @@ fun LabDeckRoot(
                             )
                         }
                     }
-                    editorId != null -> ServiceEditorScreen(
+                    editorId != null && ownsDetail && !splitDetail -> ServiceEditorScreen(
                         existing = services.firstOrNull { it.id == editorId },
                         model = dashboard,
                         onDone = { editorId = null },
                         modifier = Modifier.fillMaxSize(),
                     )
-                    else -> when (destination) {
+                    else -> if (splitDetail) {
+                        Row(Modifier.fillMaxSize()) {
+                            Box(Modifier.width(pane.listDp.dp).fillMaxHeight()) {
+                                if (destination == Destination.Services) {
+                                    ServicesScreen(
+                                        services = services,
+                                        latest = results.associateBy { it.targetId },
+                                        grid = settings.servicesGrid,
+                                        onGridChange = shell::setServicesGrid,
+                                        onClearRecents = dashboard::clearRecents,
+                                        onOpen = { service ->
+                                            dashboard.markOpened(service.id)
+                                            browserId = service.id
+                                        },
+                                        onEdit = { editorId = it },
+                                        onToggleFavorite = { dashboard.setFavorite(it, !it.favorite) },
+                                        onMoveFavorite = { from, to -> dashboard.moveFavorite(services, from, to) },
+                                        onHistory = { historyId = it.id },
+                                        samples = samples,
+                                        onAdd = { editorId = "new" },
+                                    )
+                                } else {
+                                    DashboardScreen(
+                                        onAdd = { editorId = "new" },
+                                        onEdit = { editorId = it },
+                                        onOpen = {
+                                            dashboard.markOpened(it)
+                                            browserId = it
+                                        },
+                                        onHistory = { historyId = it },
+                                        samples = samples,
+                                    )
+                                }
+                            }
+                            Box(Modifier.width(pane.spacerDp.dp))
+                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                                when {
+                                    certHost != null -> CertificatesScreen(certHost, onClose = { certHost = null })
+                                    browserId != null -> {
+                                        val service = services.firstOrNull { it.id == browserId }
+                                        if (service == null) Text("That service is gone") else BrowserScreen(
+                                            service = service,
+                                            gate = container.gate,
+                                            pins = container.pins,
+                                            evaluator = container.evaluator,
+                                            probe = container.probe,
+                                            autoAcceptSameKey = settings.autoAcceptSameKey,
+                                            onRenewed = { host ->
+                                                val text = "Certificate renewed for $host (same key)"
+                                                if (container.renewalNotice.value != text) container.renewalNotice.value = text
+                                            },
+                                            onBlocked = BlockedRecorder { host, port, reason, source ->
+                                                container.recordBlocked(host, port, reason, source)
+                                            },
+                                            onClose = { browserId = null },
+                                sessions = sessions,
+                                        )
+                                    }
+                                    historyId != null -> {
+                                        val service = services.firstOrNull { it.id == historyId }
+                                        if (service == null) Text("That service is gone") else HistoryScreen(service, historySamples, historyHours, historyDays, { historyId = null })
+                                    }
+                                    editorId != null -> ServiceEditorScreen(services.firstOrNull { it.id == editorId }, dashboard, { editorId = null })
+                                    else -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("Select a service", style = MaterialTheme.typography.titleMedium)
+                                        Text("Open one from the list.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    } else when (destination) {
                         Destination.Services -> ServicesScreen(
                             services = services,
                             latest = results.associateBy { it.targetId },
@@ -247,6 +394,7 @@ fun LabDeckRoot(
                             suffixes = settings.suffixes,
                             onSuffixesChange = shell::setSuffixes,
                             blocked = blocked,
+                            onOpenCertificates = { certHost = "" },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -260,14 +408,24 @@ fun LabDeckRoot(
  * Bar when the window is short, narrow, or tabletop. Rail otherwise.
  * Expanded width stays a rail, not a drawer.
  */
-@Composable
-private fun labDeckNavigationSuiteType(): NavigationSuiteType {
-    val info = currentWindowAdaptiveInfoV2()
-    val size = info.windowSizeClass
-    val compact = !size.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) ||
-        !size.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND) ||
-        info.windowPosture.isTabletop
-    return if (compact) NavigationSuiteType.NavigationBar else NavigationSuiteType.NavigationRail
+private fun labDeckNavigationSuiteType(pane: PaneChoice): NavigationSuiteType =
+    if (pane.nav == "BAR") NavigationSuiteType.NavigationBar else NavigationSuiteType.NavigationRail
+
+/** The browser is on screen only for Dashboard and Services. Other tabs must not keep it alive. */
+fun browserShownId(destination: String, browserId: String?): String? {
+    val ownsDetail = destination == "Dashboard" || destination == "Services"
+    return if (ownsDetail) browserId else null
+}
+
+fun detailBackEnabled(
+    destination: String,
+    browserOpen: Boolean,
+    historyOpen: Boolean,
+    editorOpen: Boolean,
+    certOpen: Boolean,
+): Boolean {
+    val ownsDetail = destination == "Dashboard" || destination == "Services"
+    return ownsDetail && (browserOpen || historyOpen || editorOpen || certOpen)
 }
 
 @Preview(name = "Phone", widthDp = 390, heightDp = 844, showBackground = true, backgroundColor = 0xFF0F1012)

@@ -66,6 +66,10 @@ class LabDeckRepository(
     fun daysOf(id: String) = database.history().observeDays(id)
     fun recentSamples() = database.history().observeRecentSamples()
 
+    suspend fun servicesOnce() = database.services().list()
+
+    suspend fun latestOnce() = database.results().latestAll()
+
     suspend fun saveOrder(services: List<ServiceEntity>) {
         services.forEach { database.services().upsert(it) }
     }

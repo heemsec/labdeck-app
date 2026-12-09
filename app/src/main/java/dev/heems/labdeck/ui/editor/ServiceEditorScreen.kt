@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,15 +47,19 @@ fun ServiceEditorScreen(
     val container = LocalAppContainer.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf(existing?.name ?: "") }
-    var group by remember { mutableStateOf(existing?.groupName ?: "Server") }
-    var url by remember { mutableStateOf(existing?.url ?: "") }
-    var icon by remember { mutableStateOf(existing?.iconKey ?: "") }
-    var tags by remember { mutableStateOf(existing?.tags ?: "") }
-    var type by remember { mutableStateOf(existing?.checkType ?: CheckType.HTTP.name) }
-    var timeout by remember { mutableStateOf((existing?.timeoutMs ?: 5000).toString()) }
-    var slow by remember { mutableStateOf((existing?.slowThresholdMs ?: 1000).toString()) }
+    val draft = existing?.id ?: "new"
+    var name by rememberSaveable(draft) { mutableStateOf(existing?.name ?: "") }
+    var group by rememberSaveable(draft) { mutableStateOf(existing?.groupName ?: "Server") }
+    var url by rememberSaveable(draft) { mutableStateOf(existing?.url ?: "") }
+    var icon by rememberSaveable(draft) { mutableStateOf(existing?.iconKey ?: "") }
+    var tags by rememberSaveable(draft) { mutableStateOf(existing?.tags ?: "") }
+    var type by rememberSaveable(draft) { mutableStateOf(existing?.checkType ?: CheckType.HTTP.name) }
+    var timeout by rememberSaveable(draft) { mutableStateOf((existing?.timeoutMs ?: 5000).toString()) }
+    var slow by rememberSaveable(draft) { mutableStateOf((existing?.slowThresholdMs ?: 1000).toString()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var issues by remember { mutableStateOf(emptyList<dev.heems.labdeck.data.FieldIssue>()) }
+    fun fieldError(field: String) = issues.firstOrNull { it.field == field }?.message
+    var pendingIcon by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -72,39 +77,60 @@ fun ServiceEditorScreen(
                 }) { Text(example.group) }
             }
         }
-        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.editor_name)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.editor_name)) }, isError = fieldError("name") != null, supportingText = { fieldError("name")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(group, { group = it }, label = { Text(stringResource(R.string.editor_group)) }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.editor_url)) }, modifier = Modifier.fillMaxWidth(), supportingText = {
-            val shown = normalizeServiceUrl(url).normalized
-            if (shown != null && shown != url.trim()) Text(stringResource(R.string.editor_will_save, shown))
+        OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.editor_url)) }, isError = fieldError("url") != null, modifier = Modifier.fillMaxWidth(), supportingText = {
+            val issue = fieldError("url")
+            if (issue != null) Text(issue) else {
+                val shown = normalizeServiceUrl(url).normalized
+                if (shown != null && shown != url.trim()) Text(stringResource(R.string.editor_will_save, shown))
+            }
         })
+        val httpLogin = url.trim().startsWith("http://")
+        val httpOrigin = dev.heems.labdeck.widget.loginOrigin(normalizeServiceUrl(url).normalized ?: url.trim())
+        var allowHttp by rememberSaveable(draft, httpOrigin) {
+            mutableStateOf(httpOrigin != null && container.settings.readNow().cleartextHosts.lineSequence().any { it.trim() == httpOrigin })
+        }
+        if (httpLogin) {
+            Row {
+                androidx.compose.material3.Checkbox(checked = allowHttp, onCheckedChange = { allowHttp = it })
+                Text("Allow plain HTTP login for this service")
+            }
+            Text("The password is sent without encryption.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         OutlinedTextField(icon, { icon = it }, label = { Text("Icon") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(tags, { tags = it }, label = { Text("Tags") }, modifier = Modifier.fillMaxWidth(), supportingText = {
-            Text("Comma-separated. Search matches these as well as the name.")
+        OutlinedTextField(tags, { tags = it }, label = { Text("Tags") }, isError = fieldError("tags") != null, modifier = Modifier.fillMaxWidth(), supportingText = {
+            Text(fieldError("tags") ?: "Comma-separated. Search matches these as well as the name.")
         })
         Text("Icon order: your image, bundled mark, cached favicon, monogram.", style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-                if (uri == null || existing == null) return@rememberLauncherForActivityResult
+                if (uri == null) return@rememberLauncherForActivityResult
                 scope.launch(Dispatchers.IO) {
                     val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
                         dev.heems.labdeck.ui.icons.readCapped(-1, stream, 2 * 1024 * 1024)
                     }
                     val bitmap = bytes?.let { dev.heems.labdeck.ui.icons.decodeUserImage(it) }
-                    if (bitmap == null || !dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(context, existing.id, bitmap, favicon = false)) {
+                    if (bitmap == null) {
                         error = "That image could not be saved."
+                    } else if (existing != null) {
+                        pendingIcon = null
+                        if (!dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(context, existing.id, bitmap, favicon = false)) {
+                            error = "That image could not be saved."
+                        } else {
+                            error = null
+                        }
                     } else {
+                        pendingIcon = bitmap
                         error = null
                     }
                 }
             }
-            if (existing != null) {
-                TextButton(onClick = {
-                    picker.launch(
-                        androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                    )
-                }) { Text("Your image") }
-            }
+            TextButton(onClick = {
+                picker.launch(
+                    androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                )
+            }) { Text(if (pendingIcon == null) "Your image" else "Your image ready") }
             TextButton(onClick = {
                 icon = "@monogram"
                 if (existing != null) dev.heems.labdeck.ui.icons.FaviconStore.userFile(context, existing.id).delete()
@@ -145,10 +171,13 @@ fun ServiceEditorScreen(
         }
         Text(ServiceIcons.all.joinToString("  ") { it.key }.take(180), style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(type, { type = it.uppercase() }, label = { Text("HTTP, TCP, or REACH") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(timeout, { timeout = it }, label = { Text("Timeout ms") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(slow, { slow = it }, label = { Text("Slow after ms") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(timeout, { timeout = it }, label = { Text("Timeout ms") }, isError = fieldError("timeout") != null, supportingText = { fieldError("timeout")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(slow, { slow = it }, label = { Text("Slow after ms") }, isError = fieldError("slow") != null, supportingText = { fieldError("slow")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = {
+            val found = dev.heems.labdeck.data.validateServiceFields(name, url, tags, timeout, slow)
+            issues = found
+            if (found.isNotEmpty()) return@Button
             val shown = normalizeServiceUrl(url).normalized ?: url.trim()
             url = shown
             scope.launch {
@@ -168,7 +197,21 @@ fun ServiceEditorScreen(
                     slowThresholdMs = slow.toLongOrNull() ?: 1000,
                 )
                 val decision = model.save(draft)
-                if (decision.allowed) onDone() else error = decision.reasonCode.name
+                if (decision.allowed && shown.startsWith("http://")) {
+                    val origin = dev.heems.labdeck.widget.loginOrigin(shown)
+                    if (origin != null) container.settings.setCleartextHost(origin, allowHttp)
+                }
+                if (decision.allowed) {
+                    pendingIcon?.let { bitmap ->
+                        withContext(Dispatchers.IO) {
+                            dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(context, draft.id, bitmap, favicon = false)
+                        }
+                        pendingIcon = null
+                    }
+                    onDone()
+                } else {
+                    error = decision.reasonCode.name
+                }
             }
         }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.editor_save)) }
         if (existing != null) {

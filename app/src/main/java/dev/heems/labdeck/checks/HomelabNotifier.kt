@@ -30,6 +30,18 @@ fun alertsEnabled(context: Context): Boolean {
     return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
 }
 
+fun postDeviceAction(context: Context, text: String) {
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return
+    ensureHomelabChannels(context)
+    if (Build.VERSION.SDK_INT >= 33 && !manager.areNotificationsEnabled()) return
+    val notification = NotificationCompat.Builder(context, "device_actions")
+        .setSmallIcon(R.drawable.ic_error_filled)
+        .setContentTitle(text)
+        .setSilent(true)
+        .build()
+    manager.notify("device:${text.hashCode()}", 0, notification)
+}
+
 fun ensureHomelabChannels(context: Context) {
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     ensureChannels(manager)
@@ -65,19 +77,37 @@ private fun buildNotification(context: Context, alert: PlannedAlert): android.ap
         builder.setContentIntent(historyIntent(context, alert.tag.removePrefix("target:")))
         builder.setAutoCancel(!alert.ongoing)
     }
+    if (!alert.summary && alert.tag.startsWith("cert:")) {
+        builder.setContentIntent(certIntent(context, alert.tag.removePrefix("cert:")))
+        builder.setAutoCancel(true)
+    }
     return builder.build()
 }
 
 const val EXTRA_OPEN_HISTORY = "dev.heems.labdeck.OPEN_HISTORY"
+const val EXTRA_OPEN_CERT = "dev.heems.labdeck.OPEN_CERT"
 
 private fun historyIntent(context: Context, serviceId: String): PendingIntent {
-    val intent = Intent(context, MainActivity::class.java).apply {
+    val intent = Intent(context, dev.heems.labdeck.ShortcutEntryActivity::class.java).apply {
         putExtra(EXTRA_OPEN_HISTORY, serviceId)
         flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
     return PendingIntent.getActivity(
         context,
         serviceId.hashCode(),
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}
+
+private fun certIntent(context: Context, host: String): PendingIntent {
+    val intent = Intent(context, dev.heems.labdeck.ShortcutEntryActivity::class.java).apply {
+        putExtra(EXTRA_OPEN_CERT, host)
+        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    return PendingIntent.getActivity(
+        context,
+        host.hashCode(),
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )

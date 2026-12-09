@@ -6,7 +6,7 @@ Obtainium can track the GitHub Release asset `labdeck-<version>.apk` published b
 
 ## First run
 
-The first launch asks for local-network access on Android 17, then a host that answers at home (a router or NAS), then an optional service. Skip leaves the dashboard empty. Folded and tabletop windows show a bottom bar. A wide, tall window shows a navigation rail. Settings can choose Dark (the default), Light, or System, and can turn on Material You. Those choices are stored.
+The first launch asks for local-network access on Android 17, then a host that answers at home (a router or NAS), then an optional service. Skip leaves the dashboard empty. LabDeck adapts to any phone or tablet, with extra hinge handling on foldables. A narrow, short, or tabletop window shows a bottom bar. A wide, tall window shows a navigation rail. Settings can choose Dark (the default), Light, or System, and can turn on Material You. Those choices are stored.
 
 Add a service with a real LAN URL. A public URL is refused and listed under Settings → Blocked. A public VPN range is saved only after the confirm control in Settings.
 

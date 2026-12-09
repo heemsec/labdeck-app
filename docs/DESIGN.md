@@ -3,7 +3,7 @@
 **Date:** 2026-11-30  
 **Product:** LabDeck, a native Android LAN-only homelab dashboard  
 **Platform:** Kotlin, Jetpack Compose, Material 3 (with selected Expressive tactics)  
-**Primary device:** Samsung Galaxy Z Fold (folded compact single column; unfolded list-detail)  
+**Target devices:** Any Android phone or tablet. Layout follows window size: one column below 800×480 dp, list-detail at or above it. Foldables get optional hinge handling. The Galaxy Z Fold is a test device, not the design target.  
 **Companion to:** `SPEC.md`
 
 This brief is opinionated. Where Material 3, popular dashboards, and the LabDeck spec disagree, it picks a direction and says why. Implementers should treat the tokens and measurements in this file as the source of truth for visuals.
@@ -378,7 +378,7 @@ Group icons may be Material Symbols (`dns`, `monitoring`, `lan`, `home`, `deskto
 
 ---
 
-## 8. Layout: folded vs unfolded
+## 8. Layout: compact vs expanded windows
 
 Follow Android adaptive guidance and the spec, with one recommended deviation on navigation (§18.1).
 
@@ -389,7 +389,7 @@ Use:
 
 Sources: [Build adaptive navigation](https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation), [List-detail](https://developer.android.com/develop/adaptive-apps/guides/list-detail).
 
-### 8.1 Folded (compact width, cover display)
+### 8.1 Single pane (width < 800 dp or height < 480 dp, any phone, folded cover, or small window)
 
 - Single column, edge-to-edge, 16dp insets.
 - `NavigationBar` at the bottom, four destinations, always labeled.
@@ -397,12 +397,12 @@ Sources: [Build adaptive navigation](https://developer.android.com/develop/adapt
 - Cards: one column, full width. Sparkline sits on the trailing side of the middle row if width ≥ 360dp; otherwise it drops under the meta row (see §10).
 - Top bar is small: app name on Dashboard, destination name elsewhere, plus a search action and an edit/reorder action.
 
-### 8.2 Unfolded (medium or expanded width, inner display)
+### 8.2 Two panes (width ≥ 800 dp and height ≥ 480 dp, any tablet, landscape phone-class window or unfolded inner display)
 
 - `NavigationRail` on the leading edge, labeled, selected indicator uses `primary_container`.
 - List pane + detail pane. List pane shows the current destination (Dashboard card grid, Devices, Tools, or Settings). Detail pane shows the open service browser, service detail, tool result, or a placeholder (“Select a service”).
 - Dashboard list pane uses a **two-column card grid** only when the *list pane itself* is ≥ 420dp wide. Otherwise one column. This avoids crushed cards when the detail pane is open in a medium window.
-- Unfolding mid-session must keep the open service, scroll position, and the already-warmed WebView (spec). The rail replaces the bar with a cross-fade; do not recompose the WebView.
+- Resizing, rotating, split-screen or unfolding mid-session must keep the open service, scroll position, and the warm WebView. The rail replaces the bar with a cross-fade; do not recompose the WebView.
 - Tabletop posture: keep the navigation bar (the `NavigationSuiteScaffold` default). Content stays in the upper half if the pane API supports it; otherwise a simple single column is acceptable.
 
 ### 8.3 Search

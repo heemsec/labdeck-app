@@ -53,12 +53,40 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     fun refresh() = viewModelScope.launch { container.engine.checkAll() }
     fun recheck(id: String) = viewModelScope.launch { container.engine.recheck(id) }
     fun delete(id: String) = viewModelScope.launch {
+        val existing = container.repository.servicesOnce().firstOrNull { it.id == id }
+        val wasAdGuard = container.settings.readNow().adguardServiceId == id
         container.repository.delete(id)
+        dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.invalidate(id)
+        dev.heems.labdeck.data.deleteServiceProfile(container.applicationContext, id)
+        existing?.let { service ->
+            dev.heems.labdeck.widget.cleartextOriginToForget(service.url, null)?.let { origin ->
+                container.settings.setCleartextHost(origin, false)
+            }
+            dev.heems.labdeck.net.tls.HostKey.from(service.url)?.let { key -> container.pins.remove(key) }
+        }
+        if (wasAdGuard) {
+            container.settings.setAdGuard("", 30, "")
+            container.secrets.remove(dev.heems.labdeck.security.SecretBox.ADGUARD)
+            dev.heems.labdeck.widget.setTileEnabled(
+                container.applicationContext,
+                dev.heems.labdeck.widget.PauseTileService::class.java,
+                false,
+            )
+        }
         dev.heems.labdeck.ui.icons.FaviconStore.clear(container.applicationContext, id)
+        dev.heems.labdeck.ui.shortcuts.disableServiceShortcut(container.applicationContext, id)
+        dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(
+            container.applicationContext,
+            container.repository.servicesOnce(),
+        )
         dev.heems.labdeck.checks.cancelHomelabAlert(container.applicationContext, "target:$id")
     }
     fun setFavorite(service: ServiceEntity, favorite: Boolean) = viewModelScope.launch {
         container.repository.setFavorite(service, favorite)
+        dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(
+            container.applicationContext,
+            container.repository.servicesOnce(),
+        )
     }
     fun markOpened(id: String) = viewModelScope.launch { container.repository.markOpened(id) }
     fun clearRecents() = viewModelScope.launch { container.repository.clearRecents() }
@@ -87,8 +115,23 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     fun moveFavorite(services: List<ServiceEntity>, fromId: String, toId: String) = viewModelScope.launch {
         val favorites = services.filter { it.favorite }
         container.repository.saveOrder(dev.heems.labdeck.ui.services.reorderFavorites(favorites, fromId, toId))
+        dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(container.applicationContext, container.repository.servicesOnce())
     }
-    suspend fun save(service: ServiceEntity) = container.repository.save(service)
+    suspend fun save(service: ServiceEntity): dev.heems.labdeck.net.GateDecision {
+        val previous = container.repository.servicesOnce().firstOrNull { it.id == service.id }
+        return container.repository.save(service).also { decision ->
+            if (decision.allowed && previous != null && previous.url != service.url) {
+                dev.heems.labdeck.widget.cleartextOriginToForget(previous.url, service.url)?.let { origin ->
+                    container.settings.setCleartextHost(origin, false)
+                }
+                dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.invalidate(service.id)
+                if (container.settings.readNow().adguardServiceId == service.id) {
+                    container.secrets.remove(dev.heems.labdeck.security.SecretBox.ADGUARD)
+                }
+            }
+            dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(container.applicationContext, container.repository.servicesOnce())
+        }
+    }
 
     companion object {
         fun factory(container: AppContainer) = object : ViewModelProvider.Factory {

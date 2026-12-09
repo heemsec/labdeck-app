@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
 import java.io.File
 import java.io.InputStream
 
@@ -222,6 +223,16 @@ fun icoEntries(bytes: ByteArray): List<IcoEntry> {
                 bytes[offset + 2] == 0x4E.toByte() && bytes[offset + 3] == 0x47.toByte()
             add(IcoEntry(if (width == 0) 256 else width, if (height == 0) 256 else height, size, offset, png))
         }
+    }
+}
+
+object IconCaptureQueue {
+    private val executor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "labdeck-icon").apply { isDaemon = true }
+    }
+
+    fun submit(block: () -> Unit) {
+        executor.execute(block)
     }
 }
 

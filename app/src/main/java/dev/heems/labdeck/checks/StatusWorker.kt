@@ -14,8 +14,10 @@ class StatusWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val app = applicationContext as LabDeckApplication
         if (!app.container.settings.readNow().onboardingDone) return Result.success()
         val power = applicationContext.getSystemService(PowerManager::class.java)
-        if (power?.isPowerSaveMode == true) return Result.success()
-        if (!alertsEnabled(applicationContext)) return Result.success()
+        if (power?.isPowerSaveMode == true) {
+            dev.heems.labdeck.widget.pushWidgetFrom(app, force = true)
+            return Result.success()
+        }
         try {
             withTimeout(60_000) { app.container.engine.checkAll() }
         } catch (_: TimeoutCancellationException) {

@@ -39,6 +39,24 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Robolectric otherwise downloads android-all during the test run.
+            // Gradle fetches the jar first and the tests stay offline.
+            val robolectricJars = configurations.getByName("robolectricJars")
+            val robolectricDir = layout.buildDirectory.dir("robolectric-deps")
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.absolutePath)
+            it.doFirst {
+                val destDir = robolectricDir.get().asFile
+                destDir.mkdirs()
+                val source = robolectricJars.files.single { jar -> jar.name.endsWith(".jar") }
+                val version = source.name.removePrefix("android-all-instrumented-").removeSuffix(".jar")
+                val target = destDir.resolve("android-all-instrumented-$version.jar")
+                if (!target.exists() || target.length() != source.length()) {
+                    source.copyTo(target, overwrite = true)
+                }
+            }
+        }
     }
 
     if (canSignRelease) {
@@ -82,6 +100,8 @@ android {
     }
 }
 
+val robolectricJars: Configuration by configurations.creating
+
 dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
@@ -103,11 +123,22 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.work)
+    implementation(libs.androidx.adaptive.layout)
+    implementation(libs.androidx.adaptive.navigation)
+    implementation(libs.androidx.window)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+    implementation(libs.tink.android)
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okhttp.tls)
     testImplementation(libs.robolectric)
+    add("robolectricJars", "org.robolectric:android-all-instrumented:${libs.versions.robolectricAndroidAll.get()}")
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.window.testing)
 }

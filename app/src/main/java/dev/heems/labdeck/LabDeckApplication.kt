@@ -8,6 +8,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import dev.heems.labdeck.checks.StatusWorker
 import dev.heems.labdeck.checks.ensureHomelabChannels
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 class LabDeckApplication : Application() {
@@ -16,11 +19,20 @@ class LabDeckApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        dev.heems.labdeck.data.consumePendingProfiles(this)
         container = AppContainer(this)
         ensureHomelabChannels(this)
         val request = PeriodicWorkRequestBuilder<StatusWorker>(15, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
+        CoroutineScope(Dispatchers.Default).launch {
+            runCatching {
+                dev.heems.labdeck.ui.shortcuts.syncFavoriteShortcuts(
+                    this@LabDeckApplication,
+                    container.repository.servicesOnce(),
+                )
+            }
+        }
         runCatching {
             WorkManager.getInstance(this).enqueueUniquePeriodicWork(
                 "labdeck-status",

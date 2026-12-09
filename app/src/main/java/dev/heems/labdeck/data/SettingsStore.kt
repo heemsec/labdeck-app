@@ -34,6 +34,17 @@ data class LabSettings(
     val servicesGrid: Boolean = true,
     val quietStartMinutes: Int? = null,
     val quietEndMinutes: Int? = null,
+    val widgetServiceIds: List<String> = emptyList(),
+    val wakeLabel: String = "",
+    val wakeMac: String = "",
+    val wakeBroadcast: String = "",
+    val wakePort: Int = 9,
+    val adguardServiceId: String = "",
+    val adguardServiceName: String = "",
+    val adguardPauseMinutes: Int = 30,
+    val wakeDevices: String = "",
+    val cleartextHosts: String = "",
+    val wakeSelected: String = "",
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -82,6 +93,17 @@ class SettingsStore(context: Context) {
             servicesGrid = prefs[Keys.servicesGrid] ?: true,
             quietStartMinutes = prefs[Keys.quietStartMinutes] ?: parseQuietClock(prefs[Keys.quietStart]),
             quietEndMinutes = prefs[Keys.quietEndMinutes] ?: parseQuietClock(prefs[Keys.quietEnd]),
+            widgetServiceIds = prefs[Keys.widgetServices].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(4),
+            wakeLabel = prefs[Keys.wakeLabel].orEmpty(),
+            wakeMac = prefs[Keys.wakeMac].orEmpty(),
+            wakeBroadcast = prefs[Keys.wakeBroadcast].orEmpty(),
+            wakePort = prefs[Keys.wakePort] ?: 9,
+            adguardServiceId = prefs[Keys.adguardServiceId].orEmpty(),
+            adguardServiceName = prefs[Keys.adguardServiceName].orEmpty(),
+            adguardPauseMinutes = prefs[Keys.adguardPauseMinutes] ?: 30,
+            wakeDevices = prefs[Keys.wakeDevices].orEmpty(),
+            cleartextHosts = prefs[Keys.cleartextHosts].orEmpty(),
+            wakeSelected = prefs[Keys.wakeSelected].orEmpty(),
         )
     }
 
@@ -90,7 +112,10 @@ class SettingsStore(context: Context) {
     suspend fun setTheme(mode: LabDeckThemeMode) = edit { it[Keys.theme] = mode.name }
     suspend fun setMaterialYou(enabled: Boolean) = edit { it[Keys.materialYou] = enabled }
     suspend fun setOnboardingDone(done: Boolean) = edit { it[Keys.onboarding] = done }
-    suspend fun setProbe(host: String) = edit { it[Keys.probe] = host.trim() }
+    suspend fun setProbe(host: String) = edit {
+        if (validateProbeHost(host) != null) return@edit
+        it[Keys.probe] = host.trim()
+    }
     suspend fun setVpn(cidr: String, confirmed: Boolean) = edit {
         it[Keys.vpn] = cidr.trim()
         it[Keys.vpnConfirmed] = confirmed
@@ -102,6 +127,36 @@ class SettingsStore(context: Context) {
     suspend fun historyMaintainedAt(): Long = store.data.first()[Keys.historyMaintainedAt] ?: 0L
 
     suspend fun setHistoryMaintainedAt(at: Long) = edit { it[Keys.historyMaintainedAt] = at }
+
+    suspend fun clearAll() = edit { it.clear() }
+
+    suspend fun setWidgetServices(ids: List<String>) = edit {
+        it[Keys.widgetServices] = ids.take(4).joinToString(",")
+    }
+
+    suspend fun setWake(label: String, mac: String, broadcast: String, port: Int) = edit {
+        it[Keys.wakeLabel] = label.trim().take(40)
+        it[Keys.wakeMac] = mac.trim()
+        it[Keys.wakeBroadcast] = broadcast.trim()
+        it[Keys.wakePort] = port
+    }
+
+    suspend fun setAdGuard(serviceId: String, pauseMinutes: Int, serviceName: String = "") = edit {
+        it[Keys.adguardServiceId] = serviceId
+        it[Keys.adguardServiceName] = serviceName.trim().take(40)
+        it[Keys.adguardPauseMinutes] = pauseMinutes.coerceIn(10, 60)
+    }
+
+    suspend fun setCleartextHost(hostPort: String, allowed: Boolean) = edit { prefs ->
+        val current = prefs[Keys.cleartextHosts].orEmpty().split('\n').map { host -> host.trim() }.filter { host -> host.isNotEmpty() }.toMutableSet()
+        if (allowed) current += hostPort.trim() else current -= hostPort.trim()
+        prefs[Keys.cleartextHosts] = current.joinToString("\n")
+    }
+
+    suspend fun setWakeDevices(encoded: String, selectedId: String) = edit {
+        it[Keys.wakeDevices] = encoded
+        it[Keys.wakeSelected] = selectedId
+    }
 
     suspend fun setQuietHours(startMinutes: Int?, endMinutes: Int?) = edit {
         val start = startMinutes?.takeIf { it in 0..1439 }
@@ -132,5 +187,16 @@ class SettingsStore(context: Context) {
         val quietStartMinutes = intPreferencesKey("quiet_start_minutes")
         val quietEndMinutes = intPreferencesKey("quiet_end_minutes")
         val historyMaintainedAt = longPreferencesKey("history_maintained_at")
+        val widgetServices = stringPreferencesKey("widget_services")
+        val wakeLabel = stringPreferencesKey("wake_label")
+        val wakeMac = stringPreferencesKey("wake_mac")
+        val wakeBroadcast = stringPreferencesKey("wake_broadcast")
+        val wakePort = intPreferencesKey("wake_port")
+        val adguardServiceId = stringPreferencesKey("adguard_service")
+        val adguardServiceName = stringPreferencesKey("adguard_service_name")
+        val adguardPauseMinutes = intPreferencesKey("adguard_pause_minutes")
+        val wakeDevices = stringPreferencesKey("wake_devices")
+        val cleartextHosts = stringPreferencesKey("cleartext_hosts")
+        val wakeSelected = stringPreferencesKey("wake_selected")
     }
 }

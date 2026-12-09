@@ -6,7 +6,7 @@
 
 - Gradle Kotlin DSL project with a version catalog and the Gradle wrapper, including `gradle-wrapper.jar`.
 - An empty Compose app, package `dev.heems.labdeck`, with the design-brief theme: dark by default, a light scheme, and optional Material You that cannot recolor status or error.
-- `NavigationSuiteScaffold` for Dashboard, Devices, Tools, and Settings. Each screen is an empty state. Folded and tabletop windows get a bottom bar. Other windows get a rail.
+- `NavigationSuiteScaffold` for Dashboard, Devices, Tools, and Settings. Each screen is an empty state. Narrow, short, and tabletop windows get a bottom bar. Other windows get a rail.
 - `AppContainer`, created from `LabDeckApplication` and provided to Compose.
 - Manifest hard rules: `allowBackup="false"`, data-extraction rules that exclude every domain, a network security config that permits cleartext and trusts only system CAs, WebView Safe Browsing off and metrics opted out, the original four permissions, and `ACCESS_LOCAL_NETWORK`.
 - `docs/DESIGN.md` and `docs/research/feasibility.md`.
@@ -27,7 +27,7 @@
 - R8 is off. There is nothing to shrink yet.
 - Destinations are a saveable enum. The suite is Material 3 adaptive navigation, not a second navigation graph.
 - Navigation icons are bundled Material Symbols (dashboard, devices, handyman, settings), outlined unless selected. `androidx.core`'s signature `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` is removed at merge time.
-- `MainActivity` handles fold-related `configChanges` so the activity is not recreated.
+- `MainActivity` handles rotation, split-screen, and resize `configChanges` so the activity is not recreated.
 - `template.json` is shipped and not parsed yet.
 - Packages for data, net, checks, integrations, security, and widget are not created yet. Empty directories are not stored in git. They arrive with the phases that fill them.
 - CI installs the SDK with the repo script because lint needs platform 37.2. The job also runs `assembleDebug` so a broken manifest fails the same way a local check does.
@@ -194,3 +194,43 @@ JDK 21 locally (CI still uses 17). `./gradlew assembleDebug lint testDebugUnitTe
 ### Deferred
 
 - S4, a real TLS handshake test, and S7, `clearSslPreferences` plus a Certificates screen, stay for Phase 5. Two panes at 800×480 dp stay there too.
+
+## 2026-12-08 — Phase 5: panes, widget, tile, shortcuts
+
+### What was built
+
+- Two panes at width ≥ 800 dp and height ≥ 480 dp, not tabletop, from `LocalWindowInfo`. `PaneDirectiveTest`.
+- A Glance home-screen widget with a config activity that stores up to four service ids. No network in the snapshot builder.
+- One Quick Settings tile that opens the app. Wake and AdGuard do not send packets.
+- Static shortcuts target `ShortcutEntryActivity` (`Theme.NoDisplay`, not exported, empty task affinity). `ShortcutEntryTest` covers a bad id, history redelivery, the 120 second hold, and `CLEAR_TOP` without `CLEAR_TASK`.
+- Editor and settings validation for URLs, ports, tags, quiet hours, and the probe host. `FieldRulesTest`.
+- A real TLS handshake in `PinnedHandshakeTest`. Certificates can be listed and removed, which calls `clearSslPreferences`.
+- Support opens a mail intent to heems.sec@gmail.com. Erase all data requires the typed word ERASE. `LocalDataEraseTest`.
+- The merged release manifest has no foreground-service permission and no `SystemForegroundService`. `versionCode` is still 2.
+
+### What Nick should see
+
+On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Dashboard and Services keep the list beside the open service. The widget can be placed from the launcher. Quick Settings shows Open LabDeck. Wake a device and Pause ad blocker appear after they are saved in Settings. Long-press the launcher icon for Recheck all, Services, and favorite services. Settings → Erase all data returns to the first-run screen after ERASE is typed. Support starts an email.
+
+## 2026-12-09 — Phase 5 review fixes
+
+### What changed
+
+- Browser sessions keep one WebView per service across a pane change. Erase, delete, and pin removal clear SSL preferences on those views and on `svc-*` profiles.
+- The widget follows live status, including Away, pushes after checks, opens through the trampoline, and uses day/night status colors. The config activity returns `RESULT_OK` with the widget id. A 110 dp height shows no rows.
+- Shortcuts sync at process start and after save, delete, and reorder. `MainActivity` ignores shortcut, tile, and widget extras unless `ShortcutEntryActivity` issued the token. `PendingEntryStore` is locked, and a launch without that token calls `drop()`.
+- Wake a device and Pause ad blocker are disabled until configured. Wake is a LanGate-checked UDP magic packet. Pause is AdGuard's protection API through the pinned client, with the secret in Tink and Keystore.
+- Erase also cancels notifications and shortcuts, and clears secrets through the secret box and Keystore rather than by file name.
+- CI `push` is limited to `main`. The Robolectric SDK 34 jar name is read from the catalog's Robolectric artifact. A replaced pinned client closes the previous pool. The 64 MB guard test covers the over-limit path. `PaneDirectiveTest` runs all 12 pane vectors.
+
+### Verification
+
+`./gradlew testDebugUnitTest lintDebug processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`. 396 tests, 0 failures. Lint 0 errors. No new `uses-permission`. `versionCode` is still 2.
+
+## 2026-12-09 — Delta fixes before merge
+
+Profiles that are still loaded are recorded and deleted on the next cold start, before any WebView. Sessions live in an activity ViewModel and use a context wrapper. Closing the browser, or leaving Dashboard and Services, destroys that WebView so the next open checks the certificate again. A configuration change keeps only the visible session. The Pause tile treats only a 2xx response as paused. Wake sends to the address LanGate already returned. Deleting a service or changing its origin removes the plain-HTTP opt-in. The layout follows the window. LabDeck adapts to any phone or tablet, with extra hinge handling on foldables. Two panes stay at 800 dp by 480 dp. A vertical separating hinge, read from `WindowLayoutInfo`, only moves that split. Until that info arrives the layout stays one pane. Tabletop stays one pane, and the navigation bar uses that same choice. Rotate and resize on any phone or tablet. WindowManager is 1.5.1.
+
+### Verification
+
+`./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`.

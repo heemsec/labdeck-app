@@ -3,7 +3,9 @@ package dev.heems.labdeck.ui.browser
 import android.content.Intent
 import androidx.core.net.toUri
 import android.webkit.WebView
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,9 +49,29 @@ import dev.heems.labdeck.security.pin.PinRepository
 import dev.heems.labdeck.ui.theme.LabDeckTheme
 import dev.heems.labdeck.ui.theme.LabDeckThemeMode
 import dev.heems.labdeck.ui.theme.LabDeckType
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+object BrowserNavigation {
+    private var view: WeakReference<android.webkit.WebView>? = null
+
+    fun bind(webView: android.webkit.WebView) {
+        view = WeakReference(webView)
+    }
+
+    fun unbind(webView: android.webkit.WebView) {
+        if (view?.get() == webView) view = null
+    }
+
+    fun back(): Boolean {
+        val web = view?.get() ?: return false
+        if (!web.canGoBack()) return false
+        web.goBack()
+        return true
+    }
+}
 
 @Composable
 fun BrowserScreen(
@@ -62,60 +84,91 @@ fun BrowserScreen(
     onRenewed: (String) -> Unit,
     onBlocked: BlockedRecorder,
     onClose: () -> Unit,
+    sessions: BrowserSessions = BrowserSessions(),
 ) {
     val scope = rememberCoroutineScope()
-    var phase by remember(service.id) { mutableStateOf<BrowserPhase>(BrowserPhase.Checking) }
+    val slot = sessions.slot(service.id)
+    var phase by remember(service.id) { mutableStateOf(slot.phase) }
+    LaunchedEffect(phase) { slot.phase = phase }
     var blockedUrl by remember { mutableStateOf<Pair<String, String>?>(null) }
     var review by remember { mutableStateOf<Pair<HostKey, TrustDecision>?>(null) }
     val key = HostKey.from(service.url)
+    SideEffect {
+        slot.hooks = BrowserSessions.Hooks(
+        autoAcceptSameKey = { autoAcceptSameKey },
+        onNavigationBlocked = { url, reason -> blockedUrl = url to reason },
+        onTrust = { hostKey, decision, main ->
+            if (main) {
+                phase = if (decision is TrustDecision.NeedsApproval) {
+                    BrowserPhase.Approve(decision)
+                } else {
+                    BrowserPhase.Mismatch(hostKey, decision)
+                }
+            } else {
+                review = hostKey to decision
+            }
+        },
+        onRenewed = { decision ->
+            scope.launch {
+                pins.renew(decision)
+                onRenewed(decision.pin.host + ":" + decision.pin.port)
+            }
+        },
+        mainFrame = { key },
+        )
+    }
+    DisposableEffect(service.id) {
+        onDispose {
+            slot.hooks = BrowserSessions.Hooks()
+            sessions.screenGone(service.id)
+        }
+    }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         BrowserBar(title = service.name, lock = phase.lockText(), onClose = onClose)
         when (val current = phase) {
             BrowserPhase.Checking -> {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text("Checking certificate…", modifier = Modifier.padding(16.dp))
+                Text(
+                    if (service.url.startsWith("http://")) "Opening this service…" else "Checking certificate…",
+                    modifier = Modifier.padding(16.dp),
+                )
                 LaunchedEffect(service.id) {
-                    phase = withContext(Dispatchers.IO) {
+                    val next = withContext(Dispatchers.IO) {
                         openPhase(service, key, gate, pins, evaluator, probe, autoAcceptSameKey, onRenewed)
                     }
+                    if (next !is BrowserPhase.Page) sessions.prepareReload(service.id)
+                    phase = next
                 }
             }
             is BrowserPhase.Page -> AndroidView(
                 factory = { context ->
-                    WebView(context).apply {
+                    sessions.obtain(service.id, context, service.url) { wrapped ->
+                        WebView(wrapped).apply {
                         configureWebView(
                             this,
                             service.id,
                             service.url,
                             BrowserClient(
-                                gate, pins, evaluator, { autoAcceptSameKey },
+                                gate, pins, evaluator,
                                 onBlocked = onBlocked,
-                                onNavigationBlocked = { url, reason -> blockedUrl = url to reason },
-                                onTrust = { hostKey, decision, main ->
-                                    if (main) {
-                                        phase = if (decision is TrustDecision.NeedsApproval) {
-                                            BrowserPhase.Approve(decision)
-                                        } else {
-                                            BrowserPhase.Mismatch(hostKey, decision)
-                                        }
-                                    } else {
-                                        review = hostKey to decision
-                                    }
-                                },
-                                onRenewed = { decision ->
-                                    scope.launch {
-                                        pins.renew(decision)
-                                        onRenewed(decision.pin.host + ":" + decision.pin.port)
-                                    }
-                                },
-                                mainFrame = { key },
+                                hooks = { slot.hooks },
                             ),
                             gate,
                             onBlocked,
                         )
-                        loadUrl(service.url)
+                        }
+                    }.also { view ->
+                        if (!slot.loaded) {
+                            view.loadUrl(service.url)
+                            slot.loaded = true
+                        }
+                        BrowserNavigation.bind(view)
                     }
+                },
+                onRelease = { view ->
+                    sessions.detach(service.id)
+                    BrowserNavigation.unbind(view)
                 },
                 modifier = Modifier.fillMaxSize(),
             )

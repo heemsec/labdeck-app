@@ -44,6 +44,7 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.BuildConfig
+import androidx.glance.appwidget.updateAll
 import dev.heems.labdeck.R
 import dev.heems.labdeck.data.BlockedRequestEntity
 import dev.heems.labdeck.net.ConfigResult
@@ -71,9 +72,11 @@ fun SettingsScreen(
     suffixes: String,
     onSuffixesChange: (String) -> Unit,
     blocked: List<BlockedRequestEntity>,
+    onOpenCertificates: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
+    val sessions = androidx.lifecycle.viewmodel.compose.viewModel<dev.heems.labdeck.ui.browser.BrowserSessionModel>().sessions
     val spacing = LabDeckDesign.spacing
     val transparentItem = ListItemDefaults.colors(containerColor = Color.Transparent)
     val hairline = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -299,12 +302,90 @@ fun SettingsScreen(
                         if (picking == "start") quietStart = minutes else quietEnd = minutes
                         val start = if (picking == "start") minutes else quietStart
                         val end = if (picking == "end") minutes else quietEnd
-                        scope.launch { container.settings.setQuietHours(start, end) }
+                        scope.launch {
+                            if (dev.heems.labdeck.data.quietHoursIssue(start, end) == null && start != null && start == end) {
+                                container.settings.setQuietHours(null, null)
+                            } else {
+                                container.settings.setQuietHours(start, end)
+                            }
+                        }
                         picking = null
                     }) { Text("Save") }
                 },
                 dismissButton = { TextButton(onClick = { picking = null }) { Text("Cancel") } },
                 text = { TimePicker(state) },
+            )
+        }
+        dev.heems.labdeck.widget.TileSetup(container)
+        var eraseOpen by remember { mutableStateOf(false) }
+        var eraseTyped by remember { mutableStateOf("") }
+        TextButton(onClick = { eraseOpen = true; eraseTyped = "" }) {
+            Text(stringResource(R.string.settings_erase))
+        }
+        if (eraseOpen) {
+            AlertDialog(
+                onDismissRequest = { eraseOpen = false },
+                title = { Text(stringResource(R.string.settings_erase)) },
+                text = {
+                    Column {
+                        Text(stringResource(R.string.settings_erase_body))
+                        OutlinedTextField(
+                            eraseTyped,
+                            { eraseTyped = it },
+                            label = { Text("ERASE") },
+                            modifier = Modifier.fillMaxWidth().padding(top = spacing.space3),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = dev.heems.labdeck.data.erasePhraseMatches(eraseTyped),
+                        onClick = {
+                            scope.launch {
+                                val ids = container.repository.servicesOnce().map { "svc-${it.id}" }
+                                dev.heems.labdeck.data.eraseAllLocalData(
+                                    context,
+                                    container.database,
+                                    container.settings,
+                                    sessions,
+                                    dev.heems.labdeck.data.EraseHooks(
+                                        profileNames = { dev.heems.labdeck.data.androidProfileNames() },
+                                        deleteProfile = { name ->
+                                            if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.MULTI_PROFILE)) {
+                                                runCatching { dev.heems.labdeck.data.deleteNamedProfile(name) }
+                                            }
+                                        },
+                                        removeDynamicShortcuts = {
+                                            androidx.core.content.pm.ShortcutManagerCompat.removeAllDynamicShortcuts(context)
+                                        },
+                                        disablePinnedShortcuts = { pinned ->
+                                            androidx.core.content.pm.ShortcutManagerCompat.disableShortcuts(context, pinned, "Removed")
+                                        },
+                                        pinnedIds = { ids },
+                                        dropMemory = {
+                                            container.pins.dropMemory()
+                                            container.pinnedClients.clear()
+                                        },
+                                        clearSecrets = { container.secrets.clear() },
+                                        refreshWidget = {
+                                            runCatching {
+                                                kotlinx.coroutines.runBlocking {
+                                                    dev.heems.labdeck.widget.LabDeckWidget().updateAll(context)
+                                                }
+                                            }
+                                        },
+                                    ),
+                                )
+                                eraseOpen = false
+                                val restart = android.content.Intent(context, dev.heems.labdeck.MainActivity::class.java)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                                context.startActivity(restart)
+                                android.os.Process.killProcess(android.os.Process.myPid())
+                            }
+                        },
+                    ) { Text(stringResource(R.string.settings_erase)) }
+                },
+                dismissButton = { TextButton(onClick = { eraseOpen = false }) { Text("Cancel") } },
             )
         }
         SectionLabel(
@@ -330,6 +411,17 @@ fun SettingsScreen(
                 ) {
                     Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                TextButton(onClick = onOpenCertificates, modifier = Modifier.padding(horizontal = spacing.space2)) {
+                    Text(stringResource(R.string.settings_certificates))
+                }
+                TextButton(
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_SENDTO, "mailto:heems.sec@gmail.com".toUri())
+                        runCatching { context.startActivity(intent) }
+                    },
+                    modifier = Modifier.padding(horizontal = spacing.space2),
+                ) { Text(stringResource(R.string.settings_support)) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text(
                     text = stringResource(R.string.settings_about),

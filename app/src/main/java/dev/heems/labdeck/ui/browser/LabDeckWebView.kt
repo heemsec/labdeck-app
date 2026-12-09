@@ -1,6 +1,7 @@
 package dev.heems.labdeck.ui.browser
 
 import android.annotation.SuppressLint
+import androidx.annotation.RequiresFeature
 import android.net.Uri
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
@@ -34,24 +35,20 @@ class BrowserClient(
     private val gate: LanGate,
     private val pins: PinRepository,
     private val evaluator: TrustEvaluator,
-    private val autoAcceptSameKey: () -> Boolean,
     private val onBlocked: BlockedRecorder,
-    private val onNavigationBlocked: (String, String) -> Unit,
-    private val onTrust: (HostKey, TrustDecision, Boolean) -> Unit,
-    private val onRenewed: (TrustDecision.RenewedSameKey) -> Unit,
-    private val mainFrame: () -> HostKey?,
+    private val hooks: () -> BrowserSessions.Hooks,
 ) : android.webkit.WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url ?: return true
         val scheme = url.scheme?.lowercase()
         if (scheme != "http" && scheme != "https") {
-            onNavigationBlocked(url.toString(), "BLOCKED_SCHEME")
+            hooks().onNavigationBlocked(url.toString(), "BLOCKED_SCHEME")
             return true
         }
         val syntax = gate.checkSyntax(url.toString(), asUrl = true)
         if (!syntax.allowed) {
             logWeb(url, syntax.reason)
-            onNavigationBlocked(url.toString(), syntax.reason)
+            hooks().onNavigationBlocked(url.toString(), syntax.reason)
             return true
         }
         return false
@@ -71,7 +68,7 @@ class BrowserClient(
 
     override fun onPageCommitVisible(view: WebView, url: String) {
         val key = HostKey.from(url) ?: return
-        if (key != mainFrame()) return
+        if (key != hooks().mainFrame()) return
         val pin = pins.peek(key) ?: return
         if (pin.mode != PinMode.LEAF.name) return
         val leaf = view.certificate?.x509Certificate ?: return
@@ -79,7 +76,7 @@ class BrowserClient(
         val spki = sha256Hex(leaf.publicKey.encoded)
         if (!digestsEqual(cert, pin.certSha256) && !digestsEqual(spki, pin.spkiSha256)) {
             view.stopLoading()
-            onTrust(key, TrustDecision.Mismatch(pin, leaf.toObserved(), false, MismatchReason.DIFFERENT_CERT), true)
+            hooks().onTrust(key, TrustDecision.Mismatch(pin, leaf.toObserved(), false, MismatchReason.DIFFERENT_CERT), true)
         }
     }
 
@@ -95,18 +92,19 @@ class BrowserClient(
             return
         }
         val decision = evaluator.evaluate(key, pins.peek(key), listOf(leaf))
-        val main = key == mainFrame()
+        val current = hooks()
+        val main = key == current.mainFrame()
         val allow = when (decision) {
             is TrustDecision.Trusted -> true
-            is TrustDecision.RenewedSameKey -> if (autoAcceptSameKey()) {
-                onRenewed(decision)
+            is TrustDecision.RenewedSameKey -> if (current.autoAcceptSameKey()) {
+                current.onRenewed(decision)
                 true
             } else {
-                onTrust(key, decision, main)
+                current.onTrust(key, decision, main)
                 false
             }
             else -> {
-                onTrust(key, decision, main)
+                current.onTrust(key, decision, main)
                 false
             }
         }
@@ -172,10 +170,10 @@ fun configureWebView(
     log: BlockedRecorder,
 ) {
     if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-        WebViewCompat.setProfile(webView, "svc-$serviceId")
+        applyServiceProfile(webView, serviceId)
     }
     val cookies = if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-        WebViewCompat.getProfile(webView).cookieManager
+        serviceProfile(webView).cookieManager
     } else {
         android.webkit.CookieManager.getInstance()
     }
@@ -195,6 +193,7 @@ fun configureWebView(
         setGeolocationEnabled(false)
         safeBrowsingEnabled = false
     }
+    dev.heems.labdeck.ui.certs.WebViewSsl.track(webView)
     webView.webViewClient = client
     webView.webChromeClient = object : android.webkit.WebChromeClient() {
         override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
@@ -203,11 +202,11 @@ fun configureWebView(
 
         override fun onReceivedIcon(view: WebView, icon: android.graphics.Bitmap) {
             val page = view.url
-            if (!dev.heems.labdeck.ui.icons.iconCaptureAllowed(page, serviceUrl, gate)) return
-            val host = page?.let { dev.heems.labdeck.net.tls.HostKey.from(it)?.host } ?: return
             val appContext = view.context.applicationContext
             val copy = icon.copy(icon.config ?: android.graphics.Bitmap.Config.ARGB_8888, false)
-            kotlin.concurrent.thread(name = "favicon", start = true) {
+            dev.heems.labdeck.ui.icons.IconCaptureQueue.submit {
+                if (!dev.heems.labdeck.ui.icons.iconCaptureAllowed(page, serviceUrl, gate)) return@submit
+                val host = page?.let { dev.heems.labdeck.net.tls.HostKey.from(it)?.host } ?: return@submit
                 if (dev.heems.labdeck.ui.icons.FaviconStore.saveBitmap(appContext, serviceId, copy, favicon = true)) {
                     dev.heems.labdeck.ui.icons.FaviconStore.rememberHost(appContext, serviceId, host)
                 }
@@ -216,9 +215,19 @@ fun configureWebView(
     }
     if (WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)) {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            WebViewCompat.getProfile(webView).serviceWorkerController.setServiceWorkerClient(ProfileWorker(gate, log))
+            serviceProfile(webView).serviceWorkerController.setServiceWorkerClient(ProfileWorker(gate, log))
         } else {
             ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(LanGateServiceWorkerClient(gate, log))
         }
     }
 }
+
+@SuppressLint("RequiresFeature")
+@RequiresFeature(name = WebViewFeature.MULTI_PROFILE, enforcement = "androidx.webkit.WebViewFeature#isFeatureSupported")
+private fun applyServiceProfile(webView: WebView, serviceId: String) {
+    WebViewCompat.setProfile(webView, "svc-$serviceId")
+}
+
+@SuppressLint("RequiresFeature")
+@RequiresFeature(name = WebViewFeature.MULTI_PROFILE, enforcement = "androidx.webkit.WebViewFeature#isFeatureSupported")
+private fun serviceProfile(webView: WebView) = WebViewCompat.getProfile(webView)
