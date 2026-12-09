@@ -6,7 +6,7 @@
 
 - Gradle Kotlin DSL project with a version catalog and the Gradle wrapper, including `gradle-wrapper.jar`.
 - An empty Compose app, package `dev.heems.labdeck`, with the design-brief theme: dark by default, a light scheme, and optional Material You that cannot recolor status or error.
-- `NavigationSuiteScaffold` for Dashboard, Devices, Tools, and Settings. Each screen is an empty state. Folded and tabletop windows get a bottom bar. Other windows get a rail.
+- `NavigationSuiteScaffold` for Dashboard, Devices, Tools, and Settings. Each screen is an empty state. Narrow, short, and tabletop windows get a bottom bar. Other windows get a rail.
 - `AppContainer`, created from `LabDeckApplication` and provided to Compose.
 - Manifest hard rules: `allowBackup="false"`, data-extraction rules that exclude every domain, a network security config that permits cleartext and trusts only system CAs, WebView Safe Browsing off and metrics opted out, the original four permissions, and `ACCESS_LOCAL_NETWORK`.
 - `docs/DESIGN.md` and `docs/research/feasibility.md`.
@@ -27,7 +27,7 @@
 - R8 is off. There is nothing to shrink yet.
 - Destinations are a saveable enum. The suite is Material 3 adaptive navigation, not a second navigation graph.
 - Navigation icons are bundled Material Symbols (dashboard, devices, handyman, settings), outlined unless selected. `androidx.core`'s signature `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` is removed at merge time.
-- `MainActivity` handles fold-related `configChanges` so the activity is not recreated.
+- `MainActivity` handles rotation, split-screen, and resize `configChanges` so the activity is not recreated.
 - `template.json` is shipped and not parsed yet.
 - Packages for data, net, checks, integrations, security, and widget are not created yet. Empty directories are not stored in git. They arrive with the phases that fill them.
 - CI installs the SDK with the repo script because lint needs platform 37.2. The job also runs `assembleDebug` so a broken manifest fails the same way a local check does.
@@ -229,7 +229,7 @@ On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Das
 
 ## 2026-12-09 — Delta fixes before merge
 
-Profiles that are still loaded are recorded and deleted on the next cold start, before any WebView. Sessions live in an activity ViewModel, use a context wrapper, pause when detached, and drop the oldest past three. The Pause tile treats only a 2xx response as paused. Wake sends to the address LanGate already returned. Book posture still does not split on the hinge; that stays a device check.
+Profiles that are still loaded are recorded and deleted on the next cold start, before any WebView. Sessions live in an activity ViewModel, use a context wrapper, pause when detached, and drop the oldest past three. The Pause tile treats only a 2xx response as paused. Wake sends to the address LanGate already returned. The layout follows the window. LabDeck adapts to any phone or tablet, with extra hinge handling on foldables. Two panes stay at 800 dp by 480 dp. A vertical separating hinge only moves that split. Tabletop stays one pane. Rotate and resize on any phone or tablet.
 
 ### Verification
 

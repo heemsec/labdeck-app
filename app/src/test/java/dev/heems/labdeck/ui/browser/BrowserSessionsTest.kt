@@ -1,7 +1,10 @@
 package dev.heems.labdeck.ui.browser
 
 import android.content.MutableContextWrapper
+import android.content.res.Configuration
 import android.webkit.WebView
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.ViewModelProvider
 import dev.heems.labdeck.net.tls.HostKey
 import dev.heems.labdeck.net.tls.TrustDecision
 import org.junit.Assert.assertEquals
@@ -10,6 +13,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -117,5 +121,24 @@ class BrowserSessionsTest {
         ), true)
         assertTrue(seen.contains("NeedsApproval"))
         assertTrue(!seen.contains("old.example.lab"))
+    }
+
+    @Test
+    fun anOpenSessionSurvivesRotationAndResize() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val factory = ViewModelProvider.AndroidViewModelFactory.getInstance(RuntimeEnvironment.getApplication())
+        val model = ViewModelProvider(controller.get(), factory)[BrowserSessionModel::class.java]
+        val view = model.sessions.obtain("nas", controller.get(), "https://nas.example.lab/") { WebView(it) }
+        model.sessions.visibleId = "nas"
+        val resized = Configuration(controller.get().resources.configuration)
+        resized.orientation = Configuration.ORIENTATION_LANDSCAPE
+        resized.screenWidthDp = 800
+        resized.screenHeightDp = 360
+        controller.configurationChange(resized)
+        val again = ViewModelProvider(controller.get(), factory)[BrowserSessionModel::class.java]
+        assertSame(model, again)
+        assertSame(view, again.sessions.slot("nas").webView)
+        assertEquals("nas", again.sessions.visibleId)
+        assertEquals(800, controller.get().resources.configuration.screenWidthDp)
     }
 }

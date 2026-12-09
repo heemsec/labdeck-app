@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -35,22 +36,22 @@ fun TileSetup(container: AppContainer) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val services by container.repository.services.collectAsState(initial = emptyList())
     val adguards = services.filter { it.integration == "ADGUARD" || it.iconKey == "adguard-home" }
-    var selectedAdGuard by remember(settings.adguardServiceId, adguards) {
+    var selectedAdGuard by rememberSaveable(settings.adguardServiceId) {
         mutableStateOf(settings.adguardServiceId.ifBlank { adguards.firstOrNull()?.id.orEmpty() })
     }
     val devices = decodeWakeDevices(settings.wakeDevices)
-    var selectedWake by remember(settings.wakeSelected) { mutableStateOf(settings.wakeSelected) }
-    var name by remember { mutableStateOf("") }
-    var mac by remember { mutableStateOf("") }
-    var broadcast by remember { mutableStateOf("") }
-    var port by remember { mutableStateOf("9") }
+    var selectedWake by rememberSaveable(settings.wakeSelected) { mutableStateOf(settings.wakeSelected) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var mac by rememberSaveable { mutableStateOf("") }
+    var broadcast by rememberSaveable { mutableStateOf("") }
+    var port by rememberSaveable { mutableStateOf("9") }
     var wakeError by remember { mutableStateOf<String?>(null) }
-    var user by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var minutes by remember(settings.adguardPauseMinutes) { mutableStateOf(settings.adguardPauseMinutes) }
+    var user by rememberSaveable { mutableStateOf("") }
+    var pass by rememberSaveable { mutableStateOf("") }
+    var minutes by rememberSaveable(settings.adguardPauseMinutes) { mutableStateOf(settings.adguardPauseMinutes) }
     var saved by remember { mutableStateOf<String?>(null) }
     val chosen = adguards.firstOrNull { it.id == selectedAdGuard }
-    var allowHttp by remember(chosen?.url) { mutableStateOf(false) }
+    var allowHttp by rememberSaveable(chosen?.url) { mutableStateOf(false) }
     val savedAllowlist = settings.cleartextHosts.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
     val login = chosen?.let { service ->
         val origin = loginOrigin(service.url)

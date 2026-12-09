@@ -1,11 +1,13 @@
 package dev.heems.labdeck.ui.panes
 
+import android.content.res.Configuration
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -50,5 +52,44 @@ class PaneDirectiveTest {
             assertEquals(expected.getDouble("detailPaneDp"), actual.detailDp, 0.11)
         }
         assertEquals(12, panes)
+    }
+
+    @Test
+    fun windowSizeAfterAConfigurationChangeKeepsThe800By480Rule() {
+        val controller = Robolectric.buildActivity(android.app.Activity::class.java).setup()
+        val cases = listOf(
+            Triple(360, 800, false),
+            Triple(800, 360, false),
+            Triple(600, 960, false),
+            Triple(1280, 800, true),
+            Triple(799, 800, false),
+            Triple(800, 800, true),
+        )
+        for ((width, height, two) in cases) {
+            val config = Configuration(controller.get().resources.configuration)
+            config.screenWidthDp = width
+            config.screenHeightDp = height
+            controller.configurationChange(config)
+            val applied = controller.get().resources.configuration
+            val choice = labDeckPane(applied.screenWidthDp.toDouble(), applied.screenHeightDp.toDouble(), tabletop = false)
+            assertEquals("$width x $height", two, choice.twoPane)
+        }
+    }
+
+    @Test
+    fun aSeparatingVerticalHingeMovesTheBoundaryAndAbsenceDoesNothing() {
+        val plain = labDeckPane(1280.0, 800.0, tabletop = false, hinge = null)
+        assertEquals(400.0, plain.listDp, 0.1)
+        assertEquals(24, plain.spacerDp)
+        val hinge = labDeckPane(1280.0, 800.0, tabletop = false, VerticalHinge(leftDp = 640.0, widthDp = 40.0))
+        assertTrue(hinge.twoPane)
+        assertEquals(560.0, hinge.listDp, 0.1)
+        assertEquals(40, hinge.spacerDp)
+        assertEquals(640.0, 80.0 + hinge.listDp, 0.1)
+        val tabletop = labDeckPane(1280.0, 800.0, tabletop = true, VerticalHinge(leftDp = 640.0, widthDp = 40.0))
+        assertFalse(tabletop.twoPane)
+        val tooNarrow = labDeckPane(1280.0, 800.0, tabletop = false, VerticalHinge(leftDp = 100.0, widthDp = 12.0))
+        assertEquals(plain.listDp, tooNarrow.listDp, 0.1)
+        assertEquals(plain.spacerDp, tooNarrow.spacerDp)
     }
 }

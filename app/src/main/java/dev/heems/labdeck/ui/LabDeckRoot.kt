@@ -285,7 +285,7 @@ fun LabDeckRoot(
                     )
                     else -> if (splitDetail) {
                         Row(Modifier.fillMaxSize()) {
-                            Box(Modifier.width(dev.heems.labdeck.ui.panes.listPaneWidth(with(density) { windowInfo.containerSize.width.toDp() })).fillMaxHeight()) {
+                            Box(Modifier.width(pane.listDp.dp).fillMaxHeight()) {
                                 if (destination == Destination.Services) {
                                     ServicesScreen(
                                         services = services,

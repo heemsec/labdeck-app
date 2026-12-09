@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,14 +47,15 @@ fun ServiceEditorScreen(
     val container = LocalAppContainer.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf(existing?.name ?: "") }
-    var group by remember { mutableStateOf(existing?.groupName ?: "Server") }
-    var url by remember { mutableStateOf(existing?.url ?: "") }
-    var icon by remember { mutableStateOf(existing?.iconKey ?: "") }
-    var tags by remember { mutableStateOf(existing?.tags ?: "") }
-    var type by remember { mutableStateOf(existing?.checkType ?: CheckType.HTTP.name) }
-    var timeout by remember { mutableStateOf((existing?.timeoutMs ?: 5000).toString()) }
-    var slow by remember { mutableStateOf((existing?.slowThresholdMs ?: 1000).toString()) }
+    val draft = existing?.id ?: "new"
+    var name by rememberSaveable(draft) { mutableStateOf(existing?.name ?: "") }
+    var group by rememberSaveable(draft) { mutableStateOf(existing?.groupName ?: "Server") }
+    var url by rememberSaveable(draft) { mutableStateOf(existing?.url ?: "") }
+    var icon by rememberSaveable(draft) { mutableStateOf(existing?.iconKey ?: "") }
+    var tags by rememberSaveable(draft) { mutableStateOf(existing?.tags ?: "") }
+    var type by rememberSaveable(draft) { mutableStateOf(existing?.checkType ?: CheckType.HTTP.name) }
+    var timeout by rememberSaveable(draft) { mutableStateOf((existing?.timeoutMs ?: 5000).toString()) }
+    var slow by rememberSaveable(draft) { mutableStateOf((existing?.slowThresholdMs ?: 1000).toString()) }
     var error by remember { mutableStateOf<String?>(null) }
     var issues by remember { mutableStateOf(emptyList<dev.heems.labdeck.data.FieldIssue>()) }
     fun fieldError(field: String) = issues.firstOrNull { it.field == field }?.message
@@ -86,7 +88,7 @@ fun ServiceEditorScreen(
         })
         val httpLogin = url.trim().startsWith("http://")
         val httpOrigin = dev.heems.labdeck.widget.loginOrigin(normalizeServiceUrl(url).normalized ?: url.trim())
-        var allowHttp by remember(httpOrigin) {
+        var allowHttp by rememberSaveable(draft, httpOrigin) {
             mutableStateOf(httpOrigin != null && container.settings.readNow().cleartextHosts.lineSequence().any { it.trim() == httpOrigin })
         }
         if (httpLogin) {
