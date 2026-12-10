@@ -95,7 +95,7 @@ Gotchas:
 
 - On API 31 and above, `dataExtractionRules` overrides `allowBackup`. Both are set, and the rules exclude every domain, so a later edit that flips `allowBackup` still does not export app data.
 - `enableOnBackInvokedCallback` is marked `tools:targetApi="33"`. API 31 and 32 ignore it.
-- Launcher icons stay in `mipmap-anydpi-v26`. Moving them to `mipmap-anydpi` makes aapt drop the adaptive icon, so `app/lint.xml` ignores `ObsoleteSdkInt` for that folder only. The artwork is Pulse-L: a vector foreground, a gridded background, and a white monochrome glyph. Preview PNGs are not in the app.
+- Launcher icons stay in `mipmap-anydpi-v26`. Moving them to `mipmap-anydpi` makes aapt drop the adaptive icon, so `app/lint.xml` ignores `ObsoleteSdkInt` for that folder only. The artwork is rack 1: an open-frame rack on a sky gradient, with a white monochrome glyph for themed icons. Preview PNGs are not in the app.
 - Lint `InsecureBaseConfiguration` is suppressed on the cleartext base config. That warning is the platform rule we are deliberately not following yet. Do not delete the suppression without adding LanGate.
 - After a dependency change, read the merged manifest. Anything other than the five permissions above gets `tools:node="remove"` unless a later phase writes down why it has to stay.
 
@@ -116,7 +116,7 @@ Decisions:
 - Versions are the stable releases current on 2026-11-30: AGP 9.5.3, Kotlin 2.4.21, Gradle 9.9.3, Compose BOM 2026.11.01, compileSdk 37.2, targetSdk 37, minSdk 31. Platform 37.2 on this machine is a stable minor (`PreviewSdkInt=0`).
 - AGP 9 compiles Kotlin itself. The Compose compiler plugin is what pins Kotlin to 2.4.21. The `kotlin-android` plugin is not applied.
 - Google's Maven repository is limited to Android and AndroidX groups. Other artifacts come from Maven Central.
-- The release APK name is `labdeck-<version>.apk`, where `<version>` is the git tag with the leading `v` removed. `versionName` in the manifest is `0.1.0` until a later phase cuts 1.0.0.
+- The release APK name is `homelabdeck-<version>.apk`, where `<version>` is the git tag with the leading `v` removed. The application id is `io.github.heemsec.homelabdeck`. Kotlin packages stay `dev.heems.labdeck`. `versionName` in the manifest is `0.1.0` until a later phase cuts 1.0.0.
 - Unsigned `assembleRelease` is allowed locally. The tag workflow refuses to run when any signing secret is missing, so a tag cannot publish an unsigned APK by accident.
 
 Gotchas:
@@ -221,7 +221,7 @@ Deferred to Phase 5: a real TLS handshake test for the pinned client (S4), and `
 
 ## Phase 6 — integrations
 
-Each integration is its own package behind `Wire`. `GatedWire` runs LanGate, the plain-HTTP opt-in, and the pinned client before any bytes leave. Home Assistant, Proxmox, and Nginx Proxy Manager secrets are stored as `origin` plus the secret, and a changed origin is not sent the old secret. Devices can opt in to plain HTTP for that origin and can pin the certificate. Failures are `CallResult.Failed` and do not crash the screen. Tokens live in `SecretBox` and are masked in the fields. Home Assistant wakes a PC by `wake_on_lan.send_magic_packet` with `broadcast_address` set to that PC's IP, then watches the configured entity for up to 90 seconds. AdGuard status, stats, and pause reuse the Pause tile login and `protectionJson`. Proxmox is read-only until a separate power token is saved, and each power action confirms first. Nginx Proxy Manager logs in with `POST /api/tokens` and shows the proxy-host count and the soonest `expires_on`. Uptime Kuma's public heartbeat JSON is a second opinion. Grafana is a list of dashboard URLs. SPEC rule 8: the network security config permits cleartext, and code enforces it.
+Each integration is its own package behind `Wire`. `GatedWire` runs LanGate, the plain-HTTP opt-in, and the pinned client before any bytes leave. Home Assistant, Proxmox, and Nginx Proxy Manager secrets are stored as `origin` plus the secret, and a changed origin is not sent the old secret. Devices can opt in to plain HTTP for that origin and can pin the certificate. Uptime Kuma heartbeat codes are mapped in `KumaStatusMap`: 0 down, 1 up, 2 pending, 3 maintenance. The page is Down if any monitor is down, otherwise Pending, otherwise Maintenance, otherwise Up. Pending shows an amber "checking" badge and maintenance a blue "planned" badge. Neither adds to the down total and neither raises an alert. That is the default; change it in `KumaStatusMap`. Failures are `CallResult.Failed` and do not crash the screen. Tokens live in `SecretBox` and are masked in the fields. Home Assistant wakes a PC by `wake_on_lan.send_magic_packet` with `broadcast_address` set to that PC's IP, then watches the configured entity for up to 90 seconds. AdGuard status, stats, and pause reuse the Pause tile login and `protectionJson`. Proxmox is read-only until a separate power token is saved, and each power action confirms first. Nginx Proxy Manager logs in with `POST /api/tokens` and shows the proxy-host count and the soonest `expires_on`. Uptime Kuma's public heartbeat JSON is a second opinion. Grafana is a list of dashboard URLs. SPEC rule 8: the network security config permits cleartext, and code enforces it.
 
 ## Phase 5 — panes, widget, tile, shortcuts
 

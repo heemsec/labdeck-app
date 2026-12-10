@@ -8,7 +8,7 @@ import dev.heems.labdeck.integrations.homeassistant.wakeWatch
 import dev.heems.labdeck.integrations.homeassistant.WakeWatch
 import dev.heems.labdeck.integrations.kuma.KumaVerdict
 import dev.heems.labdeck.integrations.kuma.UptimeKuma
-import dev.heems.labdeck.integrations.kuma.parseVerdict
+import dev.heems.labdeck.integrations.kuma.parseHeartbeat
 import dev.heems.labdeck.integrations.npm.NginxProxyManager
 import dev.heems.labdeck.integrations.proxmox.PowerAction
 import dev.heems.labdeck.integrations.proxmox.PowerGate
@@ -65,9 +65,9 @@ class IntegrationClientsTest {
         val stats = parseStats("""{"num_dns_queries":100,"num_blocked_filtering":25,"top_blocked_domains":[{"ads.example.lab":4}]}""")
         assertEquals(25, stats?.percentBlocked)
         assertEquals("ads.example.lab", stats?.topBlocked)
-        assertEquals(KumaVerdict.DOWN, parseVerdict("""{"heartbeatList":{"1":[{"status":1},{"status":0}]}}"""))
-        assertEquals(KumaVerdict.PENDING, parseVerdict("""{"heartbeatList":{"1":[{"status":2}]}}"""))
-        assertEquals(KumaVerdict.MAINTENANCE, parseVerdict("""{"heartbeatList":{"1":[{"status":3}]}}"""))
+        assertEquals(KumaVerdict.DOWN, parseHeartbeat("""{"heartbeatList":{"1":[{"status":1},{"status":0}]}}""")?.verdict)
+        assertEquals(KumaVerdict.PENDING, parseHeartbeat("""{"heartbeatList":{"1":[{"status":2}]}}""")?.verdict)
+        assertEquals(KumaVerdict.MAINTENANCE, parseHeartbeat("""{"heartbeatList":{"1":[{"status":3}]}}""")?.verdict)
     }
 
     @Test

@@ -1,0 +1,61 @@
+{
+  "name": "kuma.heartbeat.pending_only",
+  "integration": "uptime-kuma",
+  "category": "verdict_enum",
+  "description": "Latest 2 = PENDING (retries in progress). Kuma's own badge skips pending monitors. Recommended: Pending, not Up.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": {
+      "heartbeatList": {
+        "1": [
+          {
+            "status": 2,
+            "time": "2026-12-09T09:30:00.000Z",
+            "msg": "",
+            "ping": null
+          }
+        ]
+      },
+      "uptimeList": {
+        "1_24": 0.999
+      }
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "verdict": "Pending",
+      "counts": {
+        "up": 0,
+        "down": 0,
+        "pending": 1,
+        "maintenance": 0
+      }
+    }
+  },
+  "secret_names": [],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ],
+  "pr_behaviour_5b260d4": "parseVerdict counts anything not 0 as UP (finding S6)"
+}

@@ -39,7 +39,9 @@ import dev.heems.labdeck.integrations.homeassistant.WakeWatch
 import dev.heems.labdeck.integrations.homeassistant.tvDomain
 import dev.heems.labdeck.integrations.homeassistant.wakeTargetIssue
 import dev.heems.labdeck.integrations.homeassistant.wakeWatch
+import dev.heems.labdeck.integrations.kuma.KumaOpinion
 import dev.heems.labdeck.integrations.kuma.UptimeKuma
+import dev.heems.labdeck.ui.status.KumaBadge
 import dev.heems.labdeck.integrations.npm.NginxProxyManager
 import dev.heems.labdeck.integrations.proxmox.PowerAction
 import dev.heems.labdeck.integrations.proxmox.Proxmox
@@ -64,6 +66,7 @@ fun DevicesScreen(onOpenUrl: (String) -> Unit = {}, modifier: Modifier = Modifie
     val scope = rememberCoroutineScope()
     val settings by container.settings.flow.collectAsState(initial = container.settings.readNow())
     var note by remember { mutableStateOf("") }
+    var kumaOpinion by remember { mutableStateOf<KumaOpinion?>(null) }
     var confirmGuest by remember { mutableStateOf<PveGuest?>(null) }
     var confirmAction by remember { mutableStateOf(PowerAction.START) }
     val allowlist = settings.cleartextHosts.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
@@ -293,12 +296,20 @@ fun DevicesScreen(onOpenUrl: (String) -> Unit = {}, modifier: Modifier = Modifie
         Button(onClick = {
             scope.launch {
                 val opinion = withContext(Dispatchers.IO) { UptimeKuma(wire()).opinion(kumaUrl, slug) }
-                note = if (opinion is CallResult.Ok) {
-                    "Kuma ${opinion.value.verdict.name} ${opinion.value.monitors}".trim()
-                } else failureText((opinion as CallResult.Failed).failure)
+                if (opinion is CallResult.Ok) {
+                    kumaOpinion = opinion.value
+                    note = opinion.value.monitors
+                } else {
+                    kumaOpinion = null
+                    note = failureText((opinion as CallResult.Failed).failure)
+                }
             }
         }) { Text("Second opinion") }
         if (kumaUrl.startsWith("http://")) Text("Unencrypted")
+        kumaOpinion?.let { opinion ->
+            KumaBadge(opinion.verdict)
+            Text("${opinion.counts.down} down")
+        }
 
         Text("Grafana")
         val grafana = field(fields, IntegrationFields.GRAFANA, "Dashboard URLs, one per line")
