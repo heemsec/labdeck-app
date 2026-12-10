@@ -58,7 +58,7 @@ fun OnboardingScreen(
                     Text(stringResource(R.string.onboarding_allow))
                 }
                 if (Build.VERSION.SDK_INT >= 33) {
-                    Text("LabDeck can notify you when a service stays down, comes back, or a certificate is close to expiring. You can skip this.")
+                    Text("HomeLab Deck can notify you when a service stays down, comes back, or a certificate is close to expiring. You can skip this.")
                     Button(onClick = { alerts.launch(android.Manifest.permission.POST_NOTIFICATIONS) }) { Text("Allow alerts") }
                 }
                 TextButton(onClick = { step = 1 }) { Text(stringResource(R.string.onboarding_skip)) }

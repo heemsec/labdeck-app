@@ -9,7 +9,7 @@
         <intent
             android:action="dev.heems.labdeck.RECHECK"
             android:targetClass="dev.heems.labdeck.ShortcutEntryActivity"
-            android:targetPackage="dev.heems.labdeck" />
+            android:targetPackage="io.github.heemsec.homelabdeck" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -20,7 +20,7 @@
         <intent
             android:action="dev.heems.labdeck.OPEN_DESTINATION"
             android:targetClass="dev.heems.labdeck.ShortcutEntryActivity"
-            android:targetPackage="dev.heems.labdeck">
+            android:targetPackage="io.github.heemsec.homelabdeck">
             <extra
                 android:name="dev.heems.labdeck.DESTINATION"
                 android:value="Services" />

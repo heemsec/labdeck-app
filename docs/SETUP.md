@@ -2,7 +2,7 @@
 
 ## Install with Obtainium
 
-Obtainium can track the GitHub Release asset `labdeck-<version>.apk` published by the `v*` workflow. Point it at this repository and select that asset name.
+Obtainium can track the GitHub Release asset `homelabdeck-<version>.apk` published by the `v*` workflow. Point it at this repository and select that asset name.
 
 ## First run
 
@@ -20,4 +20,4 @@ Integration tokens are not stored yet. When they are, they belong in the Android
 
 ## Build from source
 
-See the README. JDK 17 and Android SDK platform 37.2 are required. `./gradlew assembleDebug` writes `app/build/outputs/apk/debug/labdeck-debug.apk`.
+See the README. JDK 17 and Android SDK platform 37.2 are required. `./gradlew assembleDebug` writes `app/build/outputs/apk/debug/homelabdeck-debug.apk`.

@@ -47,7 +47,7 @@ On JDK 17, `./gradlew assembleDebug lint testDebugUnitTest` finished BUILD SUCCE
 
 ### Launcher icon
 
-Replaced the placeholder with the Pulse-L adaptive icon. The concept SVGs became vector drawables: foreground stroke gradient and end dot, radial background plus the 9dp grid, and a white monochrome glyph for themed icons. `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` reference those three layers. Preview PNGs were not added. Re-ran `./gradlew assembleDebug lint testDebugUnitTest` on JDK 17: BUILD SUCCESSFUL. Lint reported 0 issues. Unit tests stayed at 2 tests, 0 failures.
+The launcher is the rack 1 adaptive icon: an open-frame rack on a sky gradient, with a white monochrome glyph for themed icons. `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` reference those three layers. Preview PNGs were not added.
 
 ## 2026-11-30 — Phase 2: LanGate and dashboard
 

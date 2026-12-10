@@ -269,7 +269,7 @@ fun SettingsScreen(
         }
         SectionLabel(text = "Notifications", modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2))
         Text(
-            "LabDeck posts an alert when a service stays down, when it comes back, and when a certificate is close to expiring. Quiet hours are delivered silently. They are not dropped. A flapping service stays as one alert.",
+            "HomeLab Deck posts an alert when a service stays down, when it comes back, and when a certificate is close to expiring. Quiet hours are delivered silently. They are not dropped. A flapping service stays as one alert.",
             style = MaterialTheme.typography.bodyMedium,
         )
         Button(onClick = {

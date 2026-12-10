@@ -1,10 +1,10 @@
-# labdeck-app
+# HomeLab Deck
 
-LabDeck is a private homelab dashboard for Android. It runs on the phone and is meant to talk only to a home LAN: no accounts, no analytics, and no cloud services.
+HomeLab Deck is a private homelab dashboard for Android. It runs on the phone and is meant to talk only to a home LAN: no accounts, no analytics, and no cloud services.
 
 The project is generic. Real hosts, addresses, and tokens stay on the device. The example catalog in `app/src/main/assets/template.json` uses `example.lab` and `192.168.1.x` placeholders only.
 
-LabDeck adapts to any phone or tablet, with extra hinge handling on foldables. Two panes appear only when the window is at least 800 dp wide and 480 dp tall. Rotate and resize on any phone or tablet.
+HomeLab Deck adapts to any phone or tablet, with extra hinge handling on foldables. Two panes appear only when the window is at least 800 dp wide and 480 dp tall. Rotate and resize on any phone or tablet.
 
 ## Status
 
@@ -26,8 +26,8 @@ Colors, type, spacing, and shapes live in `app/src/main/java/dev/heems/labdeck/u
 ./gradlew assembleDebug lint testDebugUnitTest
 ```
 
-The debug APK is `app/build/outputs/apk/debug/labdeck-debug.apk`.
+The debug APK is `app/build/outputs/apk/debug/homelabdeck-debug.apk`.
 
 Release signing reads `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` from the environment. When they are absent, debug builds still succeed and `assembleRelease` produces an unsigned APK.
 
-A signed release is published on each `v*` tag as `labdeck-<version>.apk`. See `docs/SETUP.md`.
+A signed release is published on each `v*` tag as `homelabdeck-<version>.apk`. See `docs/SETUP.md`.

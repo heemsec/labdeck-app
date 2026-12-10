@@ -364,7 +364,7 @@ fun BlockedLinkPane(url: String, reason: String, modifier: Modifier = Modifier) 
         if (web && !confirm) {
             TextButton(onClick = { confirm = true }) { Text("Open in system browser") }
         } else if (web) {
-            Text("Open this link outside LabDeck?")
+            Text("Open this link outside HomeLab Deck?")
             Button(onClick = {
                 runCatching {
                     context.startActivity(

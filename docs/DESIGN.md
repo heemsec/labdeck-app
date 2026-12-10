@@ -103,7 +103,7 @@ Sources: [M3 typography](https://m3.material.io/styles/typography), [M3 motion](
 
 **Surfaces:** neutral graphite grey, not violet-tinted and not pure `#000000`. Depth comes from the explicit container steps and hairline outlines. Tonal elevation does not tint those greys.
 
-**Name in the UI:** “LabDeck” in the header and About screen. No tagline on every page. First-run may use one line: “Your homelab, on your LAN.”
+**Name in the UI:** “HomeLab Deck”. The tagline is “Your homelab, at a glance.” and lives in `Brand.TAGLINE`.
 
 ---
 

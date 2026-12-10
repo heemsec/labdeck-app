@@ -36,10 +36,10 @@ fun LegalDocument(page: LegalPage, onBack: () -> Unit, modifier: Modifier = Modi
 
 fun legalBody(page: LegalPage): String = when (page) {
     LegalPage.Privacy ->
-        "LabDeck does not use ads or tracking. Hosts, tokens, and check history stay on this device. " +
+        "HomeLab Deck does not use ads or tracking. Hosts, tokens, and check history stay on this device. " +
             "Questions about this policy: ${Brand.SUPPORT_EMAIL}"
     LegalPage.Terms ->
-        "LabDeck is provided as-is for use on your own network. " +
+        "HomeLab Deck is provided as-is for use on your own network. " +
             "Questions about these terms: ${Brand.SUPPORT_EMAIL}"
     LegalPage.Licenses ->
         "Manrope and IBM Plex Mono are included under the SIL Open Font License. " +

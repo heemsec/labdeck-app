@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LabDeck</string>
+    <string name="app_name">HomeLab Deck</string>
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_services">Services</string>
     <string name="services_shortcut">Services</string>
@@ -31,10 +31,10 @@
     <string name="dashboard_permission">Local network access is off. Checks stay Unknown.</string>
     <string name="dashboard_hide">Hide</string>
     <string name="dashboard_show">Show</string>
-    <string name="onboarding_title">LabDeck stays on your LAN</string>
-    <string name="onboarding_permission">Allow local network access so LabDeck can reach services on this network. If you decline, every check stays Unknown.</string>
+    <string name="onboarding_title">HomeLab Deck stays on your LAN</string>
+    <string name="onboarding_permission">Allow local network access so HomeLab Deck can reach services on this network. If you decline, every check stays Unknown.</string>
     <string name="onboarding_allow">Allow local network</string>
-    <string name="onboarding_probe">Which host should LabDeck ask to decide you are home? A router address on your LAN works. Location and Wi-Fi names are never read.</string>
+    <string name="onboarding_probe">Which host should HomeLab Deck ask to decide you are home? A router address on your LAN works. Location and Wi-Fi names are never read.</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_service">Add the first service, or skip and add one later. Example addresses are not checked.</string>
     <string name="onboarding_skip">Skip for now</string>
@@ -63,6 +63,6 @@
     <string name="tile_wake">Wake a device</string>
     <string name="tile_pause">Pause ad blocker</string>
     <string name="settings_certificates">Certificates</string>
-    <string name="tile_label">LabDeck</string>
+    <string name="tile_label">HomeLab Deck</string>
     <string name="widget_description">Homelab status for the services you pick.</string>
 </resources>
