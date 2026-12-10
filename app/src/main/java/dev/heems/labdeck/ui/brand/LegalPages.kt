@@ -12,14 +12,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-enum class LegalPage { Privacy, Terms }
+enum class LegalPage { Privacy, Terms, Licenses }
 
 @Composable
 fun LegalDocument(page: LegalPage, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         TextButton(onClick = onBack) { Text("Back") }
         Text(
-            if (page == LegalPage.Privacy) "Privacy policy" else "Terms",
+            when (page) {
+                LegalPage.Privacy -> "Privacy policy"
+                LegalPage.Terms -> "Terms"
+                LegalPage.Licenses -> "Licenses"
+            },
             style = MaterialTheme.typography.headlineSmall,
         )
         Text(
@@ -37,4 +41,8 @@ fun legalBody(page: LegalPage): String = when (page) {
     LegalPage.Terms ->
         "LabDeck is provided as-is for use on your own network. " +
             "Questions about these terms: ${Brand.SUPPORT_EMAIL}"
+    LegalPage.Licenses ->
+        "Manrope and IBM Plex Mono are included under the SIL Open Font License. " +
+            "Navigation symbols are Material Symbols, Apache 2.0. " +
+            "Service logos are from selfh.st/icons (CC BY 4.0). Logos identify services only."
 }

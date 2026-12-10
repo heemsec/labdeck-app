@@ -4,7 +4,10 @@ import dev.heems.labdeck.integrations.CallFailure
 import dev.heems.labdeck.integrations.CallResult
 import dev.heems.labdeck.integrations.Wire
 import dev.heems.labdeck.integrations.WireRequest
+import dev.heems.labdeck.integrations.encodePath
 import dev.heems.labdeck.integrations.joinUrl
+import dev.heems.labdeck.net.LanGate
+import dev.heems.labdeck.widget.parseMac
 import dev.heems.labdeck.integrations.jsonString
 import dev.heems.labdeck.integrations.replyFailure
 import kotlinx.serialization.json.Json
@@ -19,7 +22,7 @@ enum class WakeWatch { Waiting, Up, TimedOut }
 class HomeAssistant(private val wire: Wire) {
     fun state(base: String, token: String, entityId: String): CallResult<HaState> {
         val reply = wire.exchange(
-            WireRequest(joinUrl(base, "/api/states/$entityId"), "GET", headers = bearer(token)),
+            WireRequest(joinUrl(base, "/api/states/${encodePath(entityId)}"), "GET", headers = bearer(token)),
         )
         if (reply is CallResult.Failed) return reply
         val http = reply as CallResult.Ok
@@ -54,6 +57,30 @@ class HomeAssistant(private val wire: Wire) {
 
 fun wakePayload(mac: String, pcIp: String): String =
     """{"mac":${jsonString(mac)},"broadcast_address":${jsonString(pcIp)}}"""
+
+/** Rejects a MAC that is not 6 bytes, and a target that is not a unicast LAN address. */
+fun wakeTargetIssue(gate: LanGate, mac: String, ip: String): String? {
+    if (parseMac(mac) == null) return "Use a 6-byte MAC address."
+    if (!unicastAddress(ip)) return "Use the PC's own address."
+    if (!gate.decide(ip.trim()).allowed) return "That address is not on the LAN."
+    return null
+}
+
+fun unicastAddress(ip: String): Boolean {
+    val parts = ip.trim().split('.')
+    if (parts.size != 4) return false
+    val numbers = parts.map { it.toIntOrNull() ?: return false }
+    if (numbers.any { it !in 0..255 }) return false
+    if (numbers[0] == 0 || numbers[0] == 127 || numbers[0] >= 224) return false
+    if (numbers[3] == 0 || numbers[3] == 255) return false
+    return true
+}
+
+fun tvDomain(raw: String): String? = when (raw.trim()) {
+    "", "media_player" -> "media_player"
+    "switch" -> "switch"
+    else -> null
+}
 
 fun entityPayload(entityId: String): String = """{"entity_id":${jsonString(entityId)}}"""
 

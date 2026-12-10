@@ -100,6 +100,16 @@ fun loginOrigin(url: String): String? {
 
 fun encodeAdGuardLogin(origin: String, user: String, pass: String): String = "$origin\n$user\n$pass"
 
+/** A secret that may be sent only to the origin it was saved for. */
+fun encodeOriginSecret(origin: String, secret: String): String = "$origin\n$secret"
+
+fun originSecretFor(stored: String, url: String): String? {
+    val origin = loginOrigin(url) ?: return null
+    val split = stored.indexOf('\n')
+    if (split <= 0 || stored.substring(0, split) != origin) return null
+    return stored.substring(split + 1).ifBlank { null }
+}
+
 /** Null when the saved login may be sent. Otherwise the tile message, and nothing is sent. */
 fun savedLoginDecision(stored: String, url: String, allowlist: Set<String>, lanAllowed: Boolean): String? {
     if (adGuardLoginFor(stored, url) == null) return "Check the saved login"

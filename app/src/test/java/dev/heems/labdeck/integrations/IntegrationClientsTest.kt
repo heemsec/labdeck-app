@@ -66,6 +66,8 @@ class IntegrationClientsTest {
         assertEquals(25, stats?.percentBlocked)
         assertEquals("ads.example.lab", stats?.topBlocked)
         assertEquals(KumaVerdict.DOWN, parseVerdict("""{"heartbeatList":{"1":[{"status":1},{"status":0}]}}"""))
+        assertEquals(KumaVerdict.PENDING, parseVerdict("""{"heartbeatList":{"1":[{"status":2}]}}"""))
+        assertEquals(KumaVerdict.MAINTENANCE, parseVerdict("""{"heartbeatList":{"1":[{"status":3}]}}"""))
     }
 
     @Test
@@ -82,6 +84,61 @@ class IntegrationClientsTest {
         val refused = Proxmox(wire).power("https://pve.example.lab:8006", "secret", true, false, guest, PowerAction.START)
         assertTrue(refused is CallResult.Failed)
         assertFalse(called)
+    }
+
+    @Test
+    fun aSecretStaysOnTheOriginItWasSavedFor() {
+        val stored = dev.heems.labdeck.widget.encodeOriginSecret("http://ha.example.lab:8123", "token-value")
+        assertEquals("token-value", dev.heems.labdeck.widget.originSecretFor(stored, "http://ha.example.lab:8123/api/"))
+        assertEquals(null, dev.heems.labdeck.widget.originSecretFor(stored, "http://other.example.lab:8123/"))
+    }
+
+    @Test
+    fun wakeRejectsABroadcastTarget() {
+        val gate = LanGate(resolver = { listOf("192.168.1.10") })
+        assertEquals(null, dev.heems.labdeck.integrations.homeassistant.wakeTargetIssue(gate, "02:00:00:00:00:01", "192.168.1.10"))
+        assertTrue(dev.heems.labdeck.integrations.homeassistant.wakeTargetIssue(gate, "02:00:00:00:00:01", "255.255.255.255") != null)
+        assertTrue(dev.heems.labdeck.integrations.homeassistant.wakeTargetIssue(gate, "nope", "192.168.1.10") != null)
+    }
+
+    @Test
+    fun gatedWireCapsTheBodyAndTimesOut() {
+        val gate = LanGate(resolver = { listOf("192.168.1.20") })
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setBody("x".repeat(80)))
+        server.start()
+        try {
+            val origin = "http://ha.example.lab:${server.port}"
+            val wire = GatedWire(
+                gate,
+                { OkHttpClient.Builder().dns { listOf(java.net.InetAddress.getByName("127.0.0.1")) }.build() },
+                setOf("http://ha.example.lab:${server.port}"),
+                callTimeoutSeconds = 5,
+                bodyCap = 16,
+            )
+            val over = wire.exchange(WireRequest("$origin/", "GET"))
+            assertEquals(CallFailure.OVERSIZE, (over as CallResult.Failed).failure)
+        } finally {
+            server.shutdown()
+        }
+        val stalled = MockWebServer()
+        stalled.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        stalled.start()
+        try {
+            val wire = GatedWire(
+                gate,
+                { OkHttpClient.Builder().dns { listOf(java.net.InetAddress.getByName("127.0.0.1")) }.build() },
+                setOf("http://ha.example.lab:${stalled.port}"),
+                callTimeoutSeconds = 1,
+            )
+            val result = wire.exchange(WireRequest("http://ha.example.lab:${stalled.port}/", "GET"))
+            assertEquals(CallFailure.TIMEOUT, (result as CallResult.Failed).failure)
+        } finally {
+            stalled.shutdown()
+        }
+        val blocked = GatedWire(LanGate(resolver = { listOf("203.0.113.5") }), { OkHttpClient() }, emptySet())
+        val refused = blocked.exchange(WireRequest("https://example.com/", "GET"))
+        assertEquals(CallFailure.BLOCKED, (refused as CallResult.Failed).failure)
     }
 
     @Test

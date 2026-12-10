@@ -128,8 +128,9 @@ fun LabDeckRoot(
     val paneDirective = rememberLabDeckPaneDirective(pane)
     val destination = Destination.valueOf(destinationName)
     val sessions = viewModel<BrowserSessionModel>().sessions
-    val browserCovered = pane.twoPane.not() && (certHost != null || historyId != null || editorId != null)
-    sessions.visibleId = browserShownId(destination.name, browserId, browserCovered)
+    var linkUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    val browserCovered = !pane.twoPane && (certHost != null || historyId != null || editorId != null)
+    sessions.visibleId = if (linkUrl != null) "grafana" else browserShownId(destination.name, browserId, browserCovered)
     val detailVisible = detailBackEnabled(
         destination.name,
         browserId != null,
@@ -225,6 +226,27 @@ fun LabDeckRoot(
                 val ownsDetail = destination == Destination.Dashboard || destination == Destination.Services
                 val splitDetail = paneDirective.maxHorizontalPartitions >= 2 && settings.onboardingDone && ownsDetail
                 when {
+                    linkUrl != null -> BrowserScreen(
+                        service = dev.heems.labdeck.data.ServiceEntity(
+                            id = "grafana",
+                            name = "Grafana",
+                            groupName = "Monitoring",
+                            url = linkUrl!!,
+                            iconKey = "",
+                            checkType = "HTTP",
+                        ),
+                        gate = container.gate,
+                        pins = container.pins,
+                        evaluator = container.evaluator,
+                        probe = container.probe,
+                        autoAcceptSameKey = settings.autoAcceptSameKey,
+                        onRenewed = {},
+                        onBlocked = BlockedRecorder { host, port, reason, source ->
+                            container.recordBlocked(host, port, reason, source)
+                        },
+                        onClose = { linkUrl = null },
+                        sessions = sessions,
+                    )
                     !settings.onboardingDone -> OnboardingScreen(shell, dashboard, Modifier.fillMaxSize())
                     certHost != null && ownsDetail && !splitDetail -> CertificatesScreen(certHost, onClose = { certHost = null }, modifier = Modifier.fillMaxSize())
                     browserId != null && ownsDetail && !splitDetail -> {
@@ -379,7 +401,7 @@ fun LabDeckRoot(
                             samples = samples,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Destination.Devices -> DevicesScreen(Modifier.fillMaxWidth())
+                        Destination.Devices -> DevicesScreen(onOpenUrl = { linkUrl = it }, modifier = Modifier.fillMaxWidth())
                         Destination.Tools -> ToolsScreen(Modifier.fillMaxWidth())
                         Destination.Settings -> SettingsScreen(
                             themeMode = themeMode,

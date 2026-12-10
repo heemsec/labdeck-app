@@ -4,6 +4,7 @@ import dev.heems.labdeck.integrations.CallFailure
 import dev.heems.labdeck.integrations.CallResult
 import dev.heems.labdeck.integrations.Wire
 import dev.heems.labdeck.integrations.WireRequest
+import dev.heems.labdeck.integrations.encodePath
 import dev.heems.labdeck.integrations.joinUrl
 import dev.heems.labdeck.integrations.replyFailure
 import kotlinx.serialization.json.Json
@@ -39,8 +40,8 @@ class Proxmox(private val wire: Wire) {
         action: PowerAction,
     ): CallResult<Unit> {
         when (powerGate(powerEnabled, powerToken?.isNotBlank() == true, confirmed)) {
-            PowerGate.NEEDS_POWER_TOKEN -> return CallResult.Failed(CallFailure.UNAUTHORIZED)
-            PowerGate.NEEDS_CONFIRM -> return CallResult.Failed(CallFailure.HTTP)
+            PowerGate.NEEDS_POWER_TOKEN -> return CallResult.Failed(CallFailure.NEEDS_POWER_TOKEN)
+            PowerGate.NEEDS_CONFIRM -> return CallResult.Failed(CallFailure.NEEDS_CONFIRM)
             PowerGate.READY -> Unit
         }
         val verb = when (action) {
@@ -51,7 +52,7 @@ class Proxmox(private val wire: Wire) {
         val kind = if (guest.kind == "lxc") "lxc" else "qemu"
         val reply = wire.exchange(
             WireRequest(
-                joinUrl(base, "/api2/json/nodes/${guest.node}/$kind/${guest.vmid}/status/$verb"),
+                joinUrl(base, "/api2/json/nodes/${encodePath(guest.node)}/$kind/${guest.vmid}/status/$verb"),
                 "POST",
                 "",
                 pve(powerToken.orEmpty()),

@@ -82,10 +82,11 @@ fun SettingsScreen(
     val spacing = LabDeckDesign.spacing
     val transparentItem = ListItemDefaults.colors(containerColor = Color.Transparent)
     val hairline = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    var legal by remember { mutableStateOf<LegalPage?>(null) }
+    var legalName by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val legal = legalName?.let { runCatching { LegalPage.valueOf(it) }.getOrNull() }
     val openLegal = legal
     if (openLegal != null) {
-        LegalDocument(openLegal, onBack = { legal = null }, modifier)
+        LegalDocument(openLegal, onBack = { legalName = null }, modifier)
         return
     }
     Column(
@@ -423,10 +424,13 @@ fun SettingsScreen(
                     Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                TextButton(onClick = { legal = LegalPage.Privacy }, modifier = Modifier.padding(horizontal = spacing.space2)) {
+                TextButton(onClick = { legalName = LegalPage.Licenses.name }, modifier = Modifier.padding(horizontal = spacing.space2)) {
+                    Text("Licenses")
+                }
+                TextButton(onClick = { legalName = LegalPage.Privacy.name }, modifier = Modifier.padding(horizontal = spacing.space2)) {
                     Text(stringResource(R.string.settings_privacy))
                 }
-                TextButton(onClick = { legal = LegalPage.Terms }, modifier = Modifier.padding(horizontal = spacing.space2)) {
+                TextButton(onClick = { legalName = LegalPage.Terms.name }, modifier = Modifier.padding(horizontal = spacing.space2)) {
                     Text(stringResource(R.string.settings_terms))
                 }
                 Text(

@@ -18,6 +18,10 @@ class IntegrationFields(context: Context) {
         prefs.edit().putBoolean(key, value).commit()
     }
 
+    fun clear() {
+        prefs.edit().clear().commit()
+    }
+
     companion object {
         private const val PREFS = "labdeck_integration_fields"
         const val HA_URL = "ha_url"

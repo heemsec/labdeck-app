@@ -28,6 +28,7 @@ class NginxProxyManager(private val wire: Wire) {
         if (reply is CallResult.Failed) return reply
         val http = (reply as CallResult.Ok).value
         replyFailure(http.code)?.let { return CallResult.Failed(it) }
+        if (http.body.contains("\"requires_2fa\":true")) return CallResult.Failed(CallFailure.MALFORMED)
         return parseSession(http.body)?.let { CallResult.Ok(it) } ?: CallResult.Failed(CallFailure.MALFORMED)
     }
 
