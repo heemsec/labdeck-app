@@ -39,8 +39,10 @@ import dev.heems.labdeck.net.LanGate
 import dev.heems.labdeck.net.tls.CertProbe
 import dev.heems.labdeck.net.tls.HostKey
 import dev.heems.labdeck.net.tls.ObservedCert
+import dev.heems.labdeck.net.tls.MismatchReason
 import dev.heems.labdeck.net.tls.PinMode
 import dev.heems.labdeck.net.tls.TrustDecision
+import dev.heems.labdeck.security.pin.PinApproval
 import dev.heems.labdeck.net.tls.TrustEvaluator
 import dev.heems.labdeck.net.tls.digestsEqual
 import dev.heems.labdeck.net.tls.toObserved
@@ -180,8 +182,23 @@ fun BrowserScreen(
                 expired = current.decision.expired,
                 onTrust = { mode, allowExpired ->
                     scope.launch {
-                        if (key != null) pins.approve(key, current.decision.observed, mode, allowExpired)
-                        phase = BrowserPhase.Page
+                        if (key == null) {
+                            phase = BrowserPhase.Page
+                            return@launch
+                        }
+                        when (val result = pins.approve(key, current.decision.observed, mode, allowExpired)) {
+                            is PinApproval.Saved -> phase = BrowserPhase.Page
+                            is PinApproval.NeedsRepin -> phase = BrowserPhase.Mismatch(
+                                key,
+                                TrustDecision.Mismatch(
+                                    result.existing,
+                                    current.decision.observed,
+                                    sameKey = false,
+                                    reason = MismatchReason.DIFFERENT_CERT,
+                                ),
+                            )
+                            is PinApproval.Refused -> phase = BrowserPhase.Failed(result.reason)
+                        }
                     }
                 },
                 onCancel = onClose,

@@ -2,6 +2,7 @@ package dev.heems.labdeck.integrations
 
 import dev.heems.labdeck.net.LanGate
 import dev.heems.labdeck.net.tls.PinException
+import dev.heems.labdeck.net.tls.TrustDecision
 import dev.heems.labdeck.ui.icons.readCapped
 import dev.heems.labdeck.widget.CleartextLogin
 import dev.heems.labdeck.widget.cleartextLogin
@@ -33,6 +34,8 @@ enum class CallFailure {
     MALFORMED,
     HTTP,
     TLS,
+    NO_PIN,
+    CERT_CHANGED,
     REFUSED,
     RATE_LIMITED,
     REDIRECT,
@@ -48,7 +51,9 @@ fun failureText(failure: CallFailure): String = when (failure) {
     CallFailure.UNAUTHORIZED -> "Check the saved login."
     CallFailure.TIMEOUT -> "The service did not answer in time."
     CallFailure.MALFORMED -> "The service sent a response this app could not read."
-    CallFailure.TLS -> "Review the certificate, then try again."
+    CallFailure.TLS -> "The connection could not be verified."
+    CallFailure.NO_PIN -> "No saved certificate yet. Review it, then try again."
+    CallFailure.CERT_CHANGED -> "The certificate changed. Review it before trusting the new one."
     CallFailure.REFUSED -> "The service refused the connection."
     CallFailure.RATE_LIMITED -> "The service asked us to wait."
     CallFailure.REDIRECT -> "The service tried to redirect. That was not followed."
@@ -109,7 +114,14 @@ class GatedWire(
 }
 
 internal fun failureFor(error: Throwable): CallFailure {
-    if (error is PinException || error.cause is PinException) return CallFailure.TLS
+    val pin = generateSequence(error) { it.cause }.filterIsInstance<PinException>().firstOrNull()
+    if (pin != null) {
+        return when (pin.decision) {
+            is TrustDecision.Mismatch, is TrustDecision.RenewedSameKey -> CallFailure.CERT_CHANGED
+            is TrustDecision.NeedsApproval -> CallFailure.NO_PIN
+            is TrustDecision.Trusted -> CallFailure.TLS
+        }
+    }
     if (error is SocketTimeoutException) return CallFailure.TIMEOUT
     if (error is ConnectException) return CallFailure.REFUSED
     if (error is UnknownHostException) return CallFailure.BLOCKED

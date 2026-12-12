@@ -2,6 +2,7 @@ package dev.heems.labdeck.ui.devices
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,8 +47,17 @@ import dev.heems.labdeck.integrations.npm.NginxProxyManager
 import dev.heems.labdeck.integrations.proxmox.PowerAction
 import dev.heems.labdeck.integrations.proxmox.Proxmox
 import dev.heems.labdeck.integrations.proxmox.PveGuest
+import dev.heems.labdeck.data.CertPinEntity
+import dev.heems.labdeck.net.tls.HostKey
+import dev.heems.labdeck.net.tls.ObservedCert
+import dev.heems.labdeck.net.tls.PinMode
+import dev.heems.labdeck.net.tls.ProbeResult
+import dev.heems.labdeck.net.tls.digestsEqual
+import dev.heems.labdeck.net.tls.formatFingerprint
 import dev.heems.labdeck.net.tls.toObserved
 import dev.heems.labdeck.security.SecretBox
+import dev.heems.labdeck.security.pin.PinApproval
+import dev.heems.labdeck.ui.theme.LabDeckType
 import dev.heems.labdeck.ui.LocalAppContainer
 import dev.heems.labdeck.widget.adGuardLoginFor
 import dev.heems.labdeck.widget.encodeOriginSecret
@@ -409,16 +419,24 @@ private fun readBound(secrets: SecretBox, key: String, url: String): String? =
 
 private fun originSaved(secrets: SecretBox, key: String, url: String): Boolean = readBound(secrets, key, url) != null
 
+private data class CertOffer(
+    val key: HostKey,
+    val observed: ObservedCert,
+    val existing: CertPinEntity?,
+    val trustInvalid: Boolean = false,
+)
+
 @Composable
 private fun OriginTools(url: String, allowlist: Set<String>, onAllow: (String, Boolean) -> Unit) {
     val origin = loginOrigin(url)
     val container = LocalAppContainer.current
     val scope = rememberCoroutineScope()
     var review by remember(url) { mutableStateOf<String?>(null) }
+    var offer by remember(url) { mutableStateOf<CertOffer?>(null) }
     if (url.trim().startsWith("http://")) Text("Unencrypted")
     if (origin != null && url.trim().startsWith("http://")) {
         var allowed by remember(origin, allowlist) { mutableStateOf(origin in allowlist) }
-        androidx.compose.foundation.layout.Row {
+        Row {
             Checkbox(allowed, onCheckedChange = {
                 allowed = it
                 onAllow(origin, it)
@@ -428,25 +446,103 @@ private fun OriginTools(url: String, allowlist: Set<String>, onAllow: (String, B
     }
     if (url.trim().startsWith("https://")) {
         Button(onClick = {
-            val key = dev.heems.labdeck.net.tls.HostKey.from(url) ?: return@Button
+            val key = HostKey.from(url) ?: return@Button
             scope.launch {
-                when (val probe = container.probe.handshake(key)) {
-                    is dev.heems.labdeck.net.tls.ProbeResult.Ok -> {
+                when (val probe = withContext(Dispatchers.IO) { container.probe.handshake(key) }) {
+                    is ProbeResult.Ok -> {
                         val observed = probe.chain.first().toObserved()
-                        review = "Certificate ${observed.certSha256.take(16)}. Tap Trust to pin it."
-                        container.pins.approve(
-                            key,
-                            observed,
-                            dev.heems.labdeck.net.tls.PinMode.LEAF,
-                            !observed.currentlyValid(System.currentTimeMillis()),
-                        )
-                        review = "Trusted ${observed.certSha256.take(16)}"
+                        offer = CertOffer(key, observed, container.pins.peek(key))
+                        review = null
                     }
-                    is dev.heems.labdeck.net.tls.ProbeResult.Blocked -> review = "That address is not on the LAN."
-                    is dev.heems.labdeck.net.tls.ProbeResult.Failed -> review = probe.message
+                    is ProbeResult.Blocked -> review = "That address is not on the LAN."
+                    is ProbeResult.Failed -> review = probe.message
                 }
             }
         }) { Text("Review certificate") }
         review?.let { Text(it) }
     }
+    offer?.let { current ->
+        CertTrustDialog(
+            offer = current,
+            onTrustInvalid = { offer = current.copy(trustInvalid = it) },
+            onCancel = { offer = null },
+            onTrust = {
+                scope.launch {
+                    val changed = current.existing != null &&
+                        !digestsEqual(current.existing.certSha256, current.observed.certSha256)
+                    if (changed) {
+                        container.pins.repin(current.key, current.observed, current.trustInvalid)
+                        review = "Trusted the new certificate for ${current.key.value}"
+                    } else {
+                        when (
+                            val result = container.pins.approve(
+                                current.key,
+                                current.observed,
+                                PinMode.LEAF,
+                                current.trustInvalid,
+                            )
+                        ) {
+                            is PinApproval.Saved -> review = "Trusted ${current.key.value}"
+                            is PinApproval.NeedsRepin -> {
+                                offer = current.copy(existing = result.existing)
+                                return@launch
+                            }
+                            is PinApproval.Refused -> review = result.reason
+                        }
+                    }
+                    offer = null
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun CertTrustDialog(
+    offer: CertOffer,
+    onTrustInvalid: (Boolean) -> Unit,
+    onCancel: () -> Unit,
+    onTrust: () -> Unit,
+) {
+    val now = System.currentTimeMillis()
+    val changed = offer.existing != null && !digestsEqual(offer.existing.certSha256, offer.observed.certSha256)
+    val valid = offer.observed.currentlyValid(now)
+    val warning = when {
+        now < offer.observed.notBefore -> "This certificate is not valid yet."
+        now > offer.observed.notAfter -> "This certificate is expired."
+        else -> null
+    }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(if (changed) "Certificate changed" else "Trust this certificate?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(offer.key.value, style = LabDeckType.dataMedium)
+                Text(formatFingerprint(offer.observed.certSha256), style = LabDeckType.dataSmall)
+                Text(offer.observed.subject)
+                Text(offer.observed.issuer, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Valid ${certWindow(offer.observed)}", style = LabDeckType.dataSmall)
+                if (changed) {
+                    Text("The saved certificate is different. Trust replaces it.")
+                    offer.existing?.certSha256?.let { Text(formatFingerprint(it), style = LabDeckType.dataSmall) }
+                }
+                warning?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (!valid) {
+                    Row {
+                        Checkbox(offer.trustInvalid, onTrustInvalid)
+                        Text("Trust it anyway")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onTrust, enabled = valid || offer.trustInvalid) { Text("Trust") }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+    )
+}
+
+private fun certWindow(observed: ObservedCert): String {
+    val format = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+    return "${format.format(java.util.Date(observed.notBefore))} to ${format.format(java.util.Date(observed.notAfter))}"
 }
