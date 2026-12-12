@@ -1,0 +1,54 @@
+{
+  "name": "npm.2fa.redirect.post_307",
+  "integration": "nginx-proxy-manager",
+  "category": "redirect",
+  "description": "307 on a POST. A redirect must never replay a state-changing body or credential.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.12",
+      "port": 81
+    },
+    "path": "/api/tokens/2fa",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "challenge_token": "${NPM_CHALLENGE}",
+        "code": "123456"
+      }
+    }
+  },
+  "response": {
+    "status": 307,
+    "headers": {
+      "Location": "/api/tokens/2fa/"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Redirect",
+      "detail": "NotFollowed"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "followup_requests": 0,
+    "auth_header_resent": false
+  },
+  "secret_names": [
+    "NPM_SECRET",
+    "NPM_JWT"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ]
+}

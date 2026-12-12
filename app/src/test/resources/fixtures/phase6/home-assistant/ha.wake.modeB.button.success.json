@@ -1,0 +1,65 @@
+{
+  "name": "ha.wake.modeB.button.success",
+  "integration": "home-assistant",
+  "category": "success",
+  "description": "Mode B: press a Wake on LAN button entity. The button state is a timestamp of the last press.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/button/press",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "entity_id": "button.office_pc_wake"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": [
+      {
+        "entity_id": "button.office_pc_wake",
+        "state": "2026-12-09T09:34:01.123456+00:00",
+        "attributes": {
+          "friendly_name": "Office PC wake"
+        },
+        "last_changed": "2026-12-09T09:30:12.000000+00:00",
+        "last_reported": "2026-12-09T09:30:12.000000+00:00",
+        "last_updated": "2026-12-09T09:30:12.000000+00:00",
+        "context": {
+          "id": "01J9Z7K1M3S8TQ0Y6E4H2B5N7C",
+          "parent_id": null,
+          "user_id": null
+        }
+      }
+    ]
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "trigger_accepted": true,
+      "pc_awake_implied": false
+    }
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

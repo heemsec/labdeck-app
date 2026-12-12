@@ -1,0 +1,52 @@
+{
+  "name": "ha.wake.error.400_action_missing",
+  "integration": "home-assistant",
+  "category": "http_error",
+  "description": "wake_on_lan is not set up: hass.services.has_service() is false, so HA raises HTTPBadRequest (plain text, status 400). api-notes.md says 500; the source says 400.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/wake_on_lan/send_magic_packet",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "mac": "00:00:5e:00:53:01",
+        "broadcast_address": "192.168.50.255",
+        "broadcast_port": 9
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8"
+    },
+    "body_text": "400: Bad Request"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Http",
+      "detail": "ActionMissing"
+    },
+    "requests_sent": 1,
+    "basis": "upstream",
+    "flow_state": "Failed(ActionMissing)"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

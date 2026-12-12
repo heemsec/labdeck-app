@@ -1,0 +1,31 @@
+{
+  "name": "security.binding.pve.origin_unchanged",
+  "integration": "proxmox",
+  "category": "origin_binding",
+  "description": "Stored secret is bound to the origin it was saved for; same origin -> sent.",
+  "preconditions": {
+    "secret_bound_origin": "https://192.168.50.11:8006",
+    "current_url_origin": "https://192.168.50.11:8006"
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": true,
+    "basis": "recommended (phase6-findings B1)"
+  },
+  "secret_names": [
+    "PVE_SECRET_POWER"
+  ]
+}

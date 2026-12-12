@@ -1,0 +1,47 @@
+{
+  "name": "npm.certs.empty",
+  "integration": "nginx-proxy-manager",
+  "category": "edge",
+  "description": "HTTP-only install: [] -> no certificate, not an error.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.12",
+      "port": 81
+    },
+    "path": "/api/nginx/certificates",
+    "headers": {
+      "Authorization": "Bearer ${NPM_JWT}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": []
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "soonest_expires_utc": null,
+      "cert_count": 0
+    }
+  },
+  "secret_names": [
+    "NPM_JWT"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ]
+}

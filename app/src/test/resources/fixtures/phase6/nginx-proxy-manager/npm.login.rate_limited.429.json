@@ -1,0 +1,60 @@
+{
+  "name": "npm.login.rate_limited.429",
+  "integration": "nginx-proxy-manager",
+  "category": "auth",
+  "description": "10 failed logins/minute per IP+identity or 30 per IP: 429 with Retry-After. Stop, do not retry automatically.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.12",
+      "port": 81
+    },
+    "path": "/api/tokens",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "identity": "${NPM_IDENTITY}",
+        "secret": "${NPM_SECRET}"
+      }
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "Retry-After": "60"
+    },
+    "body_json": {
+      "error": {
+        "code": 429,
+        "message": "Too many login attempts. Please try again in 1 minute."
+      }
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Auth",
+      "detail": "RateLimited"
+    },
+    "requests_sent": 1,
+    "basis": "upstream",
+    "retry": "never_automatic",
+    "retry_after_s": 60
+  },
+  "secret_names": [
+    "NPM_SECRET"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ]
+}

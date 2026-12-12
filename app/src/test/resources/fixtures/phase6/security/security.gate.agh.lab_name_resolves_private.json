@@ -1,0 +1,34 @@
+{
+  "name": "security.gate.agh.lab_name_resolves_private",
+  "integration": "adguard",
+  "category": "langate",
+  "description": "LanGate decides before any socket opens: lab_name_resolves_private. Allowed.",
+  "preconditions": {
+    "dns": {
+      "ha.example.lab": [
+        "192.168.50.10"
+      ]
+    }
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "ha.example.lab",
+      "port": 8123
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": true,
+    "basis": "repo GateEval @ d89922c"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ]
+}

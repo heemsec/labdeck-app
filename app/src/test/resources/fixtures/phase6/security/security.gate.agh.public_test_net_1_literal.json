@@ -1,0 +1,32 @@
+{
+  "name": "security.gate.agh.public_test_net_1_literal",
+  "integration": "adguard",
+  "category": "langate",
+  "description": "LanGate decides before any socket opens: public_test_net_1_literal. Blocked: nothing is sent, including the credential.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.0.2.5",
+      "port": 8123
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "NotOnLan",
+      "reason_code": "BLOCKED_NOT_PRIVATE"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo GateEval @ d89922c"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ]
+}

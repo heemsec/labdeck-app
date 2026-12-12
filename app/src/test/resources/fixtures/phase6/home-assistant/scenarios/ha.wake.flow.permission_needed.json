@@ -1,0 +1,43 @@
+{
+  "name": "ha.wake.flow.permission_needed",
+  "integration": "home-assistant",
+  "category": "scenario",
+  "description": "ACCESS_LOCAL_NETWORK denied: PermissionNeeded before any request.",
+  "preconditions": {
+    "clock_start": "2026-12-09T09:34:00Z",
+    "wake_started_at": "2026-12-09T09:34:00Z",
+    "config": {
+      "mode": "A",
+      "mac": "00:00:5e:00:53:01",
+      "broadcast_address": "192.168.50.255",
+      "confirm_entity": "binary_sensor.office_pc_ping",
+      "poll_interval_ms": 3000,
+      "deadline_ms": 90000,
+      "trigger_timeout_ms": 10000,
+      "state_poll_timeout_ms": 3000,
+      "auto_retry_trigger": false
+    },
+    "local_network_permission": false
+  },
+  "steps": [],
+  "expect": {
+    "outcome": "Error",
+    "state_sequence": [
+      "PermissionNeeded"
+    ],
+    "error": {
+      "category": "PermissionNeeded"
+    },
+    "trigger_requests": 0,
+    "basis": "api-notes 7.1"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

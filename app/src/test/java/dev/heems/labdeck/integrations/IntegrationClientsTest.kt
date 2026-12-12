@@ -112,7 +112,14 @@ class IntegrationClientsTest {
             val origin = "http://ha.example.lab:${server.port}"
             val wire = GatedWire(
                 gate,
-                { OkHttpClient.Builder().dns { listOf(java.net.InetAddress.getByName("127.0.0.1")) }.build() },
+                {
+                OkHttpClient.Builder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .retryOnConnectionFailure(false)
+                    .dns { listOf(java.net.InetAddress.getByName("127.0.0.1")) }
+                    .build()
+            },
                 setOf("http://ha.example.lab:${server.port}"),
                 callTimeoutSeconds = 5,
                 bodyCap = 16,
@@ -128,7 +135,14 @@ class IntegrationClientsTest {
         try {
             val wire = GatedWire(
                 gate,
-                { OkHttpClient.Builder().dns { listOf(java.net.InetAddress.getByName("127.0.0.1")) }.build() },
+                {
+                OkHttpClient.Builder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .retryOnConnectionFailure(false)
+                    .dns { listOf(java.net.InetAddress.getByName("127.0.0.1")) }
+                    .build()
+            },
                 setOf("http://ha.example.lab:${stalled.port}"),
                 callTimeoutSeconds = 1,
             )
@@ -193,7 +207,12 @@ class IntegrationClientsTest {
 }
 
 private fun serverWire(server: MockWebServer, timeoutSeconds: Long = 5): Wire = Wire { request ->
-    val client = OkHttpClient.Builder().callTimeout(timeoutSeconds, TimeUnit.SECONDS).build()
+    val client = OkHttpClient.Builder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .retryOnConnectionFailure(false)
+        .callTimeout(timeoutSeconds, TimeUnit.SECONDS)
+        .build()
     val call = Request.Builder().url(request.url)
     request.headers.forEach { (name, value) -> call.header(name, value) }
     val type = "application/json".toMediaType()
@@ -202,7 +221,9 @@ private fun serverWire(server: MockWebServer, timeoutSeconds: Long = 5): Wire = 
         client.newCall(call.build()).execute().use { response ->
             CallResult.Ok(WireReply(response.code, response.body?.string().orEmpty()))
         }
-    } catch (_: Exception) {
-        CallResult.Failed(CallFailure.TIMEOUT)
+    } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        CallResult.Failed(failureFor(error))
     }
 }

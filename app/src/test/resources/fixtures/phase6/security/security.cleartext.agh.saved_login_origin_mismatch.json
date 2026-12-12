@@ -1,0 +1,34 @@
+{
+  "name": "security.cleartext.agh.saved_login_origin_mismatch",
+  "integration": "adguard",
+  "category": "cleartext",
+  "description": "Saved AdGuard login is stored as 'origin\\nuser\\npass'. If the service URL now points at a different origin, the saved login is not sent (Phase 5 S-b4 fix).",
+  "preconditions": {
+    "stored_login": "https://192.168.50.2:443\\n${AGH_USER}\\n${AGH_PASS}"
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.77",
+      "port": 443
+    },
+    "path": "/control/protection",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Auth",
+      "detail": "SavedLoginOriginMismatch"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo adGuardLoginFor"
+  },
+  "secret_names": [
+    "AGH_PASS"
+  ]
+}

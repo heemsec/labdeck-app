@@ -1,0 +1,44 @@
+{
+  "name": "agh.stats.redirect.same_origin_login",
+  "integration": "adguard",
+  "category": "redirect",
+  "description": "302 to a login page on the same origin. Redirects are not followed; this is reported, not retried.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.2",
+      "port": 443
+    },
+    "path": "/control/stats",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Location": "/login.html"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Redirect",
+      "detail": "LoginPage"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "followup_requests": 0,
+    "auth_header_resent": false
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

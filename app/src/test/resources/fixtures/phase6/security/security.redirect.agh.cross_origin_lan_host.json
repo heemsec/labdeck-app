@@ -1,0 +1,40 @@
+{
+  "name": "security.redirect.agh.cross_origin_lan_host",
+  "integration": "adguard",
+  "category": "redirect_after_auth",
+  "description": "Authenticated request answered with a redirect. Another LAN host. Not followed even though LanGate would allow the target: credentials belong to one origin.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.2",
+      "port": 443
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Location": "https://192.168.50.99:443/steal"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Redirect",
+      "detail": "CrossOrigin"
+    },
+    "followup_requests": 0,
+    "auth_header_resent": false,
+    "request_body_replayed": false,
+    "requests_sent": 1,
+    "basis": "repo PinnedClientFactory followRedirects(false) + BoundHostInterceptor"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ]
+}

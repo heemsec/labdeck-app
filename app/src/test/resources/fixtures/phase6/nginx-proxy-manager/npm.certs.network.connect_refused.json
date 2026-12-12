@@ -1,0 +1,53 @@
+{
+  "name": "npm.certs.network.connect_refused",
+  "integration": "nginx-proxy-manager",
+  "category": "network",
+  "description": "Nothing is listening (RST). A refused connect is a network error, not Auth.",
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.12",
+      "port": 81
+    },
+    "path": "/api/nginx/certificates",
+    "headers": {
+      "Authorization": "Bearer ${NPM_JWT}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {},
+    "behavior": {
+      "type": "connect_refused"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Network",
+      "detail": "ConnectFailed"
+    },
+    "requests_sent": 0,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "NPM_SECRET",
+    "NPM_JWT"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ]
+}

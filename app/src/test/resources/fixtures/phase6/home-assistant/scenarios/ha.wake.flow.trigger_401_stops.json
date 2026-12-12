@@ -1,0 +1,76 @@
+{
+  "name": "ha.wake.flow.trigger_401_stops",
+  "integration": "home-assistant",
+  "category": "scenario",
+  "description": "Trigger answers 401 -> Failed(AuthFailed), zero polls.",
+  "preconditions": {
+    "clock_start": "2026-12-09T09:34:00Z",
+    "wake_started_at": "2026-12-09T09:34:00Z",
+    "config": {
+      "mode": "A",
+      "mac": "00:00:5e:00:53:01",
+      "broadcast_address": "192.168.50.255",
+      "confirm_entity": "binary_sensor.office_pc_ping",
+      "poll_interval_ms": 3000,
+      "deadline_ms": 90000,
+      "trigger_timeout_ms": 10000,
+      "state_poll_timeout_ms": 3000,
+      "auto_retry_trigger": false
+    }
+  },
+  "steps": [
+    {
+      "t_ms": 0,
+      "request": {
+        "method": "POST",
+        "base": {
+          "scheme": "https",
+          "host": "192.168.50.10",
+          "port": 8123
+        },
+        "path": "/api/services/wake_on_lan/send_magic_packet",
+        "headers": {
+          "Authorization": "Bearer ${HA_TOKEN}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "json": {
+            "mac": "00:00:5e:00:53:01",
+            "broadcast_address": "192.168.50.255",
+            "broadcast_port": 9
+          }
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8",
+          "WWW-Authenticate": "Bearer resource_metadata=\"https://192.168.50.10:8123/.well-known/oauth-protected-resource/api/\""
+        },
+        "body_text": "401: Unauthorized"
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "Error",
+    "state_sequence": [
+      "Sending",
+      "Failed"
+    ],
+    "error": {
+      "category": "Auth",
+      "detail": "Rejected"
+    },
+    "poll_requests": 0,
+    "basis": "api-notes 1.1"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

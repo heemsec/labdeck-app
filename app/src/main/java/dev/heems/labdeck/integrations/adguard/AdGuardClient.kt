@@ -52,7 +52,9 @@ class AdGuardHome(private val wire: Wire) {
         )
         if (reply is CallResult.Failed) return reply
         val http = (reply as CallResult.Ok).value
-        return replyFailure(http.code)?.let { CallResult.Failed(it) } ?: CallResult.Ok(Unit)
+        replyFailure(http.code)?.let { return CallResult.Failed(it) }
+        if (http.body.trimStart().startsWith("<")) return CallResult.Failed(CallFailure.MALFORMED)
+        return CallResult.Ok(Unit)
     }
 }
 

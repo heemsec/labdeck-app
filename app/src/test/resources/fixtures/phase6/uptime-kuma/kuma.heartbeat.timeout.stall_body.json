@@ -1,0 +1,73 @@
+{
+  "name": "kuma.heartbeat.timeout.stall_body",
+  "integration": "uptime-kuma",
+  "category": "timeout",
+  "description": "Headers arrive, then the body stalls past the read timeout.",
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "behavior": {
+      "type": "stall_body",
+      "delay_ms": 5000
+    },
+    "body_json": {
+      "heartbeatList": {
+        "1": [
+          {
+            "status": 1,
+            "time": "2026-12-09T09:30:00.000Z",
+            "msg": "",
+            "ping": 42
+          }
+        ],
+        "2": [
+          {
+            "status": 0,
+            "time": "2026-12-09T09:30:00.000Z",
+            "msg": "",
+            "ping": null
+          }
+        ]
+      },
+      "uptimeList": {
+        "1_24": 0.999,
+        "2_24": 0.999
+      }
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Network",
+      "detail": "Timeout"
+    },
+    "requests_sent": 1,
+    "basis": "recommended"
+  },
+  "secret_names": [],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ]
+}

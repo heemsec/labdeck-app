@@ -1,0 +1,53 @@
+{
+  "name": "pve.resources.permission.local_network_denied",
+  "integration": "proxmox",
+  "category": "permission",
+  "description": "ACCESS_LOCAL_NETWORK denied (target 37): a LAN TCP connect times out. Report PermissionNeeded, never DOWN or Auth.",
+  "preconditions": {
+    "local_network_permission": false
+  },
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {},
+    "behavior": {
+      "type": "no_response"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "PermissionNeeded"
+    },
+    "requests_sent": 0,
+    "basis": "recommended",
+    "status_effect": "UNKNOWN"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ],
+  "notes": "api-notes 7.1: a blocked LAN connect surfaces as a timeout. The permission check must run before the call."
+}

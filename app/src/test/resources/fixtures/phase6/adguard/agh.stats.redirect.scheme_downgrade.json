@@ -1,0 +1,44 @@
+{
+  "name": "agh.stats.redirect.scheme_downgrade",
+  "integration": "adguard",
+  "category": "redirect",
+  "description": "301 from https to http on the same host. Not followed, so credentials are never replayed in cleartext.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.2",
+      "port": 443
+    },
+    "path": "/control/stats",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 301,
+    "headers": {
+      "Location": "http://192.168.50.2:443/control/stats"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Redirect",
+      "detail": "SchemeDowngrade"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "followup_requests": 0,
+    "auth_header_resent": false
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

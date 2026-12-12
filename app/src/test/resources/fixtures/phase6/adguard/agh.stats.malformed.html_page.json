@@ -1,0 +1,43 @@
+{
+  "name": "agh.stats.malformed.html_page",
+  "integration": "adguard",
+  "category": "malformed",
+  "description": "200 text/html page (captive portal, proxy login or error page). Even when the body is otherwise ignored, an HTML 200 on a state-changing call is a portal, not success.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.2",
+      "port": 443
+    },
+    "path": "/control/stats",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/html; charset=utf-8"
+    },
+    "body_text": "<!DOCTYPE html><html><head><title>Sign in</title></head><body><form action=\"/login\">Please sign in</form></body></html>"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Parse",
+      "detail": "NotJson"
+    },
+    "requests_sent": 1,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

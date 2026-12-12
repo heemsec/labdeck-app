@@ -1,0 +1,54 @@
+{
+  "name": "ha.wake.modeA.network.disconnect_at_start",
+  "integration": "home-assistant",
+  "category": "network",
+  "description": "Connection reset before any response bytes.",
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/wake_on_lan/send_magic_packet",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "mac": "00:00:5e:00:53:01",
+        "broadcast_address": "192.168.50.255",
+        "broadcast_port": 9
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {},
+    "behavior": {
+      "type": "disconnect_at_start"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Network",
+      "detail": "Interrupted"
+    },
+    "requests_sent": 1,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/"
+  ]
+}

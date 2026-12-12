@@ -1,0 +1,36 @@
+{
+  "name": "security.binding.pve.origin_changed_host",
+  "integration": "proxmox",
+  "category": "origin_binding",
+  "description": "The URL field was edited to another LAN host after the secret was saved. The secret must not be sent to the new origin (finding B1).",
+  "preconditions": {
+    "secret_bound_origin": "https://192.168.50.11:8006",
+    "current_url_origin": "https://192.168.50.88:8006"
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.88",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Auth",
+      "detail": "SecretOriginMismatch"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "recommended (phase6-findings B1)"
+  },
+  "secret_names": [
+    "PVE_SECRET_POWER"
+  ]
+}

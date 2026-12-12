@@ -1,0 +1,39 @@
+{
+  "name": "kuma.metrics.not_in_spec",
+  "integration": "uptime-kuma",
+  "category": "out_of_scope",
+  "description": "/metrics needs an API key (Basic auth, user '' or a key) and exposes every monitor. SPEC uses only the public status page JSON. Kept as a marker so nobody wires it in by accident.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.13",
+      "port": 3001
+    },
+    "path": "/metrics",
+    "headers": {
+      "Accept": "application/json",
+      "Authorization": "Basic ${KUMA_METRICS_BASIC}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/plain; version=0.0.4"
+    },
+    "body_text": "# HELP monitor_status Monitor Status (1 = UP, 0= DOWN, 2= PENDING, 3= MAINTENANCE)\nmonitor_status{monitor_name=\"Home Assistant\"} 1\n"
+  },
+  "expect": {
+    "outcome": "NotUsed",
+    "basis": "SPEC section 7"
+  },
+  "secret_names": [
+    "KUMA_METRICS_BASIC"
+  ],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ]
+}

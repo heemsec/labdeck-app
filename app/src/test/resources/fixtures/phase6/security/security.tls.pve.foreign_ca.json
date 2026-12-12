@@ -1,0 +1,37 @@
+{
+  "name": "security.tls.pve.foreign_ca",
+  "integration": "proxmox",
+  "category": "tls",
+  "description": "Leaf signed by an unknown CA.",
+  "preconditions": {
+    "pin": "LOCAL_CA",
+    "server_cert": "evilca_leaf"
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Tls",
+      "detail": "UntrustedChain"
+    },
+    "credential_sent": false,
+    "basis": "SPEC section 2 rule 4 / repo PinnedClientFactory"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "tls_fixture_dir": "app/src/test/resources/fixtures/tls (repo, read-only); certificates are not copied here"
+}

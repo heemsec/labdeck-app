@@ -1,0 +1,60 @@
+{
+  "name": "kuma.heartbeat.uptime_fraction_zero",
+  "integration": "uptime-kuma",
+  "category": "edge",
+  "description": "uptimeList is a 0..1 fraction, not a percent.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": {
+      "heartbeatList": {
+        "1": [
+          {
+            "status": 0,
+            "time": "2026-12-09T09:30:00.000Z",
+            "msg": "",
+            "ping": null
+          }
+        ]
+      },
+      "uptimeList": {
+        "1_24": 0
+      }
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "verdict": "Down",
+      "counts": {
+        "up": 0,
+        "down": 1,
+        "pending": 0,
+        "maintenance": 0
+      }
+    }
+  },
+  "secret_names": [],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ]
+}

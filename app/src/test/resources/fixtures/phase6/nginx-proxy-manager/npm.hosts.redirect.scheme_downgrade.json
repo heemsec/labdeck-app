@@ -1,0 +1,49 @@
+{
+  "name": "npm.hosts.redirect.scheme_downgrade",
+  "integration": "nginx-proxy-manager",
+  "category": "redirect",
+  "description": "301 from https to http on the same host. Not followed, so credentials are never replayed in cleartext.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.12",
+      "port": 81
+    },
+    "path": "/api/nginx/proxy-hosts",
+    "headers": {
+      "Authorization": "Bearer ${NPM_JWT}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 301,
+    "headers": {
+      "Location": "http://192.168.50.12:81/api/nginx/proxy-hosts"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Redirect",
+      "detail": "SchemeDowngrade"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "followup_requests": 0,
+    "auth_header_resent": false
+  },
+  "secret_names": [
+    "NPM_SECRET",
+    "NPM_JWT"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "pve.power.gate.power_token_missing",
+  "integration": "proxmox",
+  "category": "gate",
+  "description": "Setting on but no power token stored: no request is sent.",
+  "preconditions": {
+    "power_enabled": true,
+    "power_token_present": false,
+    "confirmed": true
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/qemu/101/status/start",
+    "headers": {
+      "Authorization": "${PVE_AUTH_POWER}",
+      "Accept": "application/json",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    "body": {
+      "text": ""
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "PowerTokenRequired",
+      "detail": "Missing"
+    },
+    "requests_sent": 0,
+    "basis": "SPEC section 7"
+  },
+  "secret_names": [
+    "PVE_AUTH_POWER",
+    "PVE_SECRET_POWER"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

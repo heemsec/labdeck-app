@@ -1,0 +1,48 @@
+{
+  "name": "ha.action.button_press.401",
+  "integration": "home-assistant",
+  "category": "auth",
+  "description": "Configurable ESPHome button. Bad token or a read-only user.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/button/press",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "entity_id": "button.esphome_example"
+      }
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8",
+      "WWW-Authenticate": "Bearer resource_metadata=\"https://192.168.50.10:8123/.well-known/oauth-protected-resource/api/\""
+    },
+    "body_text": "401: Unauthorized"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Auth",
+      "detail": "Rejected"
+    },
+    "requests_sent": 1,
+    "basis": "upstream"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

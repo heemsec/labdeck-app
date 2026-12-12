@@ -1,0 +1,41 @@
+{
+  "name": "ha.state.malformed.truncated",
+  "integration": "home-assistant",
+  "category": "malformed",
+  "description": "200 with JSON cut off mid-document.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_text": "{\"entity_id\":\"binary_sensor.office_pc_ping\",\"state\":\"on\",\"attributes\":{\"friendly_name\":\"Office PC ping\",\"device_class\":\"connectivity\"},\"last_changed\":\"2026-12-09T09:30:12.000000+00:00\",\"last_reported\":\"2026-12-09T09:30"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Parse",
+      "detail": "Malformed"
+    },
+    "requests_sent": 1,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

@@ -12,6 +12,7 @@ import dev.heems.labdeck.widget.parseMac
 import dev.heems.labdeck.integrations.jsonString
 import dev.heems.labdeck.integrations.replyFailure
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -52,7 +53,9 @@ class HomeAssistant(private val wire: Wire) {
         )
         if (reply is CallResult.Failed) return reply
         val http = reply as CallResult.Ok
-        return replyFailure(http.value.code)?.let { CallResult.Failed(it) } ?: CallResult.Ok(Unit)
+        replyFailure(http.value.code)?.let { return CallResult.Failed(it) }
+        val element = runCatching { json.parseToJsonElement(http.value.body) }.getOrNull()
+        return if (element is JsonArray) CallResult.Ok(Unit) else CallResult.Failed(CallFailure.MALFORMED)
     }
 }
 

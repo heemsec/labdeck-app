@@ -1,0 +1,59 @@
+{
+  "name": "pve.power.proxy.596",
+  "integration": "proxmox",
+  "category": "proxy_error",
+  "description": "596 while forwarding the power request to another node. The task may or may not have started: do not retry automatically.",
+  "preconditions": {
+    "power_enabled": true,
+    "power_token_present": true,
+    "confirmed": true
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/qemu/103/status/start",
+    "headers": {
+      "Authorization": "${PVE_AUTH_POWER}",
+      "Accept": "application/json",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    "body": {
+      "text": ""
+    }
+  },
+  "response": {
+    "status": 596,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "reason_phrase": "Connection timed out",
+    "body_json": {
+      "data": null,
+      "message": "Connection timed out\n"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Http",
+      "detail": "NodeUnreachable"
+    },
+    "requests_sent": 1,
+    "basis": "upstream",
+    "retry": "never_automatic"
+  },
+  "secret_names": [
+    "PVE_AUTH_POWER",
+    "PVE_SECRET_POWER"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm",
+    "https://github.com/luthermonson/go-proxmox/blob/main/errors.go (595/596 pseudo-status commentary)"
+  ]
+}

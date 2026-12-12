@@ -1,0 +1,75 @@
+{
+  "name": "kuma.heartbeat.all_up",
+  "integration": "uptime-kuma",
+  "category": "success",
+  "description": "Every monitor's latest heartbeat is 1 (UP). Use the LAST item of each array.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": {
+      "heartbeatList": {
+        "1": [
+          {
+            "status": 1,
+            "time": "2026-12-09T09:30:00.000Z",
+            "msg": "",
+            "ping": 42
+          },
+          {
+            "status": 1,
+            "time": "2026-12-09T09:30:00.000Z",
+            "msg": "",
+            "ping": 42
+          }
+        ],
+        "2": [
+          {
+            "status": 1,
+            "time": "2026-12-09T09:30:00.000Z",
+            "msg": "",
+            "ping": 42
+          }
+        ]
+      },
+      "uptimeList": {
+        "1_24": 0.999,
+        "2_24": 0.999
+      }
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "verdict": "Up",
+      "counts": {
+        "up": 2,
+        "down": 0,
+        "pending": 0,
+        "maintenance": 0
+      }
+    }
+  },
+  "secret_names": [],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "security.gate.kuma.private_literal",
+  "integration": "uptime-kuma",
+  "category": "langate",
+  "description": "LanGate decides before any socket opens: private_literal. Allowed.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": false,
+    "basis": "repo GateEval @ d89922c"
+  },
+  "secret_names": []
+}

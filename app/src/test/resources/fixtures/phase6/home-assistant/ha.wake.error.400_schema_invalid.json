@@ -1,0 +1,51 @@
+{
+  "name": "ha.wake.error.400_schema_invalid",
+  "integration": "home-assistant",
+  "category": "http_error",
+  "description": "Schema rejects the payload (for example broadcast_port out of range). Same bytes as above, so ActionMissing vs BadRequest cannot be told apart from the response alone: run the /api/services preflight.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/wake_on_lan/send_magic_packet",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "mac": "00:00:5e:00:53:01",
+        "broadcast_port": 70000
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8"
+    },
+    "body_text": "400: Bad Request"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Http",
+      "detail": "BadRequest"
+    },
+    "requests_sent": 1,
+    "basis": "upstream",
+    "ambiguous_with": "ActionMissing"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "name": "agh.stats.timeout.stall_body",
+  "integration": "adguard",
+  "category": "timeout",
+  "description": "Headers arrive, then the body stalls past the read timeout.",
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.2",
+      "port": 443
+    },
+    "path": "/control/stats",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "behavior": {
+      "type": "stall_body",
+      "delay_ms": 5000
+    },
+    "body_json": {
+      "time_units": "hours",
+      "num_dns_queries": 12345,
+      "num_blocked_filtering": 2000,
+      "num_replaced_safebrowsing": 5,
+      "num_replaced_safesearch": 1,
+      "num_replaced_parental": 15,
+      "avg_processing_time": 0.003,
+      "top_blocked_domains": [
+        {
+          "ads.example.net": 420
+        },
+        {
+          "tracker.example.org": 90
+        }
+      ],
+      "top_queried_domains": [
+        {
+          "example.com": 800
+        }
+      ],
+      "top_clients": [
+        {
+          "192.168.50.50": 300
+        }
+      ],
+      "dns_queries": [
+        1,
+        2,
+        3
+      ],
+      "blocked_filtering": [
+        0,
+        1,
+        1
+      ],
+      "replaced_safebrowsing": [
+        0,
+        0,
+        0
+      ],
+      "replaced_parental": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Network",
+      "detail": "Timeout"
+    },
+    "requests_sent": 1,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

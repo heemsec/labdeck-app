@@ -1,0 +1,74 @@
+{
+  "name": "ha.wake.modeA.network.disconnect_mid_body",
+  "integration": "home-assistant",
+  "category": "network",
+  "description": "Connection closed after part of the body.",
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/wake_on_lan/send_magic_packet",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "mac": "00:00:5e:00:53:01",
+        "broadcast_address": "192.168.50.255",
+        "broadcast_port": 9
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "behavior": {
+      "type": "disconnect_mid_body"
+    },
+    "body_json": [
+      {
+        "entity_id": "binary_sensor.office_pc_ping",
+        "state": "on",
+        "attributes": {
+          "friendly_name": "Office PC ping",
+          "device_class": "connectivity"
+        },
+        "last_changed": "2026-12-09T09:30:12.000000+00:00",
+        "last_reported": "2026-12-09T09:30:12.000000+00:00",
+        "last_updated": "2026-12-09T09:30:12.000000+00:00",
+        "context": {
+          "id": "01J9Z7K1M3S8TQ0Y6E4H2B5N7C",
+          "parent_id": null,
+          "user_id": null
+        }
+      }
+    ]
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Network",
+      "detail": "Interrupted"
+    },
+    "requests_sent": 1,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/"
+  ]
+}

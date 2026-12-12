@@ -1,0 +1,58 @@
+{
+  "name": "pve.power.qemu_start.malformed.wrong_content_type",
+  "integration": "proxmox",
+  "category": "malformed",
+  "description": "200 with a valid body but Content-Type text/plain. Recommended: parse by body and ignore the header.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/qemu/101/status/start",
+    "headers": {
+      "Authorization": "${PVE_AUTH_POWER}",
+      "Accept": "application/json",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    "body": {
+      "text": ""
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8"
+    },
+    "body_json": {
+      "data": "UPID:pve1:00002F9D:000DC5EA:57500527:qmstart:101:labdeck@pve:"
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "recommended",
+    "fields": {
+      "task_upid": "UPID:pve1:00002F9D:000DC5EA:57500527:qmstart:101:labdeck@pve:",
+      "task_finished": false,
+      "guest_state_changed": false
+    }
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ],
+  "alt_expect_strict_content_type": {
+    "outcome": "Error",
+    "error": {
+      "category": "Parse",
+      "detail": "NotJson"
+    }
+  }
+}

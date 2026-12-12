@@ -1,0 +1,34 @@
+{
+  "name": "security.cleartext.ha.integration_origin_not_a_service",
+  "integration": "home-assistant",
+  "category": "cleartext",
+  "description": "Phase 6 PR #13 B2: integrations live on free-text URL fields on the Devices tab. The plain-http opt-in only exists in the service editor, so an http HA URL with no matching service is refused with CLEARTEXT and Wake PC cannot run.",
+  "preconditions": {
+    "cleartext_allowlist": [],
+    "integration_bound_to_service": false
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/wake_on_lan/send_magic_packet",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "CleartextRefused"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "phase6-findings B2"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "security.gate.kuma.userinfo_in_url",
+  "integration": "uptime-kuma",
+  "category": "langate",
+  "description": "LanGate decides before any socket opens: userinfo_in_url. Blocked: nothing is sent, including the credential.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "admin:TEST-PASSWORD-NOT-REAL@192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "NotOnLan",
+      "reason_code": "BLOCKED_USERINFO"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo GateEval @ d89922c"
+  },
+  "secret_names": []
+}

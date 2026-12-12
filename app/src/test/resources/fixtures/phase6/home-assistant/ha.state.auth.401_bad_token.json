@@ -1,0 +1,44 @@
+{
+  "name": "ha.state.auth.401_bad_token",
+  "integration": "home-assistant",
+  "category": "auth",
+  "description": "Bad token.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8",
+      "WWW-Authenticate": "Bearer resource_metadata=\"https://192.168.50.10:8123/.well-known/oauth-protected-resource/api/\""
+    },
+    "body_text": "401: Unauthorized"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Auth",
+      "detail": "Rejected"
+    },
+    "requests_sent": 1,
+    "basis": "upstream"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

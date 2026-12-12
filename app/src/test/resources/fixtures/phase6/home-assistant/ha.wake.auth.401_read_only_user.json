@@ -1,0 +1,54 @@
+{
+  "name": "ha.wake.auth.401_read_only_user",
+  "integration": "home-assistant",
+  "category": "auth",
+  "description": "Token is valid but belongs to a read-only HA user: services raise Unauthorized, which also answers 401, byte-identical to a bad token. The UI must say 'token rejected or not allowed to call actions'.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/wake_on_lan/send_magic_packet",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "mac": "00:00:5e:00:53:01",
+        "broadcast_address": "192.168.50.255",
+        "broadcast_port": 9
+      }
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8",
+      "WWW-Authenticate": "Bearer resource_metadata=\"https://192.168.50.10:8123/.well-known/oauth-protected-resource/api/\""
+    },
+    "body_text": "401: Unauthorized"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Auth",
+      "detail": "Rejected"
+    },
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fix": "token_or_user_role",
+    "ambiguous_with": "read_only_user"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

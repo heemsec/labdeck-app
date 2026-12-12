@@ -1,0 +1,62 @@
+{
+  "name": "npm.login.permission.local_network_denied",
+  "integration": "nginx-proxy-manager",
+  "category": "permission",
+  "description": "ACCESS_LOCAL_NETWORK denied (target 37): a LAN TCP connect times out. Report PermissionNeeded, never DOWN or Auth.",
+  "preconditions": {
+    "local_network_permission": false
+  },
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.12",
+      "port": 81
+    },
+    "path": "/api/tokens",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "identity": "${NPM_IDENTITY}",
+        "secret": "${NPM_SECRET}"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {},
+    "behavior": {
+      "type": "no_response"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "PermissionNeeded"
+    },
+    "requests_sent": 0,
+    "basis": "recommended",
+    "status_effect": "UNKNOWN"
+  },
+  "secret_names": [
+    "NPM_SECRET",
+    "NPM_JWT"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ],
+  "notes": "api-notes 7.1: a blocked LAN connect surfaces as a timeout. The permission check must run before the call."
+}

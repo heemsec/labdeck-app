@@ -1,0 +1,36 @@
+{
+  "name": "security.cleartext.pve.no_optin",
+  "integration": "proxmox",
+  "category": "cleartext",
+  "description": "Plain http origin not opted in: refused before connecting, the credential is never sent in cleartext.",
+  "preconditions": {
+    "cleartext_allowlist": [],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "CleartextRefused"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ]
+}

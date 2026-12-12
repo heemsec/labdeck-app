@@ -1,0 +1,34 @@
+{
+  "name": "security.cleartext.npm.optin_exact_origin",
+  "integration": "nginx-proxy-manager",
+  "category": "cleartext",
+  "description": "This exact http://host:port is opted in: allowed, and the UI marks it Unencrypted.",
+  "preconditions": {
+    "cleartext_allowlist": [
+      "http://192.168.50.12:81"
+    ],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.50.12",
+      "port": 81
+    },
+    "path": "/api/nginx/proxy-hosts",
+    "headers": {
+      "Authorization": "Bearer ${NPM_JWT}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": true,
+    "unencrypted_marker": true,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": [
+    "NPM_JWT"
+  ]
+}

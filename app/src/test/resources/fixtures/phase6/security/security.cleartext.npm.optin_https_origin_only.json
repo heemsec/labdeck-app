@@ -1,0 +1,37 @@
+{
+  "name": "security.cleartext.npm.optin_https_origin_only",
+  "integration": "nginx-proxy-manager",
+  "category": "cleartext",
+  "description": "An https origin entry never authorises plain http.",
+  "preconditions": {
+    "cleartext_allowlist": [
+      "https://192.168.50.12:81"
+    ],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.50.12",
+      "port": 81
+    },
+    "path": "/api/nginx/proxy-hosts",
+    "headers": {
+      "Authorization": "Bearer ${NPM_JWT}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "CleartextRefused"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": [
+    "NPM_JWT"
+  ]
+}

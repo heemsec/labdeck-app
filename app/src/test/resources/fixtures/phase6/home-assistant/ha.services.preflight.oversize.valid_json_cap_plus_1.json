@@ -1,0 +1,47 @@
+{
+  "name": "ha.services.preflight.oversize.valid_json_cap_plus_1",
+  "integration": "home-assistant",
+  "category": "oversize",
+  "description": "Valid JSON, CAP+1 bytes, Content-Length declared. Refused on size, before parse.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_generated": {
+      "kind": "string_pad",
+      "prefix": "[{\"domain\":\"wake_on_lan\",\"services\":{\"send_magic_packet\":{\"name\":\"Send magic packet\",\"description\":\"Send a magic packet to wake up a device with 'Wake-On-LAN' capabilities.\",\"fields\":{\"mac\":{\"required\":true,\"example\":\"aa:bb:cc:dd:ee:ff\",\"selector\":{\"text\":null},\"name\":\"MAC address\",\"description\":\"MAC address of the device to wake up.\"},\"broadcast_port\":{\"default\":9,\"selector\":{\"number\":{\"min\":1,\"max\":65535,\"mode\":\"box\"}}}}}},\"x_pad\":\"",
+      "suffix": "\"},{\"domain\":\"button\",\"services\":{\"press\":{\"name\":\"Press\",\"description\":\"Press the button.\",\"fields\":{},\"target\":{\"entity\":[{\"domain\":[\"button\"]}]}}}}]",
+      "filler": "a",
+      "size_expr": "CAP+1"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "TooLarge"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "max_bytes_read_expr": "CAP+8192"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

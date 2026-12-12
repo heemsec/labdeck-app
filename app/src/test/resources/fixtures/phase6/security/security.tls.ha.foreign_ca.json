@@ -1,0 +1,35 @@
+{
+  "name": "security.tls.ha.foreign_ca",
+  "integration": "home-assistant",
+  "category": "tls",
+  "description": "Leaf signed by an unknown CA.",
+  "preconditions": {
+    "pin": "LOCAL_CA",
+    "server_cert": "evilca_leaf"
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Tls",
+      "detail": "UntrustedChain"
+    },
+    "credential_sent": false,
+    "basis": "SPEC section 2 rule 4 / repo PinnedClientFactory"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "tls_fixture_dir": "app/src/test/resources/fixtures/tls (repo, read-only); certificates are not copied here"
+}

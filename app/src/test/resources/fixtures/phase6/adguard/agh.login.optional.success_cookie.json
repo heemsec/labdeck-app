@@ -1,0 +1,49 @@
+{
+  "name": "agh.login.optional.success_cookie",
+  "integration": "adguard",
+  "category": "optional",
+  "description": "Session login. v1 uses Basic, so this must NOT be stored: no cookie jar, the Set-Cookie value never reaches storage or logs.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.2",
+      "port": 443
+    },
+    "path": "/control/login",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "name": "${AGH_USER}",
+        "password": "${AGH_PASS}"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Set-Cookie": "agh_session=${AGH_SESSION}; Path=/; HttpOnly; SameSite=Lax"
+    },
+    "body_text": "OK\n"
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "recommended",
+    "fields": {
+      "cookie_stored": false
+    }
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_SESSION"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

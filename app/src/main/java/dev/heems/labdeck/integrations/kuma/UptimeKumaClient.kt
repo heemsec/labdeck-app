@@ -65,15 +65,17 @@ class UptimeKuma(private val wire: Wire) {
         val reply = wire.exchange(WireRequest(joinUrl(base, "/api/status-page/heartbeat/$encoded"), "GET"))
         if (reply is CallResult.Failed) return reply
         val http = (reply as CallResult.Ok).value
-        replyFailure(http.code)?.let { return CallResult.Failed(it) }
+        kumaFailure(http.code)?.let { return CallResult.Failed(it) }
         val reading = parseHeartbeat(http.body) ?: return CallResult.Failed(CallFailure.MALFORMED)
         val page = wire.exchange(WireRequest(joinUrl(base, "/api/status-page/$encoded"), "GET"))
-        val names = if (page is CallResult.Ok && replyFailure(page.value.code) == null) parseMonitorNames(page.value.body) else ""
+        val names = if (page is CallResult.Ok && kumaFailure(page.value.code) == null) parseMonitorNames(page.value.body) else ""
         return CallResult.Ok(KumaOpinion(reading.verdict, reading.counts, names))
     }
 }
 
 private val json = Json { ignoreUnknownKeys = true }
+
+private fun kumaFailure(code: Int): CallFailure? = if (code == 403) CallFailure.HTTP else replyFailure(code)
 
 data class KumaReading(val verdict: KumaVerdict, val counts: KumaCounts)
 

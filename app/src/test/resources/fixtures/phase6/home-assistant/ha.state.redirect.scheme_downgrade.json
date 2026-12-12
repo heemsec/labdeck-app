@@ -1,0 +1,42 @@
+{
+  "name": "ha.state.redirect.scheme_downgrade",
+  "integration": "home-assistant",
+  "category": "redirect",
+  "description": "301 from https to http on the same host. Not followed, so credentials are never replayed in cleartext.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "response": {
+    "status": 301,
+    "headers": {
+      "Location": "http://192.168.50.10:8123/api/states/binary_sensor.office_pc_ping"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Redirect",
+      "detail": "SchemeDowngrade"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "followup_requests": 0,
+    "auth_header_resent": false
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

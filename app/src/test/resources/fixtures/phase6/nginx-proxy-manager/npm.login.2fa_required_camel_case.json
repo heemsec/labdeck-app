@@ -1,0 +1,56 @@
+{
+  "name": "npm.login.2fa_required_camel_case",
+  "integration": "nginx-proxy-manager",
+  "category": "twofactor",
+  "description": "Camel-case variant seen in some JS clients after a transform. Backend emits snake_case; accept both if cheap.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.12",
+      "port": 81
+    },
+    "path": "/api/tokens",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "identity": "${NPM_IDENTITY}",
+        "secret": "${NPM_SECRET}"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": {
+      "requires2fa": true,
+      "challengeToken": "${NPM_CHALLENGE}"
+    }
+  },
+  "expect": {
+    "outcome": "TwoFactorRequired",
+    "fields": {
+      "requires_2fa": true,
+      "token_present": false
+    },
+    "requests_sent": 1,
+    "basis": "recommended (tolerance)"
+  },
+  "secret_names": [
+    "NPM_SECRET",
+    "NPM_CHALLENGE"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ]
+}

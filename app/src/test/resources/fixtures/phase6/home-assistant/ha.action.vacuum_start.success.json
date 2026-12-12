@@ -1,0 +1,62 @@
+{
+  "name": "ha.action.vacuum_start.success",
+  "integration": "home-assistant",
+  "category": "success",
+  "description": "Vacuum start. 200 with the changed-state list.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/vacuum/start",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "entity_id": "vacuum.downstairs"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": [
+      {
+        "entity_id": "vacuum.downstairs",
+        "state": "cleaning",
+        "attributes": {
+          "friendly_name": "x"
+        },
+        "last_changed": "2026-12-09T09:30:12.000000+00:00",
+        "last_reported": "2026-12-09T09:30:12.000000+00:00",
+        "last_updated": "2026-12-09T09:30:12.000000+00:00",
+        "context": {
+          "id": "01J9Z7K1M3S8TQ0Y6E4H2B5N7C",
+          "parent_id": null,
+          "user_id": null
+        }
+      }
+    ]
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "action_accepted": true
+    }
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

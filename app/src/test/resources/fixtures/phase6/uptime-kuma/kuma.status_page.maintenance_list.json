@@ -1,0 +1,98 @@
+{
+  "name": "kuma.status_page.maintenance_list",
+  "integration": "uptime-kuma",
+  "category": "edge",
+  "description": "Scheduled maintenance entries are present.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": {
+      "config": {
+        "slug": "lab",
+        "title": "Home lab",
+        "description": null,
+        "icon": "/icon.svg",
+        "autoRefreshInterval": 300,
+        "theme": "auto",
+        "published": true,
+        "showTags": false,
+        "customCSS": "",
+        "footerText": null,
+        "showPoweredBy": true,
+        "analyticsId": null,
+        "analyticsScriptUrl": null,
+        "analyticsType": null,
+        "showCertificateExpiry": false,
+        "showOnlyLastHeartbeat": false,
+        "rssTitle": null
+      },
+      "incidents": [],
+      "publicGroupList": [
+        {
+          "id": 1,
+          "name": "Core",
+          "weight": 1,
+          "monitorList": [
+            {
+              "id": 1,
+              "name": "Home Assistant",
+              "sendUrl": false,
+              "type": "http"
+            },
+            {
+              "id": 2,
+              "name": "Proxmox",
+              "sendUrl": false,
+              "type": "http"
+            }
+          ]
+        }
+      ],
+      "maintenanceList": [
+        {
+          "id": 1,
+          "title": "Upgrade",
+          "description": "Planned",
+          "strategy": "single",
+          "active": true,
+          "status": "under-maintenance"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "monitor_names": {
+        "1": "Home Assistant",
+        "2": "Proxmox"
+      },
+      "group_count": 1,
+      "incidents_count": 0,
+      "maintenance_count": 1
+    }
+  },
+  "secret_names": [],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ]
+}

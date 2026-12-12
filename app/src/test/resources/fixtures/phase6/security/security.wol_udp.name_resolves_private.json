@@ -1,0 +1,23 @@
+{
+  "name": "security.wol_udp.name_resolves_private",
+  "integration": "wake-on-lan",
+  "category": "wol_udp_target",
+  "description": "Phone-side WoL sender (Tools tab): UDP unicast to a saved address. HA would resolve the name on its own resolver, which can disagree with the phone's. Prefer IP literals for broadcast_address",
+  "preconditions": {
+    "dns": {
+      "pc.example.lab": [
+        "192.168.50.20"
+      ]
+    }
+  },
+  "expect": {
+    "gate": "ALLOW",
+    "reason_code": "ALLOWED_NAME_RESOLVED_PRIVATE",
+    "basis": "repo GateEval @ d89922c",
+    "packets_sent": 1
+  },
+  "secret_names": [],
+  "target": "pc.example.lab",
+  "port": 9,
+  "transport": "udp"
+}

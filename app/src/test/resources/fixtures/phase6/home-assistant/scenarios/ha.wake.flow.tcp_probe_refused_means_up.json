@@ -1,0 +1,85 @@
+{
+  "name": "ha.wake.flow.tcp_probe_refused_means_up",
+  "integration": "home-assistant",
+  "category": "scenario",
+  "description": "A refused connection (RST) on the awake port counts as up: the host answered.",
+  "preconditions": {
+    "clock_start": "2026-12-09T09:34:00Z",
+    "wake_started_at": "2026-12-09T09:34:00Z",
+    "config": {
+      "mode": "A",
+      "mac": "00:00:5e:00:53:01",
+      "broadcast_address": "192.168.50.255",
+      "confirm_entity": "binary_sensor.office_pc_ping",
+      "poll_interval_ms": 3000,
+      "deadline_ms": 90000,
+      "trigger_timeout_ms": 10000,
+      "state_poll_timeout_ms": 3000,
+      "auto_retry_trigger": false,
+      "awake_probe": {
+        "host": "192.168.50.20",
+        "port": 47989,
+        "connect_timeout_ms": 1500
+      }
+    }
+  },
+  "steps": [
+    {
+      "t_ms": 0,
+      "request": {
+        "method": "POST",
+        "base": {
+          "scheme": "https",
+          "host": "192.168.50.10",
+          "port": 8123
+        },
+        "path": "/api/services/wake_on_lan/send_magic_packet",
+        "headers": {
+          "Authorization": "Bearer ${HA_TOKEN}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "json": {
+            "mac": "00:00:5e:00:53:01",
+            "broadcast_address": "192.168.50.255",
+            "broadcast_port": 9
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body_json": []
+      }
+    },
+    {
+      "t_ms": 3000,
+      "tcp_probe": {
+        "host": "192.168.50.20",
+        "port": 47989,
+        "result": "refused"
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "Ok",
+    "state_sequence": [
+      "Sending",
+      "Waking",
+      "Awake"
+    ],
+    "elapsed_ms": 3000,
+    "basis": "api-notes 1.1"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

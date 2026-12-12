@@ -1,0 +1,89 @@
+{
+  "name": "agh.stats.top_entry_wrong_shape",
+  "integration": "adguard",
+  "category": "malformed",
+  "description": "Top entry in {domain, count} form instead of the single-key form.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.2",
+      "port": 443
+    },
+    "path": "/control/stats",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body_json": {
+      "time_units": "hours",
+      "num_dns_queries": 12345,
+      "num_blocked_filtering": 2000,
+      "num_replaced_safebrowsing": 5,
+      "num_replaced_safesearch": 1,
+      "num_replaced_parental": 15,
+      "avg_processing_time": 0.003,
+      "top_blocked_domains": [
+        {
+          "domain": "ads.example.net",
+          "count": 420
+        }
+      ],
+      "top_queried_domains": [
+        {
+          "example.com": 800
+        }
+      ],
+      "top_clients": [
+        {
+          "192.168.50.50": 300
+        }
+      ],
+      "dns_queries": [
+        1,
+        2,
+        3
+      ],
+      "blocked_filtering": [
+        0,
+        1,
+        1
+      ],
+      "replaced_safebrowsing": [
+        0,
+        0,
+        0
+      ],
+      "replaced_parental": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "recommended",
+    "fields": {
+      "num_dns_queries": 12345,
+      "num_blocked_filtering": 2000,
+      "top_blocked_domain": null
+    }
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ],
+  "notes": "count is numeric so a single-key reading would pick key 'domain'. Recommended: skip entries whose value is not a number or whose key is not a domain-like string."
+}

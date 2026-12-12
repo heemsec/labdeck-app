@@ -1,0 +1,20 @@
+{
+  "name": "security.wol_udp.limited_broadcast",
+  "integration": "wake-on-lan",
+  "category": "wol_udp_target",
+  "description": "Phone-side WoL sender (Tools tab): UDP unicast to a saved address. HA's documented default broadcast_address. LanGate blocks it, so see notes before gating the HA payload",
+  "expect": {
+    "gate": "BLOCK",
+    "reason_code": "BLOCKED_BROADCAST",
+    "basis": "repo GateEval @ d89922c",
+    "packets_sent": 0,
+    "error": {
+      "category": "NotOnLan",
+      "reason_code": "BLOCKED_BROADCAST"
+    }
+  },
+  "secret_names": [],
+  "target": "255.255.255.255",
+  "port": 9,
+  "transport": "udp"
+}

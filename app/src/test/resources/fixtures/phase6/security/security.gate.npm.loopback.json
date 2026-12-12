@@ -1,0 +1,32 @@
+{
+  "name": "security.gate.npm.loopback",
+  "integration": "nginx-proxy-manager",
+  "category": "langate",
+  "description": "LanGate decides before any socket opens: loopback. Blocked: nothing is sent, including the credential.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "127.0.0.1",
+      "port": 8123
+    },
+    "path": "/api/nginx/proxy-hosts",
+    "headers": {
+      "Authorization": "Bearer ${NPM_JWT}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "NotOnLan",
+      "reason_code": "BLOCKED_LOOPBACK"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo GateEval @ d89922c"
+  },
+  "secret_names": [
+    "NPM_JWT"
+  ]
+}

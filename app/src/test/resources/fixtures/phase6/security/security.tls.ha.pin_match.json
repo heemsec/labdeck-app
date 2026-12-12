@@ -1,0 +1,31 @@
+{
+  "name": "security.tls.ha.pin_match",
+  "integration": "home-assistant",
+  "category": "tls",
+  "description": "Exact fingerprint match.",
+  "preconditions": {
+    "pin": "selfsigned_a",
+    "server_cert": "selfsigned_a"
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": true,
+    "basis": "SPEC section 2 rule 4 / repo PinnedClientFactory"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "tls_fixture_dir": "app/src/test/resources/fixtures/tls (repo, read-only); certificates are not copied here"
+}

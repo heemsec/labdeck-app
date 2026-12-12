@@ -1,0 +1,56 @@
+{
+  "name": "ha.wake.modeA.oversize.chunked_no_length",
+  "integration": "home-assistant",
+  "category": "oversize",
+  "description": "Chunked, no Content-Length, CAP+1 bytes of valid JSON. The cap has to be enforced while streaming.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/wake_on_lan/send_magic_packet",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "mac": "00:00:5e:00:53:01",
+        "broadcast_address": "192.168.50.255",
+        "broadcast_port": 9
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "chunked": true,
+    "body_generated": {
+      "kind": "string_pad",
+      "prefix": "[{\"entity_id\":\"binary_sensor.office_pc_ping\",\"state\":\"on\",\"attributes\":{\"friendly_name\":\"Office PC ping\",\"device_class\":\"connectivity\"},\"last_changed\":\"2026-12-09T09:30:12.000000+00:00\",\"last_reported\":\"2026-12-09T09:30:12.000000+00:00\",\"last_updated\":\"2026-12-09T09:30:12.000000+00:00\",\"context\":{\"id\":\"01J9Z7K1M3S8TQ0Y6E4H2B5N7C\",\"parent_id\":null,\"user_id\":null},\"x_pad\":\"",
+      "suffix": "\"}]",
+      "filler": "a",
+      "size_expr": "CAP+1"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "TooLarge"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "max_bytes_read_expr": "CAP+8192"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/"
+  ]
+}

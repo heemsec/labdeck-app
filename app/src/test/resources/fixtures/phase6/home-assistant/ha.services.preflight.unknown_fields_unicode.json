@@ -1,0 +1,102 @@
+{
+  "name": "ha.services.preflight.unknown_fields_unicode",
+  "integration": "home-assistant",
+  "category": "edge",
+  "description": "Extra domains, unicode descriptions, null fields. Only the two actions matter.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": [
+      {
+        "domain": "wake_on_lan",
+        "services": {
+          "send_magic_packet": {
+            "name": "Send magic packet",
+            "description": "Send a magic packet to wake up a device with 'Wake-On-LAN' capabilities.",
+            "fields": {
+              "mac": {
+                "required": true,
+                "example": "aa:bb:cc:dd:ee:ff",
+                "selector": {
+                  "text": null
+                },
+                "name": "MAC address",
+                "description": "MAC address of the device to wake up."
+              },
+              "broadcast_port": {
+                "default": 9,
+                "selector": {
+                  "number": {
+                    "min": 1,
+                    "max": 65535,
+                    "mode": "box"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "domain": "button",
+        "services": {
+          "press": {
+            "name": "Press",
+            "description": "Press the button.",
+            "fields": {},
+            "target": {
+              "entity": [
+                {
+                  "domain": [
+                    "button"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "domain": "x_ünï",
+        "services": {
+          "тест": {
+            "name": null,
+            "fields": null
+          }
+        }
+      }
+    ]
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "wake_on_lan.send_magic_packet": true,
+      "button.press": true
+    }
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

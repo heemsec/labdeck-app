@@ -1,0 +1,45 @@
+{
+  "name": "pve.power.gate.not_confirmed",
+  "integration": "proxmox",
+  "category": "gate",
+  "description": "Every power action needs a confirm dialog first. No request is sent until confirmed.",
+  "preconditions": {
+    "power_enabled": true,
+    "power_token_present": true,
+    "confirmed": false
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/qemu/101/status/shutdown",
+    "headers": {
+      "Authorization": "${PVE_AUTH_POWER}",
+      "Accept": "application/json",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    "body": {
+      "text": ""
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "ConfirmRequired"
+    },
+    "requests_sent": 0,
+    "basis": "SPEC section 7"
+  },
+  "secret_names": [
+    "PVE_AUTH_POWER",
+    "PVE_SECRET_POWER"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

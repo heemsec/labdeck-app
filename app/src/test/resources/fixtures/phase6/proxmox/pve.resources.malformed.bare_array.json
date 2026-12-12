@@ -1,0 +1,59 @@
+{
+  "name": "pve.resources.malformed.bare_array",
+  "integration": "proxmox",
+  "category": "malformed",
+  "description": "No data envelope (a JSON array). Only the /json path wraps in data; anything else is not Proxmox.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "body_json": [
+      {
+        "id": "node/pve1",
+        "type": "node",
+        "node": "pve1",
+        "status": "online",
+        "cpu": 0.12,
+        "maxcpu": 16,
+        "mem": 17179869184,
+        "maxmem": 68719476736,
+        "uptime": 864000,
+        "level": "",
+        "disk": 5368709120,
+        "maxdisk": 107374182400
+      }
+    ]
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Parse",
+      "detail": "MissingData"
+    },
+    "requests_sent": 1,
+    "basis": "upstream"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

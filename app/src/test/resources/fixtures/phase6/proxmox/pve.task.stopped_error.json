@@ -1,0 +1,57 @@
+{
+  "name": "pve.task.stopped_error",
+  "integration": "proxmox",
+  "category": "http_error",
+  "description": "Task finished with an error in exitstatus (HTTP is still 200).",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/tasks/UPID:pve1:00002F9D:000DC5EA:57500527:qmstart:101:labdeck@pve:/status",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "body_json": {
+      "data": {
+        "upid": "UPID:pve1:00002F9D:000DC5EA:57500527:qmstart:101:labdeck@pve:",
+        "node": "pve1",
+        "pid": 12189,
+        "pstart": 902762,
+        "starttime": 1764500000,
+        "type": "qmstart",
+        "id": "101",
+        "user": "labdeck@pve",
+        "status": "stopped",
+        "exitstatus": "cannot lock guest configuration file - got timeout"
+      }
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "task_finished": true,
+      "task_ok": false
+    }
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

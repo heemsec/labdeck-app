@@ -1,0 +1,65 @@
+{
+  "name": "ha.wake.modeC.switch.success",
+  "integration": "home-assistant",
+  "category": "success",
+  "description": "Mode C: YAML wake_on_lan switch (deprecated upstream, draft PR #179333). The changed state may still read 'off'.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.10",
+      "port": 8123
+    },
+    "path": "/api/services/switch/turn_on",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "entity_id": "switch.office_pc"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": [
+      {
+        "entity_id": "switch.office_pc",
+        "state": "off",
+        "attributes": {
+          "friendly_name": "Office PC"
+        },
+        "last_changed": "2026-12-09T09:30:12.000000+00:00",
+        "last_reported": "2026-12-09T09:30:12.000000+00:00",
+        "last_updated": "2026-12-09T09:30:12.000000+00:00",
+        "context": {
+          "id": "01J9Z7K1M3S8TQ0Y6E4H2B5N7C",
+          "parent_id": null,
+          "user_id": null
+        }
+      }
+    ]
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "trigger_accepted": true,
+      "pc_awake_implied": false
+    }
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

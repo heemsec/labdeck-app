@@ -1,0 +1,52 @@
+{
+  "name": "agh.status.permission.local_network_denied",
+  "integration": "adguard",
+  "category": "permission",
+  "description": "ACCESS_LOCAL_NETWORK denied (target 37): a LAN TCP connect times out. Report PermissionNeeded, never DOWN or Auth.",
+  "preconditions": {
+    "local_network_permission": false
+  },
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.2",
+      "port": 443
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {},
+    "behavior": {
+      "type": "no_response"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "PermissionNeeded"
+    },
+    "requests_sent": 0,
+    "basis": "recommended",
+    "status_effect": "UNKNOWN"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ],
+  "notes": "api-notes 7.1: a blocked LAN connect surfaces as a timeout. The permission check must run before the call."
+}

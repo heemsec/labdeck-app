@@ -1,0 +1,35 @@
+{
+  "name": "security.gate.pve.lab_name_resolves_private",
+  "integration": "proxmox",
+  "category": "langate",
+  "description": "LanGate decides before any socket opens: lab_name_resolves_private. Allowed.",
+  "preconditions": {
+    "dns": {
+      "ha.example.lab": [
+        "192.168.50.10"
+      ]
+    }
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "ha.example.lab",
+      "port": 8123
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": true,
+    "basis": "repo GateEval @ d89922c"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ]
+}

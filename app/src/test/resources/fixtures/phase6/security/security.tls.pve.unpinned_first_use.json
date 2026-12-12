@@ -1,0 +1,38 @@
+{
+  "name": "security.tls.pve.unpinned_first_use",
+  "integration": "proxmox",
+  "category": "tls",
+  "description": "No pin stored for this host:port (Proxmox 8006 ships a self-signed cert). The app must not send the token; it offers approval.",
+  "preconditions": {
+    "pin": null
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Tls",
+      "detail": "Unpinned"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "next": "show certificate for approval (TOFU)",
+    "basis": "SPEC section 2 rule 4 / repo PinnedClientFactory"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "tls_fixture_dir": "app/src/test/resources/fixtures/tls (repo, read-only); certificates are not copied here"
+}

@@ -1,0 +1,34 @@
+{
+  "name": "security.cleartext.kuma.optin_other_host",
+  "integration": "uptime-kuma",
+  "category": "cleartext",
+  "description": "Opt-in for a different host does not count.",
+  "preconditions": {
+    "cleartext_allowlist": [
+      "http://192.168.50.99:3001"
+    ],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.50.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "CleartextRefused"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": []
+}

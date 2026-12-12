@@ -1,0 +1,50 @@
+{
+  "name": "agh.status.oversize.chunked_no_length",
+  "integration": "adguard",
+  "category": "oversize",
+  "description": "Chunked, no Content-Length, CAP+1 bytes of valid JSON. The cap has to be enforced while streaming.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.2",
+      "port": 443
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "chunked": true,
+    "body_generated": {
+      "kind": "string_pad",
+      "prefix": "{\"dns_addresses\":[\"192.168.50.2\",\"fd00:50::2\"],\"dns_port\":53,\"http_port\":443,\"protection_enabled\":true,\"protection_disabled_duration\":0,\"running\":true,\"version\":\"v1.0.2\",\"language\":\"en\",\"dhcp_available\":false,\"start_time\":1796800000000,\"x_pad\":\"",
+      "suffix": "\"}",
+      "filler": "a",
+      "size_expr": "CAP+1"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "TooLarge"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "max_bytes_read_expr": "CAP+8192"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

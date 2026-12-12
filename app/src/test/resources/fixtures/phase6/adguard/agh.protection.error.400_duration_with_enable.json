@@ -1,0 +1,50 @@
+{
+  "name": "agh.protection.error.400_duration_with_enable",
+  "integration": "adguard",
+  "category": "http_error",
+  "description": "duration > 0 together with enabled=true is rejected.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.2",
+      "port": 443
+    },
+    "path": "/control/protection",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "enabled": true,
+        "duration": 600000
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8"
+    },
+    "body_text": "Setting a duration is only allowed with protection disabling\n"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Http",
+      "detail": "BadRequest"
+    },
+    "requests_sent": 1,
+    "basis": "upstream"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

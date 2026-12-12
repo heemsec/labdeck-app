@@ -1,0 +1,48 @@
+{
+  "name": "npm.certs.mixed_time_formats",
+  "integration": "nginx-proxy-manager",
+  "category": "edge",
+  "description": "expires_on as 'YYYY-MM-DD HH:MM:SS' and with an offset. Compare instants, not strings.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.50.12",
+      "port": 81
+    },
+    "path": "/api/nginx/certificates",
+    "headers": {
+      "Authorization": "Bearer ${NPM_JWT}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_text": "[{\"id\":1,\"expires_on\":\"2026-12-20 00:00:00\"},{\"id\":2,\"expires_on\":\"2026-12-19T18:00:00-08:00\"}]"
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "recommended",
+    "fields": {
+      "soonest_expires_utc": "2026-12-20T00:00:00Z",
+      "cert_count": 2
+    }
+  },
+  "secret_names": [
+    "NPM_JWT"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ],
+  "notes": "Lexicographic minOrNull() on the raw strings picks '2026-12-19T18:00:00-08:00' = 2026-12-20T02:00Z, which is later. PR 5b260d4 soonestCert() compares strings."
+}
