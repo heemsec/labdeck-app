@@ -12,7 +12,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.11",
+      "host": "192.168.1.11",
       "port": 8006
     },
     "path": "/api2/json/nodes/pve1/tasks/UPID:pve1:00002F9D:000DC5EA:57500527:qmstart:101:labdeck@pve:/status",

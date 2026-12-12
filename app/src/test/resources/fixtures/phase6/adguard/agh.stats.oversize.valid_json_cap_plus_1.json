@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.2",
+      "host": "192.168.1.2",
       "port": 443
     },
     "path": "/control/stats",
@@ -22,7 +22,7 @@
     },
     "body_generated": {
       "kind": "string_pad",
-      "prefix": "{\"time_units\":\"hours\",\"num_dns_queries\":12345,\"num_blocked_filtering\":2000,\"num_replaced_safebrowsing\":5,\"num_replaced_safesearch\":1,\"num_replaced_parental\":15,\"avg_processing_time\":0.003,\"top_blocked_domains\":[{\"ads.example.net\":420},{\"tracker.example.org\":90}],\"top_queried_domains\":[{\"example.com\":800}],\"top_clients\":[{\"192.168.50.50\":300}],\"dns_queries\":[1,2,3],\"blocked_filtering\":[0,1,1],\"replaced_safebrowsing\":[0,0,0],\"replaced_parental\":[0,0,0],\"x_pad\":\"",
+      "prefix": "{\"time_units\":\"hours\",\"num_dns_queries\":12345,\"num_blocked_filtering\":2000,\"num_replaced_safebrowsing\":5,\"num_replaced_safesearch\":1,\"num_replaced_parental\":15,\"avg_processing_time\":0.003,\"top_blocked_domains\":[{\"ads.example.net\":420},{\"tracker.example.org\":90}],\"top_queried_domains\":[{\"example.com\":800}],\"top_clients\":[{\"192.168.1.50\":300}],\"dns_queries\":[1,2,3],\"blocked_filtering\":[0,1,1],\"replaced_safebrowsing\":[0,0,0],\"replaced_parental\":[0,0,0],\"x_pad\":\"",
       "suffix": "\"}",
       "filler": "a",
       "size_expr": "CAP+1"

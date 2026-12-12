@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.10",
+      "host": "192.168.1.10",
       "port": 8123
     },
     "path": "/api/states/binary_sensor.office_pc_ping",
@@ -19,7 +19,7 @@
     "status": 401,
     "headers": {
       "Content-Type": "text/plain; charset=utf-8",
-      "WWW-Authenticate": "Bearer resource_metadata=\"https://192.168.50.10:8123/.well-known/oauth-protected-resource/api/\""
+      "WWW-Authenticate": "Bearer resource_metadata=\"https://192.168.1.10:8123/.well-known/oauth-protected-resource/api/\""
     },
     "body_text": "401: Unauthorized"
   },

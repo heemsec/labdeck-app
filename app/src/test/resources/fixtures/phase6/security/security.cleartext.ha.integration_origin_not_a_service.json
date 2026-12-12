@@ -11,7 +11,7 @@
     "method": "POST",
     "base": {
       "scheme": "http",
-      "host": "192.168.50.10",
+      "host": "192.168.1.10",
       "port": 8123
     },
     "path": "/api/services/wake_on_lan/send_magic_packet",

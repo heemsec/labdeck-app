@@ -11,7 +11,7 @@
     "method": "GET",
     "base": {
       "scheme": "http",
-      "host": "192.168.50.11",
+      "host": "192.168.1.11",
       "port": 8006
     },
     "path": "/api2/json/cluster/resources",

@@ -5,7 +5,7 @@
   "description": "This exact http://host:port is opted in: allowed, and the UI marks it Unencrypted.",
   "preconditions": {
     "cleartext_allowlist": [
-      "http://192.168.50.2:443"
+      "http://192.168.1.2:443"
     ],
     "lan_allowed": true
   },
@@ -13,7 +13,7 @@
     "method": "GET",
     "base": {
       "scheme": "http",
-      "host": "192.168.50.2",
+      "host": "192.168.1.2",
       "port": 443
     },
     "path": "/control/status",

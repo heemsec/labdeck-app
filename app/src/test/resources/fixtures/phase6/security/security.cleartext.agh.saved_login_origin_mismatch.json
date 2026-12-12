@@ -4,13 +4,13 @@
   "category": "cleartext",
   "description": "Saved AdGuard login is stored as 'origin\\nuser\\npass'. If the service URL now points at a different origin, the saved login is not sent (Phase 5 S-b4 fix).",
   "preconditions": {
-    "stored_login": "https://192.168.50.2:443\\n${AGH_USER}\\n${AGH_PASS}"
+    "stored_login": "https://192.168.1.2:443\\n${AGH_USER}\\n${AGH_PASS}"
   },
   "request": {
     "method": "POST",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.77",
+      "host": "192.168.1.77",
       "port": 443
     },
     "path": "/control/protection",

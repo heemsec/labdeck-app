@@ -5,7 +5,7 @@
   "description": "Opt-in is per origin: another port on the same host does not count.",
   "preconditions": {
     "cleartext_allowlist": [
-      "http://192.168.50.12:82"
+      "http://192.168.1.12:82"
     ],
     "lan_allowed": true
   },
@@ -13,7 +13,7 @@
     "method": "GET",
     "base": {
       "scheme": "http",
-      "host": "192.168.50.12",
+      "host": "192.168.1.12",
       "port": 81
     },
     "path": "/api/nginx/proxy-hosts",

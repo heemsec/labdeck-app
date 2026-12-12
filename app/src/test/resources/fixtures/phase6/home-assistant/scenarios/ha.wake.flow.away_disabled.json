@@ -9,7 +9,7 @@
     "config": {
       "mode": "A",
       "mac": "00:00:5e:00:53:01",
-      "broadcast_address": "192.168.50.255",
+      "broadcast_address": "192.168.1.255",
       "confirm_entity": "binary_sensor.office_pc_ping",
       "poll_interval_ms": 3000,
       "deadline_ms": 90000,

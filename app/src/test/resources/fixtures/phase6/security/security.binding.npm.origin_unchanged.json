@@ -4,14 +4,14 @@
   "category": "origin_binding",
   "description": "Stored secret is bound to the origin it was saved for; same origin -> sent.",
   "preconditions": {
-    "secret_bound_origin": "https://192.168.50.12:81",
-    "current_url_origin": "https://192.168.50.12:81"
+    "secret_bound_origin": "https://192.168.1.12:81",
+    "current_url_origin": "https://192.168.1.12:81"
   },
   "request": {
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.12",
+      "host": "192.168.1.12",
       "port": 81
     },
     "path": "/api/nginx/proxy-hosts",

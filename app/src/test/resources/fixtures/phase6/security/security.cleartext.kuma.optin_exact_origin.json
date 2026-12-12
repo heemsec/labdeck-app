@@ -5,7 +5,7 @@
   "description": "This exact http://host:port is opted in: allowed, and the UI marks it Unencrypted.",
   "preconditions": {
     "cleartext_allowlist": [
-      "http://192.168.50.13:3001"
+      "http://192.168.1.13:3001"
     ],
     "lan_allowed": true
   },
@@ -13,7 +13,7 @@
     "method": "GET",
     "base": {
       "scheme": "http",
-      "host": "192.168.50.13",
+      "host": "192.168.1.13",
       "port": 3001
     },
     "path": "/api/status-page/heartbeat/lab",

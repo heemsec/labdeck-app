@@ -12,7 +12,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.12",
+      "host": "192.168.1.12",
       "port": 81
     },
     "path": "/api/nginx/certificates",

@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.11",
+      "host": "192.168.1.11",
       "port": 8006
     },
     "path": "/api2/json/cluster/resources",
@@ -19,7 +19,7 @@
   "response": {
     "status": 302,
     "headers": {
-      "Location": "https://auth.example.lab/?rd=https://192.168.50.11:8006/api2/json/cluster/resources"
+      "Location": "https://auth.example.lab/?rd=https://192.168.1.11:8006/api2/json/cluster/resources"
     }
   },
   "expect": {

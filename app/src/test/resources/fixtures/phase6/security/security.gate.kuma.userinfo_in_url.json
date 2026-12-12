@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "admin:TEST-PASSWORD-NOT-REAL@192.168.50.10",
+      "host": "admin:TEST-PASSWORD-NOT-REAL@192.168.1.10",
       "port": 8123
     },
     "path": "/api/status-page/heartbeat/lab",

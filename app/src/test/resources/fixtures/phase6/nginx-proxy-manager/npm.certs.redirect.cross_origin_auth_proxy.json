@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.12",
+      "host": "192.168.1.12",
       "port": 81
     },
     "path": "/api/nginx/certificates",
@@ -19,7 +19,7 @@
   "response": {
     "status": 302,
     "headers": {
-      "Location": "https://auth.example.lab/?rd=https://192.168.50.12:81/api/nginx/certificates"
+      "Location": "https://auth.example.lab/?rd=https://192.168.1.12:81/api/nginx/certificates"
     }
   },
   "expect": {

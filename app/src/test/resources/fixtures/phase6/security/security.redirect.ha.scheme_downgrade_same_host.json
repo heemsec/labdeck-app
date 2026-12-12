@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.10",
+      "host": "192.168.1.10",
       "port": 8123
     },
     "path": "/api/states/binary_sensor.office_pc_ping",
@@ -18,7 +18,7 @@
   "response": {
     "status": 301,
     "headers": {
-      "Location": "http://192.168.50.10:8123/api/states/binary_sensor.office_pc_ping"
+      "Location": "http://192.168.1.10:8123/api/states/binary_sensor.office_pc_ping"
     }
   },
   "expect": {

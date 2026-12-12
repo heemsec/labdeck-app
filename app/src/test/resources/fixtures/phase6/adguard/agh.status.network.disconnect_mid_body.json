@@ -12,7 +12,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.2",
+      "host": "192.168.1.2",
       "port": 443
     },
     "path": "/control/status",
@@ -30,7 +30,7 @@
     },
     "body_json": {
       "dns_addresses": [
-        "192.168.50.2",
+        "192.168.1.2",
         "fd00:50::2"
       ],
       "dns_port": 53,

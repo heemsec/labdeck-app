@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.12",
+      "host": "192.168.1.12",
       "port": 81
     },
     "path": "/api/nginx/proxy-hosts",
@@ -30,7 +30,7 @@
         "domain_names": [
           "büro.example.lan"
         ],
-        "forward_host": "192.168.50.30",
+        "forward_host": "192.168.1.30",
         "forward_port": 8080,
         "forward_scheme": "http",
         "certificate_id": 1,
@@ -50,7 +50,7 @@
         "domain_names": [
           "xn--bro-hoa.example.lan"
         ],
-        "forward_host": "192.168.50.30",
+        "forward_host": "192.168.1.30",
         "forward_port": 8080,
         "forward_scheme": "http",
         "certificate_id": 1,
@@ -69,7 +69,7 @@
         "domain_names": [
           "事務所.example.lan"
         ],
-        "forward_host": "192.168.50.30",
+        "forward_host": "192.168.1.30",
         "forward_port": 8080,
         "forward_scheme": "http",
         "certificate_id": 1,

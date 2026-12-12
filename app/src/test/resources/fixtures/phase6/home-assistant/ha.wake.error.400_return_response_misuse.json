@@ -7,7 +7,7 @@
     "method": "POST",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.10",
+      "host": "192.168.1.10",
       "port": 8123
     },
     "path": "/api/services/wake_on_lan/send_magic_packet",
@@ -21,7 +21,7 @@
     "body": {
       "json": {
         "mac": "00:00:5e:00:53:01",
-        "broadcast_address": "192.168.50.255",
+        "broadcast_address": "192.168.1.255",
         "broadcast_port": 9
       }
     }

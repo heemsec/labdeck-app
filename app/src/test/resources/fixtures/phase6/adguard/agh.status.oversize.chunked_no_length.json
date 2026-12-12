@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.2",
+      "host": "192.168.1.2",
       "port": 443
     },
     "path": "/control/status",
@@ -23,7 +23,7 @@
     "chunked": true,
     "body_generated": {
       "kind": "string_pad",
-      "prefix": "{\"dns_addresses\":[\"192.168.50.2\",\"fd00:50::2\"],\"dns_port\":53,\"http_port\":443,\"protection_enabled\":true,\"protection_disabled_duration\":0,\"running\":true,\"version\":\"v1.0.2\",\"language\":\"en\",\"dhcp_available\":false,\"start_time\":1796800000000,\"x_pad\":\"",
+      "prefix": "{\"dns_addresses\":[\"192.168.1.2\",\"fd00:50::2\"],\"dns_port\":53,\"http_port\":443,\"protection_enabled\":true,\"protection_disabled_duration\":0,\"running\":true,\"version\":\"v1.0.2\",\"language\":\"en\",\"dhcp_available\":false,\"start_time\":1796800000000,\"x_pad\":\"",
       "suffix": "\"}",
       "filler": "a",
       "size_expr": "CAP+1"

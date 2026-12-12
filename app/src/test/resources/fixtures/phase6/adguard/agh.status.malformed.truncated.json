@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.2",
+      "host": "192.168.1.2",
       "port": 443
     },
     "path": "/control/status",
@@ -20,7 +20,7 @@
     "headers": {
       "Content-Type": "application/json"
     },
-    "body_text": "{\"dns_addresses\":[\"192.168.50.2\",\"fd00:50::2\"],\"dns_port\":53,\"http_port\":443,\"protection_enabled\":true,\"protection_disabled_duration\":0,\"runn"
+    "body_text": "{\"dns_addresses\":[\"192.168.1.2\",\"fd00:50::2\"],\"dns_port\":53,\"http_port\":443,\"protection_enabled\":true,\"protection_disabled_duration\":0,\"runn"
   },
   "expect": {
     "outcome": "Error",

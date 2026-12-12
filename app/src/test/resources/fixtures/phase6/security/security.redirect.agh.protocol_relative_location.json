@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.2",
+      "host": "192.168.1.2",
       "port": 443
     },
     "path": "/control/status",
@@ -18,7 +18,7 @@
   "response": {
     "status": 302,
     "headers": {
-      "Location": "//192.168.50.99/x"
+      "Location": "//192.168.1.99/x"
     }
   },
   "expect": {

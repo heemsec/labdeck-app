@@ -7,7 +7,7 @@
     "method": "GET",
     "base": {
       "scheme": "https",
-      "host": "192.168.50.2",
+      "host": "192.168.1.2",
       "port": 443
     },
     "path": "/control/stats",
@@ -38,7 +38,7 @@
       ],
       "top_clients": [
         {
-          "192.168.50.50": 300
+          "192.168.1.50": 300
         }
       ],
       "dns_queries": [

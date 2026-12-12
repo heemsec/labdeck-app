@@ -1,6 +1,6 @@
 # LabDeck Phase 6 integration fixtures
 
-HTTP request/response cases for Home Assistant (Wake PC), AdGuard Home, Proxmox VE, Nginx Proxy Manager and Uptime Kuma, plus cross-cutting security cases and raw Wake-on-LAN packet vectors. Placeholders only: `192.168.50.x`, `10.0.0.x`, RFC 5737 ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`), `*.example.lab` / `*.example.lan` names, RFC 7042 documentation MACs and `${NAME}` secret placeholders.
+HTTP request/response cases for Home Assistant (Wake PC), AdGuard Home, Proxmox VE, Nginx Proxy Manager and Uptime Kuma, plus cross-cutting security cases and raw Wake-on-LAN packet vectors. Placeholders only: `192.168.1.x`, `10.0.0.x`, RFC 5737 ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`), `*.example.lab` / `*.example.lan` names, RFC 7042 documentation MACs and `${NAME}` secret placeholders.
 
 Full explanation, sources and spec gaps: `../phase6-fixtures-notes.md`.
 
@@ -28,7 +28,7 @@ One JSON file per case:
   "category": "success",
   "description": "...",
   "preconditions": { "cleartext_allowlist": [], "dns": {}, "power_enabled": true },
-  "request":  { "method": "POST", "base": {"scheme":"https","host":"192.168.50.10","port":8123}, "path": "/api/...", "headers": {"Authorization": "Bearer ${HA_TOKEN}"}, "body": {"json": {}} },
+  "request":  { "method": "POST", "base": {"scheme":"https","host":"192.168.1.10","port":8123}, "path": "/api/...", "headers": {"Authorization": "Bearer ${HA_TOKEN}"}, "body": {"json": {}} },
   "response": { "status": 200, "headers": {"Content-Type": "application/json"}, "body_json": [] },
   "expect":   { "outcome": "Ok", "fields": {}, "requests_sent": 1, "basis": "upstream" },
   "secret_names": ["HA_TOKEN"],

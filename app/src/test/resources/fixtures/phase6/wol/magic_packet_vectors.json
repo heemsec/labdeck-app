@@ -444,7 +444,7 @@
   "destination_vectors": [
     {
       "id": "private_unicast",
-      "address": "192.168.50.20",
+      "address": "192.168.1.20",
       "dns": {},
       "port": 9,
       "expect": {
@@ -457,7 +457,7 @@
     },
     {
       "id": "directed_broadcast",
-      "address": "192.168.50.255",
+      "address": "192.168.1.255",
       "dns": {},
       "port": 9,
       "expect": {
@@ -597,7 +597,7 @@
       "address": "pc.example.lab",
       "dns": {
         "pc.example.lab": [
-          "192.168.50.20"
+          "192.168.1.20"
         ]
       },
       "port": 9,
