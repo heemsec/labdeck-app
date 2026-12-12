@@ -121,7 +121,7 @@ class IntegrationClientsTest {
                     .build()
             },
                 setOf("http://ha.example.lab:${server.port}"),
-                callTimeoutSeconds = 5,
+                callTimeoutMs = 5_000,
                 bodyCap = 16,
             )
             val over = wire.exchange(WireRequest("$origin/", "GET"))
@@ -144,7 +144,7 @@ class IntegrationClientsTest {
                     .build()
             },
                 setOf("http://ha.example.lab:${stalled.port}"),
-                callTimeoutSeconds = 1,
+                callTimeoutMs = 1_000,
             )
             val result = wire.exchange(WireRequest("http://ha.example.lab:${stalled.port}/", "GET"))
             assertEquals(CallFailure.TIMEOUT, (result as CallResult.Failed).failure)

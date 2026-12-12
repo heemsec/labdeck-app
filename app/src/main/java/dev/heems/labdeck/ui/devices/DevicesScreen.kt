@@ -66,6 +66,7 @@ import dev.heems.labdeck.widget.encodeOriginSecret
 import dev.heems.labdeck.widget.loginOrigin
 import dev.heems.labdeck.widget.originSecretFor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -81,6 +82,7 @@ fun DevicesScreen(modifier: Modifier = Modifier, onOpenUrl: (String) -> Unit = {
     var kumaOpinion by remember { mutableStateOf<KumaOpinion?>(null) }
     var moonlight by remember { mutableStateOf(false) }
     var retryWake by remember { mutableStateOf(false) }
+    var wakeJob by remember { mutableStateOf<Job?>(null) }
     var confirmGuest by remember { mutableStateOf<PveGuest?>(null) }
     var confirmAction by remember { mutableStateOf(PowerAction.START) }
     val allowlist = settings.cleartextHosts.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
@@ -106,6 +108,7 @@ fun DevicesScreen(modifier: Modifier = Modifier, onOpenUrl: (String) -> Unit = {
         val ip = field(fields, IntegrationFields.HA_IP, "PC IP")
         val watch = field(fields, IntegrationFields.HA_WATCH, "PC entity to watch")
         fun wakePc() {
+            if (wakeJob?.isActive == true) return
             val token = readBound(container.secrets, SecretBox.HOME_ASSISTANT, haUrl)
             if (token == null) {
                 note = failureText(CallFailure.UNAUTHORIZED)
@@ -117,16 +120,16 @@ fun DevicesScreen(modifier: Modifier = Modifier, onOpenUrl: (String) -> Unit = {
             }
             moonlight = false
             retryWake = false
-            scope.launch {
+            wakeJob = scope.launch {
                 val sent = withContext(Dispatchers.IO) { HomeAssistant(wire()).wakePc(haUrl, token, mac, ip) }
                 if (sent is CallResult.Failed) {
                     note = failureText(sent.failure)
                     retryWake = true
                     return@launch
                 }
-                moonlight = true
                 if (watch.isBlank()) {
                     note = "Wake sent"
+                    retryWake = true
                     return@launch
                 }
                 val started = System.currentTimeMillis()
@@ -141,11 +144,13 @@ fun DevicesScreen(modifier: Modifier = Modifier, onOpenUrl: (String) -> Unit = {
                     when (wakeWatch(System.currentTimeMillis() - started, value)) {
                         WakeWatch.Up -> {
                             note = "Awake"
+                            moonlight = true
                             retryWake = false
                             return@launch
                         }
                         WakeWatch.TimedOut -> {
                             note = "Still down"
+                            moonlight = true
                             retryWake = true
                             return@launch
                         }
@@ -492,8 +497,11 @@ private fun OriginTools(url: String, allowlist: Set<String>, onAllow: (String, B
                     val changed = current.existing != null &&
                         !digestsEqual(current.existing.certSha256, current.observed.certSha256)
                     if (changed) {
-                        container.pins.repin(current.key, current.observed, current.trustInvalid)
-                        review = "Trusted the new certificate for ${current.key.value}"
+                        when (val result = container.pins.repin(current.key, current.observed, current.trustInvalid)) {
+                            is PinApproval.Saved -> review = "Trusted the new certificate for ${current.key.value}"
+                            is PinApproval.Refused -> review = result.reason
+                            is PinApproval.NeedsRepin -> review = "The saved certificate changed again. Review it."
+                        }
                     } else {
                         when (
                             val result = container.pins.approve(
@@ -539,12 +547,14 @@ private fun CertTrustDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(offer.key.value, style = LabDeckType.dataMedium)
+                Text("Presented")
                 Text(formatFingerprint(offer.observed.certSha256), style = LabDeckType.dataSmall)
                 Text(offer.observed.subject)
                 Text(offer.observed.issuer, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Valid ${certWindow(offer.observed)}", style = LabDeckType.dataSmall)
                 if (changed) {
                     Text("The saved certificate is different. Trust replaces it.")
+                    Text("Saved")
                     offer.existing?.certSha256?.let { Text(formatFingerprint(it), style = LabDeckType.dataSmall) }
                 }
                 warning?.let { Text(it, color = MaterialTheme.colorScheme.error) }

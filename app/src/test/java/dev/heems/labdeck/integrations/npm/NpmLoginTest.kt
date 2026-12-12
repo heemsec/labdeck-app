@@ -31,6 +31,7 @@ class NpmLoginTest {
         assertEquals(CallFailure.TWO_FACTOR, failure(200, """{"requires_2fa":true,"challenge_token":"abc"}"""))
         assertEquals(CallFailure.TWO_FACTOR, failure(200, """{"requires2fa":true,"challengeToken":"abc"}"""))
         assertEquals(CallFailure.MALFORMED, failure(200, """{"token":null,"expires":"2026-12-10T09:34:00.000Z"}"""))
+        assertEquals(CallFailure.MALFORMED, failure(200, """{"error":"no token"}"""))
         val ok = NginxProxyManager(body(200, """{"token":"jwt","expires":"2026-12-10T09:34:00.000Z"}"""))
             .login("https://npm.example.lab", "lab@example.lab", "secret")
         assertTrue(ok is CallResult.Ok)

@@ -16,7 +16,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import okhttp3.Credentials
 
-data class AdGuardStatus(val running: Boolean, val protectionEnabled: Boolean, val version: String)
+data class AdGuardStatus(
+    val running: Boolean,
+    val protectionEnabled: Boolean,
+    val version: String,
+    val pauseRemainingMs: Long = 0,
+)
 
 data class AdGuardStats(val queries: Long, val percentBlocked: Int, val topBlocked: String)
 
@@ -68,6 +73,7 @@ internal fun parseStatus(body: String): AdGuardStatus? = runCatching {
         running = obj["running"]?.jsonPrimitive?.booleanOrNull ?: return null,
         protectionEnabled = obj["protection_enabled"]?.jsonPrimitive?.booleanOrNull ?: return null,
         version = obj["version"]?.jsonPrimitive?.content ?: "",
+        pauseRemainingMs = (obj["protection_disabled_duration"]?.jsonPrimitive?.longOrNull ?: 0).coerceAtLeast(0),
     )
 }.getOrNull()
 
@@ -81,9 +87,12 @@ internal fun parseStats(body: String): AdGuardStats? = runCatching {
         "num_replaced_parental",
     ).sumOf { obj[it]?.jsonPrimitive?.longOrNull ?: 0L }
     val percent = if (queries == 0L) 0 else ((blocked * 100) / queries).toInt()
-    val top = (obj["top_blocked_domains"] as? JsonArray)
-        ?.firstOrNull()
-        ?.let { (it as? JsonObject)?.keys?.firstOrNull() }
-        .orEmpty()
+    val topNode = obj["top_blocked_domains"]
+    if (topNode != null && topNode !is JsonArray) return null
+    val first = (topNode as? JsonArray)?.firstOrNull() as? JsonObject
+    val top = first?.entries?.firstOrNull { entry ->
+        val value = entry.value as? kotlinx.serialization.json.JsonPrimitive
+        value != null && !value.isString && '.' in entry.key
+    }?.key.orEmpty()
     AdGuardStats(queries, percent, top)
 }.getOrNull()

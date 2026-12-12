@@ -34,6 +34,22 @@ class NginxProxyManager(private val wire: Wire) {
         return readSession(http.body)
     }
 
+    fun proxyHosts(base: String, token: String): CallResult<Int> {
+        val reply = wire.exchange(WireRequest(joinUrl(base, "/api/nginx/proxy-hosts"), "GET", headers = mapOf("Authorization" to "Bearer $token")))
+        if (reply is CallResult.Failed) return reply
+        val http = (reply as CallResult.Ok).value
+        npmFailure(http.code, http.body)?.let { return CallResult.Failed(it) }
+        return hostCount(http.body)?.let { CallResult.Ok(it) } ?: CallResult.Failed(CallFailure.MALFORMED)
+    }
+
+    fun certificates(base: String, token: String): CallResult<String> {
+        val reply = wire.exchange(WireRequest(joinUrl(base, "/api/nginx/certificates"), "GET", headers = mapOf("Authorization" to "Bearer $token")))
+        if (reply is CallResult.Failed) return reply
+        val http = (reply as CallResult.Ok).value
+        npmFailure(http.code, http.body)?.let { return CallResult.Failed(it) }
+        return soonestCert(http.body)?.let { CallResult.Ok(it) } ?: CallResult.Failed(CallFailure.MALFORMED)
+    }
+
     fun summary(base: String, token: String): CallResult<NpmSummary> {
         val headers = mapOf("Authorization" to "Bearer $token")
         val hosts = wire.exchange(WireRequest(joinUrl(base, "/api/nginx/proxy-hosts"), "GET", headers = headers))
@@ -65,7 +81,6 @@ internal fun readSession(body: String): CallResult<NpmSession> {
     val obj = runCatching { json.parseToJsonElement(body) }.getOrNull() as? JsonObject
         ?: return CallResult.Failed(CallFailure.MALFORMED)
     if (jsonBool(obj, "requires_2fa") || jsonBool(obj, "requires2fa")) return CallResult.Failed(CallFailure.TWO_FACTOR)
-    if ("token" !in obj) return CallResult.Failed(CallFailure.TWO_FACTOR)
     val tokenValue = obj["token"] as? JsonPrimitive
     val token = tokenValue?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
         ?: return CallResult.Failed(CallFailure.MALFORMED)
@@ -79,12 +94,26 @@ private fun jsonBool(obj: JsonObject, name: String): Boolean {
 }
 
 internal fun hostCount(body: String): Int? = runCatching {
-    json.parseToJsonElement(body).jsonArray.size
+    val rows = json.parseToJsonElement(body).jsonArray
+    if (rows.any { it !is JsonObject }) return null
+    rows.size
 }.getOrNull()
 
 internal fun soonestCert(body: String): String? = runCatching {
-    json.parseToJsonElement(body).jsonArray
-        .mapNotNull { it.jsonObject["expires_on"]?.jsonPrimitive?.content }
-        .minOrNull()
-        .orEmpty()
+    val times = json.parseToJsonElement(body).jsonArray.map { row ->
+        val expires = row.jsonObject["expires_on"] ?: return@map null
+        val text = expires as? JsonPrimitive ?: return@runCatching null
+        if (!text.isString) return@runCatching null
+        certInstant(text.content)
+    }.filterNotNull()
+    times.minOrNull()?.toString().orEmpty()
+}.getOrNull()
+
+private fun certInstant(raw: String): java.time.Instant? = runCatching {
+    val text = raw.trim().replace(" ", "T")
+    if (text.endsWith("Z") || text.contains("+") || text.substringAfter("T", "").contains("-")) {
+        java.time.OffsetDateTime.parse(text).toInstant()
+    } else {
+        java.time.LocalDateTime.parse(text).toInstant(java.time.ZoneOffset.UTC)
+    }
 }.getOrNull()

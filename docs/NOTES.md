@@ -116,7 +116,7 @@ Decisions:
 - Versions are the stable releases current on 2026-11-30: AGP 9.5.3, Kotlin 2.4.21, Gradle 9.9.3, Compose BOM 2026.11.01, compileSdk 37.2, targetSdk 37, minSdk 31. Platform 37.2 on this machine is a stable minor (`PreviewSdkInt=0`).
 - AGP 9 compiles Kotlin itself. The Compose compiler plugin is what pins Kotlin to 2.4.21. The `kotlin-android` plugin is not applied.
 - Google's Maven repository is limited to Android and AndroidX groups. Other artifacts come from Maven Central.
-- The release APK name is `homelabdeck-<version>.apk`, where `<version>` is the git tag with the leading `v` removed. The application id is `io.github.heemsec.homelabdeck`. Kotlin packages stay `dev.heems.labdeck`. `versionName` is `0.2.0`. This id installs beside the old `dev.heems.labdeck` app, so uninstall the old app and install this one. Nothing is migrated.
+- The release APK name is `homelabdeck-<version>.apk`, where `<version>` is the git tag with the leading `v` removed. The application id is `io.github.heemsec.homelabdeck`. Kotlin packages stay `dev.heems.labdeck`. `versionName` is `0.2.0`. This is a different app from the old `dev.heems.labdeck` build. Install it, then uninstall the old one. Nothing is migrated.
 - Unsigned `assembleRelease` is allowed locally. The tag workflow refuses to run when any signing secret is missing, so a tag cannot publish an unsigned APK by accident.
 
 Gotchas:

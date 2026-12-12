@@ -66,8 +66,27 @@ class Proxmox(private val wire: Wire) {
         if (reply is CallResult.Failed) return reply
         val http = (reply as CallResult.Ok).value
         replyFailure(http.code)?.let { return CallResult.Failed(it) }
-        if (http.body.trimStart().startsWith("<")) return CallResult.Failed(CallFailure.MALFORMED)
-        return CallResult.Ok(Unit)
+        return if (parseTaskId(http.body) != null) CallResult.Ok(Unit) else CallResult.Failed(CallFailure.MALFORMED)
+    }
+
+    fun nodes(base: String, token: String): CallResult<List<PveNode>> =
+        readData(base, token, "/api2/json/nodes") { parseNodeList(it) }
+
+    fun nodeStatus(base: String, token: String, node: String): CallResult<PveNode> =
+        readData(base, token, "/api2/json/nodes/${encodePath(node)}/status") { parseNodeStatus(node, it) }
+
+    fun guests(base: String, token: String, node: String, kind: String): CallResult<List<PveGuest>> =
+        readData(base, token, "/api2/json/nodes/${encodePath(node)}/${encodePath(kind)}") { parseGuestList(node, kind, it) }
+
+    fun task(base: String, token: String, node: String, upid: String): CallResult<Pair<Boolean, Boolean?>> =
+        readData(base, token, "/api2/json/nodes/${encodePath(node)}/tasks/${encodePath(upid)}/status") { parseTask(it) }
+
+    private fun <T> readData(base: String, token: String, path: String, parse: (String) -> T?): CallResult<T> {
+        val reply = wire.exchange(WireRequest(joinUrl(base, path), "GET", headers = pve(token)))
+        if (reply is CallResult.Failed) return reply
+        val http = (reply as CallResult.Ok).value
+        replyFailure(http.code)?.let { return CallResult.Failed(it) }
+        return parse(http.body)?.let { CallResult.Ok(it) } ?: CallResult.Failed(CallFailure.MALFORMED)
     }
 }
 
@@ -82,7 +101,9 @@ private fun pve(token: String) = mapOf("Authorization" to "PVEAPIToken=$token")
 private val json = Json { ignoreUnknownKeys = true }
 
 internal fun parseResources(body: String): Pair<List<PveNode>, List<PveGuest>>? = runCatching {
-    val data = json.parseToJsonElement(body).jsonObject["data"]?.jsonArray ?: return null
+    val dataNode = json.parseToJsonElement(body).jsonObject["data"] ?: return emptyList<PveNode>() to emptyList()
+    if (dataNode.toString() == "null") return emptyList<PveNode>() to emptyList()
+    val data = dataNode.jsonArray
     val nodes = mutableListOf<PveNode>()
     val guests = mutableListOf<PveGuest>()
     data.forEach { element ->
@@ -105,6 +126,49 @@ internal fun parseResources(body: String): Pair<List<PveNode>, List<PveGuest>>? 
         }
     }
     nodes to guests
+}.getOrNull()
+
+internal fun parseTaskId(body: String): String? = runCatching {
+    val data = json.parseToJsonElement(body).jsonObject["data"] as? kotlinx.serialization.json.JsonPrimitive ?: return null
+    data.content.takeIf { data.isString && it.startsWith("UPID:") }
+}.getOrNull()
+
+internal fun parseNodeList(body: String): List<PveNode>? = runCatching {
+    val data = json.parseToJsonElement(body).jsonObject["data"] ?: return null
+    parseResources("""{"data":$data}""")?.first
+}.getOrNull()
+
+internal fun parseNodeStatus(name: String, body: String): PveNode? = runCatching {
+    val data = json.parseToJsonElement(body).jsonObject["data"]?.jsonObject ?: return null
+    val memory = data["memory"]?.jsonObject
+    PveNode(
+        name = name,
+        status = "online",
+        cpuPercent = ((data["cpu"]?.jsonPrimitive?.doubleOrNull ?: 0.0) * 100).toInt(),
+        memPercent = percent(memory?.get("used")?.jsonPrimitive?.longOrNull, memory?.get("total")?.jsonPrimitive?.longOrNull),
+        uptimeSeconds = data["uptime"]?.jsonPrimitive?.longOrNull ?: 0,
+    )
+}.getOrNull()
+
+internal fun parseGuestList(node: String, kind: String, body: String): List<PveGuest>? = runCatching {
+    json.parseToJsonElement(body).jsonObject["data"]?.jsonArray?.map { row ->
+        val obj = row.jsonObject
+        PveGuest(
+            kind = kind,
+            vmid = obj["vmid"]?.jsonPrimitive?.content?.toIntOrNull() ?: return null,
+            node = node,
+            name = obj["name"]?.jsonPrimitive?.content ?: "",
+            status = obj["status"]?.jsonPrimitive?.content ?: "",
+        )
+    }
+}.getOrNull()
+
+internal fun parseTask(body: String): Pair<Boolean, Boolean?>? = runCatching {
+    val data = json.parseToJsonElement(body).jsonObject["data"]?.jsonObject ?: return null
+    val status = data["status"]?.jsonPrimitive?.content ?: return null
+    val finished = status != "running"
+    val ok = if (!finished) null else status == "stopped" && data["exitstatus"]?.jsonPrimitive?.content == "OK"
+    finished to ok
 }.getOrNull()
 
 private fun percent(used: Long?, max: Long?): Int {

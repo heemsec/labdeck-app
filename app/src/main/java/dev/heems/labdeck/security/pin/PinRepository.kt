@@ -60,12 +60,18 @@ class PinRepository(
         onRenewed(key)
     }
 
-    suspend fun repin(key: HostKey, observed: ObservedCert, allowExpired: Boolean = false) {
-        val existing = peek(key) ?: pins.get(key.host, key.port) ?: return
+    suspend fun repin(key: HostKey, observed: ObservedCert, allowExpired: Boolean = false): PinApproval {
+        val existing = peek(key) ?: pins.get(key.host, key.port)
+            ?: return PinApproval.Refused("No saved certificate to replace.")
+        if (!observed.currentlyValid(clock()) && !allowExpired) {
+            val reason = if (clock() < observed.notBefore) "This certificate is not valid yet." else "This certificate is expired."
+            return PinApproval.Refused(reason)
+        }
         val (pin, event) = PinRecords.repin(existing, observed, clock(), allowExpired)
         pins.upsert(pin)
         events.insert(event)
         remember(key, pin)
+        return PinApproval.Saved
     }
 
     suspend fun remove(key: HostKey) {

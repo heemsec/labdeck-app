@@ -222,8 +222,11 @@ fun BrowserScreen(
                             )
                             return@launch
                         }
-                        pins.repin(current.host, observed)
-                        phase = BrowserPhase.Page
+                        when (val result = pins.repin(current.host, observed)) {
+                            is PinApproval.Saved -> phase = BrowserPhase.Page
+                            is PinApproval.Refused -> phase = BrowserPhase.Failed(result.reason)
+                            is PinApproval.NeedsRepin -> phase = BrowserPhase.Failed("The saved certificate changed again. Nothing was pinned.")
+                        }
                     }
                 },
             )

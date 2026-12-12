@@ -80,13 +80,17 @@ private fun kumaFailure(code: Int): CallFailure? = if (code == 403) CallFailure.
 data class KumaReading(val verdict: KumaVerdict, val counts: KumaCounts)
 
 internal fun parseHeartbeat(body: String): KumaReading? = runCatching {
-    val list = json.parseToJsonElement(body).jsonObject["heartbeatList"]?.jsonObject ?: return KumaReading(KumaVerdict.UNKNOWN, KumaCounts())
+    val root = json.parseToJsonElement(body).jsonObject
+    val rawList = root["heartbeatList"] ?: return KumaReading(KumaVerdict.UNKNOWN, KumaCounts())
+    val list = rawList as? kotlinx.serialization.json.JsonObject ?: return null
     var up = 0
     var down = 0
     var pending = 0
     var maintenance = 0
     list.values.forEach { beats ->
-        val code = beats.jsonArray.lastOrNull()?.jsonObject?.get("status")?.jsonPrimitive?.intOrNull ?: return@forEach
+        val rows = beats as? kotlinx.serialization.json.JsonArray ?: return null
+        val status = rows.lastOrNull()?.jsonObject?.get("status") ?: return@forEach
+        val code = (status as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull ?: return null
         when (KumaStatusMap.ofCode(code)) {
             KumaVerdict.UP -> up += 1
             KumaVerdict.DOWN -> down += 1

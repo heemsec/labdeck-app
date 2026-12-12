@@ -10,13 +10,13 @@ class IntegrationFields(context: Context) {
     fun get(key: String): String = prefs.getString(key, "").orEmpty()
 
     fun put(key: String, value: String) {
-        prefs.edit().putString(key, value.trim()).commit()
+        prefs.edit { putString(key, value.trim()) }
     }
 
     fun flag(key: String): Boolean = prefs.getBoolean(key, false)
 
     fun putFlag(key: String, value: Boolean) {
-        prefs.edit().putBoolean(key, value).commit()
+        prefs.edit { putBoolean(key, value) }
     }
 
     fun clear() {

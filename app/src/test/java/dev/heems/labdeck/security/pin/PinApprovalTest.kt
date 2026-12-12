@@ -60,7 +60,8 @@ class PinApprovalTest {
             val refused = secondRepo.approve(key, observed(second), PinMode.LEAF, allowExpired = true)
             assertTrue(refused is PinApproval.NeedsRepin)
             assertEquals(first, database.pins().get(key.host, key.port)?.certSha256)
-            secondRepo.repin(key, observed(second))
+            assertTrue(secondRepo.repin(key, observed(second), allowExpired = true) is PinApproval.Saved)
+            assertTrue(secondRepo.repin(HostKey.of("missing.example.lab", 443), observed(second)) is PinApproval.Refused)
             assertEquals(second, database.pins().get(key.host, key.port)?.certSha256)
         } finally {
             database.close()

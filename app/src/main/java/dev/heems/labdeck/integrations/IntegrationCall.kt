@@ -28,6 +28,7 @@ sealed class CallResult<out T> {
 
 enum class CallFailure {
     BLOCKED,
+    DNS,
     CLEARTEXT,
     UNAUTHORIZED,
     TIMEOUT,
@@ -48,6 +49,7 @@ enum class CallFailure {
 
 fun failureText(failure: CallFailure): String = when (failure) {
     CallFailure.BLOCKED -> "That address is not on the LAN."
+    CallFailure.DNS -> "The host name could not be found."
     CallFailure.CLEARTEXT -> "Turn on Allow plain HTTP for this origin."
     CallFailure.UNAUTHORIZED -> "Check the saved login."
     CallFailure.TIMEOUT -> "The service did not answer in time."
@@ -84,7 +86,7 @@ class GatedWire(
     private val gate: LanGate,
     private val clientFor: (String) -> OkHttpClient,
     private val cleartextAllowlist: Set<String>,
-    private val callTimeoutSeconds: Long = 20,
+    private val callTimeoutMs: Long = 20_000,
     private val bodyCap: Int = INTEGRATION_BODY_CAP,
 ) : Wire {
     override fun exchange(request: WireRequest): CallResult<WireReply> {
@@ -100,7 +102,7 @@ class GatedWire(
                 "GET" -> call.get()
                 else -> call.method(request.method, (request.body ?: "").toRequestBody(request.contentType.toMediaType()))
             }
-            val client = clientFor(request.url).newBuilder().callTimeout(callTimeoutSeconds, TimeUnit.SECONDS).build()
+            val client = clientFor(request.url).newBuilder().callTimeout(callTimeoutMs, TimeUnit.MILLISECONDS).build()
             client.newCall(call.build()).execute().use { response ->
                 val length = response.body.contentLength()
                 val bytes = readCapped(length, response.body.byteStream(), bodyCap)
@@ -126,7 +128,7 @@ internal fun failureFor(error: Throwable): CallFailure {
     }
     if (error is SocketTimeoutException) return CallFailure.TIMEOUT
     if (error is ConnectException) return CallFailure.REFUSED
-    if (error is UnknownHostException) return CallFailure.BLOCKED
+    if (error is UnknownHostException) return CallFailure.DNS
     if (error is SSLException) return CallFailure.TLS
     if (error is IllegalArgumentException) return CallFailure.MALFORMED
     if (error is IOException && error.message?.contains("timeout", ignoreCase = true) == true) return CallFailure.TIMEOUT

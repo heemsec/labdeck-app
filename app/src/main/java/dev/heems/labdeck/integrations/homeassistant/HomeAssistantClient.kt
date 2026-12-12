@@ -13,6 +13,7 @@ import dev.heems.labdeck.integrations.jsonString
 import dev.heems.labdeck.integrations.replyFailure
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,6 +31,23 @@ class HomeAssistant(private val wire: Wire) {
         val http = reply as CallResult.Ok
         replyFailure(http.value.code)?.let { return CallResult.Failed(it) }
         return parseState(http.value.body)?.let { CallResult.Ok(it) } ?: CallResult.Failed(CallFailure.MALFORMED)
+    }
+
+    fun root(base: String, token: String): CallResult<Boolean> {
+        val reply = wire.exchange(WireRequest(joinUrl(base, "/api/"), "GET", headers = bearer(token)))
+        if (reply is CallResult.Failed) return reply
+        val http = (reply as CallResult.Ok).value
+        replyFailure(http.code)?.let { return CallResult.Failed(it) }
+        val message = runCatching { json.parseToJsonElement(http.body).jsonObject["message"]?.jsonPrimitive?.content }.getOrNull()
+        return if (message == "API running.") CallResult.Ok(true) else CallResult.Failed(CallFailure.MALFORMED)
+    }
+
+    fun serviceIndex(base: String, token: String): CallResult<Set<String>> {
+        val reply = wire.exchange(WireRequest(joinUrl(base, "/api/services"), "GET", headers = bearer(token)))
+        if (reply is CallResult.Failed) return reply
+        val http = (reply as CallResult.Ok).value
+        replyFailure(http.code)?.let { return CallResult.Failed(it) }
+        return parseServiceIndex(http.body)?.let { CallResult.Ok(it) } ?: CallResult.Failed(CallFailure.MALFORMED)
     }
 
     fun wakePc(base: String, token: String, mac: String, pcIp: String): CallResult<Unit> =
@@ -98,9 +116,21 @@ private fun bearer(token: String) = mapOf("Authorization" to "Bearer $token")
 
 private val json = Json { ignoreUnknownKeys = true }
 
+internal fun parseServiceIndex(body: String): Set<String>? = runCatching {
+    val names = mutableSetOf<String>()
+    for (row in json.parseToJsonElement(body).jsonArray) {
+        val obj = row.jsonObject
+        val domain = obj["domain"]?.jsonPrimitive?.content ?: return null
+        val services = obj["services"]?.jsonObject?.keys ?: return null
+        services.forEach { names += "$domain.$it" }
+    }
+    names
+}.getOrNull()
+
 private fun parseState(body: String): HaState? = runCatching {
     val obj = json.parseToJsonElement(body).jsonObject
-    val id = obj["entity_id"]?.jsonPrimitive?.contentOrNull ?: return null
-    val state = obj["state"]?.jsonPrimitive?.contentOrNull ?: return null
-    HaState(id, state)
+    val idEl = obj["entity_id"] as? kotlinx.serialization.json.JsonPrimitive ?: return null
+    val stateEl = obj["state"] as? kotlinx.serialization.json.JsonPrimitive ?: return null
+    if (!idEl.isString || !stateEl.isString) return null
+    HaState(idEl.content, stateEl.content)
 }.getOrNull()
