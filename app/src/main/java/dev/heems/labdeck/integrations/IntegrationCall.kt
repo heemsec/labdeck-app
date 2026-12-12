@@ -43,6 +43,7 @@ enum class CallFailure {
     OVERSIZE,
     NEEDS_CONFIRM,
     NEEDS_POWER_TOKEN,
+    TWO_FACTOR,
 }
 
 fun failureText(failure: CallFailure): String = when (failure) {
@@ -62,6 +63,7 @@ fun failureText(failure: CallFailure): String = when (failure) {
     CallFailure.NEEDS_CONFIRM -> "Confirm this power action."
     CallFailure.NEEDS_POWER_TOKEN -> "Save a power token and turn power actions on."
     CallFailure.HTTP -> "The request did not succeed."
+    CallFailure.TWO_FACTOR -> "This login needs a second factor. Enter it in Nginx Proxy Manager, then try again."
 }
 
 data class WireRequest(
