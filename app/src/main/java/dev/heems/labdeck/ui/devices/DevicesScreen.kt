@@ -1,5 +1,6 @@
 package dev.heems.labdeck.ui.devices
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,6 +78,8 @@ fun DevicesScreen(onOpenUrl: (String) -> Unit = {}, modifier: Modifier = Modifie
     val settings by container.settings.flow.collectAsState(initial = container.settings.readNow())
     var note by remember { mutableStateOf("") }
     var kumaOpinion by remember { mutableStateOf<KumaOpinion?>(null) }
+    var moonlight by remember { mutableStateOf(false) }
+    var retryWake by remember { mutableStateOf(false) }
     var confirmGuest by remember { mutableStateOf<PveGuest?>(null) }
     var confirmAction by remember { mutableStateOf(PowerAction.START) }
     val allowlist = settings.cleartextHosts.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
@@ -101,22 +104,26 @@ fun DevicesScreen(onOpenUrl: (String) -> Unit = {}, modifier: Modifier = Modifie
         val mac = field(fields, IntegrationFields.HA_MAC, "PC MAC")
         val ip = field(fields, IntegrationFields.HA_IP, "PC IP")
         val watch = field(fields, IntegrationFields.HA_WATCH, "PC entity to watch")
-        Button(onClick = {
+        fun wakePc() {
             val token = readBound(container.secrets, SecretBox.HOME_ASSISTANT, haUrl)
             if (token == null) {
                 note = failureText(CallFailure.UNAUTHORIZED)
-                return@Button
+                return
             }
             wakeTargetIssue(container.gate, mac, ip)?.let {
                 note = it
-                return@Button
+                return
             }
+            moonlight = false
+            retryWake = false
             scope.launch {
                 val sent = withContext(Dispatchers.IO) { HomeAssistant(wire()).wakePc(haUrl, token, mac, ip) }
                 if (sent is CallResult.Failed) {
                     note = failureText(sent.failure)
+                    retryWake = true
                     return@launch
                 }
+                moonlight = true
                 if (watch.isBlank()) {
                     note = "Wake sent"
                     return@launch
@@ -126,16 +133,19 @@ fun DevicesScreen(onOpenUrl: (String) -> Unit = {}, modifier: Modifier = Modifie
                     val state = withContext(Dispatchers.IO) { HomeAssistant(wire()).state(haUrl, token, watch) }
                     if (state is CallResult.Failed) {
                         note = failureText(state.failure)
+                        retryWake = true
                         return@launch
                     }
                     val value = (state as CallResult.Ok).value.state
                     when (wakeWatch(System.currentTimeMillis() - started, value)) {
                         WakeWatch.Up -> {
-                            note = "Awake. Open Moonlight from its own icon."
+                            note = "Awake"
+                            retryWake = false
                             return@launch
                         }
                         WakeWatch.TimedOut -> {
                             note = "Still down"
+                            retryWake = true
                             return@launch
                         }
                         WakeWatch.Waiting -> {
@@ -145,7 +155,16 @@ fun DevicesScreen(onOpenUrl: (String) -> Unit = {}, modifier: Modifier = Modifie
                     }
                 }
             }
-        }) { Text("Wake PC") }
+        }
+        Button(onClick = { wakePc() }) { Text("Wake PC") }
+        if (moonlight) {
+            Button(onClick = {
+                val launch = context.packageManager.getLaunchIntentForPackage("com.limelight")
+                if (launch == null) note = "Moonlight is not installed."
+                else context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }) { Text("Open Moonlight") }
+        }
+        if (retryWake) Button(onClick = { wakePc() }) { Text("Retry") }
         val tv = field(fields, IntegrationFields.HA_TV, "TV entity")
         val tvKind = field(fields, IntegrationFields.HA_TV_KIND, "TV domain (media_player or switch)")
         Button(onClick = {
