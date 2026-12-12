@@ -1,6 +1,7 @@
 package dev.heems.labdeck.integrations
 
 import android.content.Context
+import androidx.core.content.edit
 
 /** Non-secret integration fields. Tokens stay in [dev.heems.labdeck.security.SecretBox]. */
 class IntegrationFields(context: Context) {
@@ -19,7 +20,7 @@ class IntegrationFields(context: Context) {
     }
 
     fun clear() {
-        prefs.edit().clear().commit()
+        prefs.edit { clear() }
     }
 
     companion object {

@@ -8,10 +8,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.ByteArrayOutputStream
+import dev.heems.labdeck.net.readCapped
 import java.util.concurrent.Executors
 import java.io.File
-import java.io.InputStream
 
 const val FAVICON_BYTE_CAP = 256 * 1024
 private const val ICON_EDGE_CAP = 512
@@ -114,22 +113,6 @@ fun faviconUrl(pageUrl: String): String? {
     val root = base.substringBefore("://") + "://" + base.substringAfter("://").substringBefore('/')
     if (root.endsWith("://")) return null
     return "$root/favicon.ico"
-}
-
-/** Stops once the body passes [cap]. A declared Content-Length over the cap is refused before reading. */
-fun readCapped(contentLength: Long, stream: InputStream, cap: Int = FAVICON_BYTE_CAP): ByteArray? {
-    if (contentLength > cap) return null
-    val out = ByteArrayOutputStream()
-    val buffer = ByteArray(8 * 1024)
-    var total = 0
-    while (true) {
-        val read = stream.read(buffer)
-        if (read < 0) break
-        total += read
-        if (total > cap) return null
-        out.write(buffer, 0, read)
-    }
-    return out.toByteArray()
 }
 
 /** PNG, JPEG, GIF, WebP, or the image named by an ICO directory entry. SVG and HTML are rejected. */

@@ -10,7 +10,7 @@ HomeLab Deck adapts to any phone or tablet, with extra hinge handling on foldabl
 
 Phase 2 is the LAN dashboard. `LanGate` allows private addresses and the suffixes `lab`, `home.arpa`, and `internal`, and blocks everything else, including public names that resolve to a private address only when the preflight sees a second disallowed answer. The dashboard shows service health, a fleet strip, and groups. Theme choice is saved. The in-app browser, history charts, integrations, and the list-detail layout are later phases.
 
-Colors, type, spacing, and shapes live in `app/src/main/java/dev/heems/labdeck/ui/theme/`. The visual spec is `docs/DESIGN.md`. `versionName` is `0.2.0`.
+Colors, type, spacing, and shapes live in `app/src/main/java/dev/heems/labdeck/ui/theme/`. The visual spec is `docs/DESIGN.md`. `versionName` is `0.2.0`. The application id is `io.github.heemsec.homelabdeck`. It installs beside an older `dev.heems.labdeck` build, so uninstall that app and install this one. Nothing is migrated.
 
 ## Requirements
 

@@ -22,6 +22,8 @@ enum class PowerAction { START, SHUTDOWN, REBOOT }
 
 enum class PowerGate { READY, NEEDS_POWER_TOKEN, NEEDS_CONFIRM }
 
+fun proxmoxTokenShape(token: String): Boolean = '@' in token && '!' in token && '=' in token
+
 class Proxmox(private val wire: Wire) {
     fun resources(base: String, token: String): CallResult<Pair<List<PveNode>, List<PveGuest>>> {
         val reply = wire.exchange(WireRequest(joinUrl(base, "/api2/json/cluster/resources"), "GET", headers = pve(token)))
@@ -42,7 +44,9 @@ class Proxmox(private val wire: Wire) {
         when (powerGate(powerEnabled, powerToken?.isNotBlank() == true, confirmed)) {
             PowerGate.NEEDS_POWER_TOKEN -> return CallResult.Failed(CallFailure.NEEDS_POWER_TOKEN)
             PowerGate.NEEDS_CONFIRM -> return CallResult.Failed(CallFailure.NEEDS_CONFIRM)
-            PowerGate.READY -> Unit
+            PowerGate.READY -> if (powerToken == null || !proxmoxTokenShape(powerToken)) {
+                return CallResult.Failed(CallFailure.NEEDS_POWER_TOKEN)
+            }
         }
         val verb = when (action) {
             PowerAction.START -> "start"

@@ -46,6 +46,7 @@ import dev.heems.labdeck.integrations.kuma.UptimeKuma
 import dev.heems.labdeck.ui.status.KumaBadge
 import dev.heems.labdeck.integrations.npm.NginxProxyManager
 import dev.heems.labdeck.integrations.proxmox.PowerAction
+import dev.heems.labdeck.integrations.proxmox.proxmoxTokenShape
 import dev.heems.labdeck.integrations.proxmox.Proxmox
 import dev.heems.labdeck.integrations.proxmox.PveGuest
 import dev.heems.labdeck.data.CertPinEntity
@@ -70,7 +71,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DevicesScreen(onOpenUrl: (String) -> Unit = {}, modifier: Modifier = Modifier) {
+fun DevicesScreen(modifier: Modifier = Modifier, onOpenUrl: (String) -> Unit = {}) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
     val fields = remember { IntegrationFields(context) }
@@ -98,8 +99,8 @@ fun DevicesScreen(onOpenUrl: (String) -> Unit = {}, modifier: Modifier = Modifie
         Text("Home Assistant")
         val haUrl = field(fields, IntegrationFields.HA_URL, "Home Assistant URL", SecretBox.HOME_ASSISTANT, container.secrets)
         OriginTools(haUrl, allowlist) { origin, on -> scope.launch { container.settings.setCleartextHost(origin, on) } }
-        secretField("Long-lived token", originSaved(container.secrets, SecretBox.HOME_ASSISTANT, haUrl)) {
-            saveBound(container.secrets, SecretBox.HOME_ASSISTANT, haUrl, it)
+        SecretField("Long-lived token", originSaved(container.secrets, SecretBox.HOME_ASSISTANT, haUrl)) {
+            note = saveBound(container.secrets, SecretBox.HOME_ASSISTANT, haUrl, it) ?: "Saved"
         }
         val mac = field(fields, IntegrationFields.HA_MAC, "PC MAC")
         val ip = field(fields, IntegrationFields.HA_IP, "PC IP")
@@ -256,16 +257,16 @@ fun DevicesScreen(onOpenUrl: (String) -> Unit = {}, modifier: Modifier = Modifie
         Text("Proxmox")
         val pveUrl = field(fields, IntegrationFields.PVE_URL, "Proxmox URL", SecretBox.PROXMOX, container.secrets)
         OriginTools(pveUrl, allowlist) { origin, on -> scope.launch { container.settings.setCleartextHost(origin, on) } }
-        secretField("Read token user@realm!id=secret", originSaved(container.secrets, SecretBox.PROXMOX, pveUrl)) {
-            saveBound(container.secrets, SecretBox.PROXMOX, pveUrl, it)
+        SecretField("Read token user@realm!id=secret", originSaved(container.secrets, SecretBox.PROXMOX, pveUrl)) {
+            note = if (!proxmoxTokenShape(it)) "Use user@realm!tokenid=secret." else saveBound(container.secrets, SecretBox.PROXMOX, pveUrl, it) ?: "Saved"
         }
         var powerOn by remember { mutableStateOf(fields.flag(IntegrationFields.PVE_POWER)) }
         RowCheck(powerOn) {
             powerOn = it
             fields.putFlag(IntegrationFields.PVE_POWER, it)
         }
-        secretField("Power token user@realm!id=secret", originSaved(container.secrets, SecretBox.PROXMOX_POWER, pveUrl)) {
-            saveBound(container.secrets, SecretBox.PROXMOX_POWER, pveUrl, it)
+        SecretField("Power token user@realm!id=secret", originSaved(container.secrets, SecretBox.PROXMOX_POWER, pveUrl)) {
+            note = if (!proxmoxTokenShape(it)) "Use user@realm!tokenid=secret." else saveBound(container.secrets, SecretBox.PROXMOX_POWER, pveUrl, it) ?: "Saved"
         }
         var guests by remember { mutableStateOf(emptyList<PveGuest>()) }
         Button(onClick = {
@@ -294,8 +295,8 @@ fun DevicesScreen(onOpenUrl: (String) -> Unit = {}, modifier: Modifier = Modifie
         Text("Nginx Proxy Manager")
         val npmUrl = field(fields, IntegrationFields.NPM_URL, "NPM URL", SecretBox.NPM, container.secrets)
         OriginTools(npmUrl, allowlist) { origin, on -> scope.launch { container.settings.setCleartextHost(origin, on) } }
-        secretField("Email and password, one per line", originSaved(container.secrets, SecretBox.NPM, npmUrl)) {
-            saveBound(container.secrets, SecretBox.NPM, npmUrl, it)
+        SecretField("Email and password, one per line", originSaved(container.secrets, SecretBox.NPM, npmUrl)) {
+            note = saveBound(container.secrets, SecretBox.NPM, npmUrl, it) ?: "Saved"
         }
         Button(onClick = {
             scope.launch {
@@ -402,7 +403,7 @@ private fun field(
 }
 
 @Composable
-private fun secretField(label: String, saved: Boolean, onSave: (String) -> Unit) {
+private fun SecretField(label: String, saved: Boolean, onSave: (String) -> Unit) {
     var value by remember { mutableStateOf("") }
     OutlinedTextField(
         value,
@@ -428,9 +429,10 @@ private fun RowCheck(checked: Boolean, onChange: (Boolean) -> Unit) {
 
 private fun pveUrlFrom(fields: IntegrationFields) = fields.get(IntegrationFields.PVE_URL)
 
-private fun saveBound(secrets: SecretBox, key: String, url: String, secret: String) {
-    val origin = loginOrigin(url) ?: return
+private fun saveBound(secrets: SecretBox, key: String, url: String, secret: String): String? {
+    val origin = loginOrigin(url) ?: return "Enter a URL before saving the token."
     secrets.put(key, encodeOriginSecret(origin, secret))
+    return null
 }
 
 private fun readBound(secrets: SecretBox, key: String, url: String): String? =

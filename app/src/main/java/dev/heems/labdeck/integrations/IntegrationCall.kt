@@ -1,9 +1,9 @@
 package dev.heems.labdeck.integrations
 
 import dev.heems.labdeck.net.LanGate
+import dev.heems.labdeck.net.readCapped
 import dev.heems.labdeck.net.tls.PinException
 import dev.heems.labdeck.net.tls.TrustDecision
-import dev.heems.labdeck.ui.icons.readCapped
 import dev.heems.labdeck.widget.CleartextLogin
 import dev.heems.labdeck.widget.cleartextLogin
 import kotlinx.coroutines.CancellationException
