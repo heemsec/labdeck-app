@@ -1,0 +1,33 @@
+{
+  "name": "security.tls.pve.local_ca_imported",
+  "integration": "proxmox",
+  "category": "tls",
+  "description": "User-imported local CA signed the leaf.",
+  "preconditions": {
+    "pin": "LOCAL_CA",
+    "server_cert": "localca_leaf_direct"
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": true,
+    "basis": "SPEC section 2 rule 4 / repo PinnedClientFactory"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "tls_fixture_dir": "app/src/test/resources/fixtures/tls (repo, read-only); certificates are not copied here"
+}

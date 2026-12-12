@@ -1,0 +1,55 @@
+{
+  "name": "npm.login.malformed.token_empty",
+  "integration": "nginx-proxy-manager",
+  "category": "malformed",
+  "description": "token is the empty string.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.12",
+      "port": 81
+    },
+    "path": "/api/tokens",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "identity": "${NPM_IDENTITY}",
+        "secret": "${NPM_SECRET}"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": {
+      "token": "",
+      "expires": ""
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Parse",
+      "detail": "WrongType"
+    },
+    "requests_sent": 1,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "NPM_SECRET"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ]
+}

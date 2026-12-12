@@ -1,0 +1,82 @@
+{
+  "name": "kuma.status_page.unicode_unpublished",
+  "integration": "uptime-kuma",
+  "category": "edge",
+  "description": "Unicode title and monitor names; published=false is still served by id lookup on current source (the heartbeat route comment says 'Can fetch only if published').",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": {
+      "config": {
+        "slug": "lab",
+        "title": "Hauslabor 🏠 事務所",
+        "description": null,
+        "icon": "/icon.svg",
+        "autoRefreshInterval": 300,
+        "theme": "auto",
+        "published": false,
+        "showTags": false,
+        "customCSS": "",
+        "footerText": null,
+        "showPoweredBy": true,
+        "analyticsId": null,
+        "analyticsScriptUrl": null,
+        "analyticsType": null,
+        "showCertificateExpiry": false,
+        "showOnlyLastHeartbeat": false,
+        "rssTitle": null
+      },
+      "incidents": [],
+      "publicGroupList": [
+        {
+          "id": 1,
+          "name": "Kern",
+          "weight": 1,
+          "monitorList": [
+            {
+              "id": 1,
+              "name": "Heim-Assistent ü",
+              "sendUrl": true,
+              "type": "http",
+              "url": "https://ha.example.lab"
+            }
+          ]
+        }
+      ],
+      "maintenanceList": []
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "monitor_names": {
+        "1": "Heim-Assistent ü"
+      },
+      "group_count": 1,
+      "incidents_count": 0
+    }
+  },
+  "secret_names": [],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ]
+}

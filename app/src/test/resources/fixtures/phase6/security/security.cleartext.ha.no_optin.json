@@ -1,0 +1,34 @@
+{
+  "name": "security.cleartext.ha.no_optin",
+  "integration": "home-assistant",
+  "category": "cleartext",
+  "description": "Plain http origin not opted in: refused before connecting, the credential is never sent in cleartext.",
+  "preconditions": {
+    "cleartext_allowlist": [],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.1.10",
+      "port": 8123
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "CleartextRefused"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ]
+}

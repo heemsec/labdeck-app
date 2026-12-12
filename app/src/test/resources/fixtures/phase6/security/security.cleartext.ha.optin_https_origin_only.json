@@ -1,0 +1,36 @@
+{
+  "name": "security.cleartext.ha.optin_https_origin_only",
+  "integration": "home-assistant",
+  "category": "cleartext",
+  "description": "An https origin entry never authorises plain http.",
+  "preconditions": {
+    "cleartext_allowlist": [
+      "https://192.168.1.10:8123"
+    ],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.1.10",
+      "port": 8123
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "CleartextRefused"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ]
+}

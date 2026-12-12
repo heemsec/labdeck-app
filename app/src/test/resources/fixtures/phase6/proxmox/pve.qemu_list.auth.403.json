@@ -1,0 +1,48 @@
+{
+  "name": "pve.qemu_list.auth.403",
+  "integration": "proxmox",
+  "category": "auth",
+  "description": "VM.Audit missing.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/qemu",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 403,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "body_json": {
+      "data": null,
+      "message": "Permission check failed (/vms, VM.Audit)",
+      "errors": null
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Auth",
+      "detail": "Forbidden"
+    },
+    "requests_sent": 1,
+    "basis": "upstream"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

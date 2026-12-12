@@ -1,0 +1,63 @@
+{
+  "name": "pve.lxc_list.success",
+  "integration": "proxmox",
+  "category": "success",
+  "description": "lxc list on one node.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/lxc",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "body_json": {
+      "data": [
+        {
+          "vmid": 201,
+          "name": "adguard",
+          "status": "running",
+          "cpus": 2,
+          "maxmem": 536870912,
+          "mem": 268435456,
+          "uptime": 7200
+        }
+      ]
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "guests": [
+        {
+          "kind": "lxc",
+          "vmid": 201,
+          "node": "pve1",
+          "name": "adguard",
+          "status": "running"
+        }
+      ]
+    }
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

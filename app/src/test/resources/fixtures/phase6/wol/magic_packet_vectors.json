@@ -1,0 +1,658 @@
+{
+  "description": "Wake-on-LAN vectors. Packet = 6 x 0xFF + 16 x MAC = 102 bytes. HA's wakeonlan library builds the same packet; HA validates only 12- or 17-character MACs and raises ValueError (HTTP 500) otherwise, so LabDeck must validate first.",
+  "packet": {
+    "sync_stream_hex": "ffffffffffff",
+    "repeats": 16,
+    "length": 102
+  },
+  "default_port": 9,
+  "valid": [
+    {
+      "id": "colon_lower",
+      "input": "00:00:5e:00:53:01",
+      "note": "documentation MAC, lower-case colons",
+      "mac_hex": "00005e005301",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffff00005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e005301",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "colon_upper",
+      "input": "00:00:5E:00:53:02",
+      "note": "upper-case colons",
+      "mac_hex": "00005e005302",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffff00005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e005302",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "hyphen_upper",
+      "input": "00-00-5E-00-53-03",
+      "note": "Windows style hyphens",
+      "mac_hex": "00005e005303",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffff00005e00530300005e00530300005e00530300005e00530300005e00530300005e00530300005e00530300005e00530300005e00530300005e00530300005e00530300005e00530300005e00530300005e00530300005e00530300005e005303",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "bare_lower",
+      "input": "00005e005304",
+      "note": "12 hex digits, no separators",
+      "mac_hex": "00005e005304",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffff00005e00530400005e00530400005e00530400005e00530400005e00530400005e00530400005e00530400005e00530400005e00530400005e00530400005e00530400005e00530400005e00530400005e00530400005e00530400005e005304",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "bare_upper",
+      "input": "00005E005305",
+      "note": "12 hex digits upper-case",
+      "mac_hex": "00005e005305",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffff00005e00530500005e00530500005e00530500005e00530500005e00530500005e00530500005e00530500005e00530500005e00530500005e00530500005e00530500005e00530500005e00530500005e00530500005e00530500005e005305",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "padded",
+      "input": "  00:00:5e:00:53:06 \n",
+      "note": "surrounding whitespace is trimmed",
+      "mac_hex": "00005e005306",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffff00005e00530600005e00530600005e00530600005e00530600005e00530600005e00530600005e00530600005e00530600005e00530600005e00530600005e00530600005e00530600005e00530600005e00530600005e00530600005e005306",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "prefix_0x",
+      "input": "0x00005e005307",
+      "note": "0x prefix accepted by the repo parser",
+      "mac_hex": "00005e005307",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffff00005e00530700005e00530700005e00530700005e00530700005e00530700005e00530700005e00530700005e00530700005e00530700005e00530700005e00530700005e00530700005e00530700005e00530700005e00530700005e005307",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "mixed_case",
+      "input": "00:00:5E:00:53:0a",
+      "note": "mixed case",
+      "mac_hex": "00005e00530a",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffff00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a00005e00530a",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "all_zero",
+      "input": "00:00:00:00:00:00",
+      "note": "syntactically valid; sending to an all-zero MAC is pointless but not malformed",
+      "mac_hex": "000000000000",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "all_ff",
+      "input": "ff:ff:ff:ff:ff:ff",
+      "note": "syntactically valid broadcast MAC; consider rejecting at the UI (see notes)",
+      "mac_hex": "ffffffffffff",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "high_octets",
+      "input": "FE:DC:BA:98:76:54",
+      "note": "high-bit octets, checks signed-byte handling",
+      "mac_hex": "fedcba987654",
+      "packet_len": 102,
+      "packet_hex": "fffffffffffffedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654fedcba987654",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    },
+    {
+      "id": "locally_administered",
+      "input": "02:00:5e:10:00:01",
+      "note": "locally administered bit set",
+      "mac_hex": "02005e100001",
+      "packet_len": 102,
+      "packet_hex": "ffffffffffff02005e10000102005e10000102005e10000102005e10000102005e10000102005e10000102005e10000102005e10000102005e10000102005e10000102005e10000102005e10000102005e10000102005e10000102005e10000102005e100001",
+      "expect": {
+        "valid": true,
+        "basis": "repo parseMac @ d89922c"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "id": "empty",
+      "input": "",
+      "note": "empty string",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "blank",
+      "input": "   ",
+      "note": "only whitespace",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "five_octets",
+      "input": "00:00:5e:00:53",
+      "note": "too short",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "seven_octets",
+      "input": "00:00:5e:00:53:01:02",
+      "note": "too long",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "bare_11",
+      "input": "00005e00530",
+      "note": "11 hex digits",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "bare_13",
+      "input": "00005e0053011",
+      "note": "13 hex digits",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "non_hex",
+      "input": "00:00:5e:00:53:zz",
+      "note": "non-hex octet",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "one_digit_octets",
+      "input": "0:0:5e:0:53:1",
+      "note": "single-digit octets are rejected",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "three_digit_octet",
+      "input": "000:00:5e:00:53:01",
+      "note": "three-digit octet",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "cisco_dotted",
+      "input": "0000.5e00.5301",
+      "note": "Cisco dotted notation is not supported",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "space_sep",
+      "input": "00 00 5e 00 53 01",
+      "note": "space separated",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "underscore_sep",
+      "input": "00_00_5e_00_53_01",
+      "note": "underscore separated",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "trailing_colon",
+      "input": "00:00:5e:00:53:01:",
+      "note": "trailing separator",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "leading_colon",
+      "input": ":00:00:5e:00:53:01",
+      "note": "leading separator",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "double_colon",
+      "input": "00::5e:00:53:01",
+      "note": "empty octet",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "json_injection",
+      "input": "00:00:5e:00:53:01\",\"broadcast_address\":\"203.0.113.9",
+      "note": "attempt to smuggle a field into the HA payload; must fail MAC validation, and the payload must be built with a JSON serializer, never string templating",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "newline_inside",
+      "input": "00:00:5e:00:53:01\n00:00:5e:00:53:02",
+      "note": "two MACs",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "null_byte",
+      "input": "00:00:5e:00:53:0\u00001",
+      "note": "NUL inside",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "hex_prefix_only",
+      "input": "0x",
+      "note": "prefix only",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    },
+    {
+      "id": "emoji",
+      "input": "00:00:5e:00:53:😀",
+      "note": "non-ASCII",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "repo parseMac @ d89922c",
+        "requests_sent": 0
+      }
+    }
+  ],
+  "quirks_repo_accepts_but_should_not": [
+    {
+      "id": "plus_sign_octet",
+      "input": "+f:00:5e:00:53:01",
+      "note": "Kotlin toIntOrNull(16) accepts a leading '+', so '+f' parses as 0x0f",
+      "repo_parse_result_hex": "0f005e005301",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "recommended",
+        "known_repo_deviation": true,
+        "why": "malformed input should not silently become a MAC"
+      }
+    },
+    {
+      "id": "plus_sign_bare",
+      "input": "+f+f+f+f+f+f",
+      "note": "same quirk without separators",
+      "repo_parse_result_hex": "0f0f0f0f0f0f",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "recommended",
+        "known_repo_deviation": true,
+        "why": "malformed input should not silently become a MAC"
+      }
+    },
+    {
+      "id": "fullwidth_digits",
+      "input": "００:00:5e:00:53:01",
+      "note": "Character.digit accepts full-width digits",
+      "repo_parse_result_hex": "00005e005301",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "recommended",
+        "known_repo_deviation": true,
+        "why": "malformed input should not silently become a MAC"
+      }
+    },
+    {
+      "id": "mixed_separators",
+      "input": "00:00-5e:00-53:01",
+      "note": "'-' is rewritten to ':' first, so mixed separators are accepted",
+      "repo_parse_result_hex": "00005e005301",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "recommended",
+        "known_repo_deviation": true,
+        "why": "malformed input should not silently become a MAC"
+      }
+    },
+    {
+      "id": "arabic_indic_digits",
+      "input": "٠٠:00:5e:00:53:01",
+      "note": "Character.digit accepts Arabic-Indic digits",
+      "repo_parse_result_hex": "00005e005301",
+      "expect": {
+        "valid": false,
+        "error_category": "Validation",
+        "basis": "recommended",
+        "known_repo_deviation": true,
+        "why": "malformed input should not silently become a MAC"
+      }
+    }
+  ],
+  "destination_vectors": [
+    {
+      "id": "private_unicast",
+      "address": "192.168.1.20",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "ALLOW",
+        "reason_code": "ALLOWED_PRIVATE_IPV4",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": "the PC's own address (spec: unicast)",
+      "langate_vector": "ipv4-private-001"
+    },
+    {
+      "id": "directed_broadcast",
+      "address": "192.168.1.255",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "ALLOW",
+        "reason_code": "ALLOWED_PRIVATE_IPV4",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": "subnet broadcast passes LanGate",
+      "langate_vector": "ipv4-private-004"
+    },
+    {
+      "id": "ten_net_directed_broadcast",
+      "address": "10.0.0.255",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "ALLOW",
+        "reason_code": "ALLOWED_PRIVATE_IPV4",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": ""
+    },
+    {
+      "id": "limited_broadcast",
+      "address": "255.255.255.255",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_BROADCAST",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": "HA's documented default broadcast_address. LanGate blocks it, so see notes before gating the HA payload",
+      "langate_vector": "ipv4-special-007"
+    },
+    {
+      "id": "multicast",
+      "address": "224.0.0.1",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_MULTICAST",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": ""
+    },
+    {
+      "id": "loopback",
+      "address": "127.0.0.1",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_LOOPBACK",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": "",
+      "langate_vector": "ipv4-special-001"
+    },
+    {
+      "id": "link_local",
+      "address": "169.254.10.10",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_LINK_LOCAL_V4",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": ""
+    },
+    {
+      "id": "unspecified",
+      "address": "0.0.0.0",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_UNSPECIFIED",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": ""
+    },
+    {
+      "id": "public_test_net_3",
+      "address": "203.0.113.9",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_NOT_PRIVATE",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": "an attacker-chosen broadcast_address would make HA send UDP off-LAN",
+      "langate_vector": "ipv4-public-003"
+    },
+    {
+      "id": "public_test_net_2",
+      "address": "198.51.100.7",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_NOT_PRIVATE",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": ""
+    },
+    {
+      "id": "public_test_net_1",
+      "address": "192.0.2.5",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_NOT_PRIVATE",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": ""
+    },
+    {
+      "id": "cgnat_no_vpn",
+      "address": "100.64.0.5",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_CGNAT_NO_VPN",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": "",
+      "langate_vector": "ipv4-cgnat-001"
+    },
+    {
+      "id": "name_resolves_private",
+      "address": "pc.example.lab",
+      "dns": {
+        "pc.example.lab": [
+          "192.168.1.20"
+        ]
+      },
+      "port": 9,
+      "expect": {
+        "gate": "ALLOW",
+        "reason_code": "ALLOWED_NAME_RESOLVED_PRIVATE",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": "HA would resolve the name on its own resolver, which can disagree with the phone's. Prefer IP literals for broadcast_address"
+    },
+    {
+      "id": "name_rebinding",
+      "address": "pc.example.lab",
+      "dns": {
+        "pc.example.lab": [
+          "203.0.113.66"
+        ]
+      },
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_RESOLVED_NOT_PRIVATE",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": "",
+      "langate_vector": "rebinding-002"
+    },
+    {
+      "id": "name_not_allowlisted_lan",
+      "address": "pc.example.lan",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": ".lan is not an allowlisted suffix (.lab, home.arpa, internal)"
+    },
+    {
+      "id": "name_not_allowlisted_com",
+      "address": "pc.example.com",
+      "dns": {},
+      "port": 9,
+      "expect": {
+        "gate": "BLOCK",
+        "reason_code": "BLOCKED_NAME_NOT_ALLOWLISTED",
+        "basis": "repo GateEval @ d89922c"
+      },
+      "note": ""
+    }
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://en.wikipedia.org/wiki/Wake-on-LAN#Magic_packet",
+    "https://datatracker.ietf.org/doc/html/rfc7042#section-2.1.1"
+  ]
+}

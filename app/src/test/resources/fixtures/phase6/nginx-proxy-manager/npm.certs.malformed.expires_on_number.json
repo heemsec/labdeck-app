@@ -1,0 +1,61 @@
+{
+  "name": "npm.certs.malformed.expires_on_number",
+  "integration": "nginx-proxy-manager",
+  "category": "malformed",
+  "description": "expires_on is a number.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.12",
+      "port": 81
+    },
+    "path": "/api/nginx/certificates",
+    "headers": {
+      "Authorization": "Bearer ${NPM_JWT}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": [
+      {
+        "id": 1,
+        "created_on": "2026-09-29T04:17:54.000Z",
+        "modified_on": "2026-09-29T04:17:54.000Z",
+        "owner_user_id": 1,
+        "provider": "letsencrypt",
+        "nice_name": "app.example.lan",
+        "domain_names": [
+          "app.example.lan"
+        ],
+        "expires_on": 1798431474000,
+        "meta": {}
+      }
+    ]
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Parse",
+      "detail": "WrongType"
+    },
+    "requests_sent": 1,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "NPM_JWT"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ]
+}

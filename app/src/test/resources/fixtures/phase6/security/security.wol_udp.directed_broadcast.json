@@ -1,0 +1,16 @@
+{
+  "name": "security.wol_udp.directed_broadcast",
+  "integration": "wake-on-lan",
+  "category": "wol_udp_target",
+  "description": "Phone-side WoL sender (Tools tab): UDP unicast to a saved address. subnet broadcast passes LanGate",
+  "expect": {
+    "gate": "ALLOW",
+    "reason_code": "ALLOWED_PRIVATE_IPV4",
+    "basis": "repo GateEval @ d89922c",
+    "packets_sent": 1
+  },
+  "secret_names": [],
+  "target": "192.168.1.255",
+  "port": 9,
+  "transport": "udp"
+}

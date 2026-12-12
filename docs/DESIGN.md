@@ -103,7 +103,7 @@ Sources: [M3 typography](https://m3.material.io/styles/typography), [M3 motion](
 
 **Surfaces:** neutral graphite grey, not violet-tinted and not pure `#000000`. Depth comes from the explicit container steps and hairline outlines. Tonal elevation does not tint those greys.
 
-**Name in the UI:** “LabDeck” in the header and About screen. No tagline on every page. First-run may use one line: “Your homelab, on your LAN.”
+**Name in the UI:** “HomeLab Deck”. The tagline is “Your homelab, at a glance.” and lives in `Brand.TAGLINE`.
 
 ---
 
@@ -547,7 +547,7 @@ Slim top bar, `surface_container_high`, 48–56dp:
 
 - Leading: close, then Back / Forward (enabled state only).
 - Title: service name, Title Small, one line.
-- Cert lock icon, tinted by pin state (`primary` when pinned and matching, `status_slow` when cleartext or about to expire, `error` on mismatch).
+- Cert lock icon, tinted by pin state (`primary` when pinned and matching, `status_slow` when cleartext or about to expire, `error` on mismatch). An http page or integration shows the word Unencrypted. SPEC rule 8: the network security config permits cleartext, and code enforces it. LanGate blocks hosts outside the allowlist. A password or token over http also needs the per-origin opt-in.
 - Trailing: reload, desktop-mode toggle, overflow (Open externally, copy URL).
 
 The WebView is the content. No faux-browser brand chrome, no accent-colored address bar. Blocked navigation uses a full-pane message with “Copy link” and “Open in system browser” (confirm first), not a toast.

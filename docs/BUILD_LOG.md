@@ -47,7 +47,7 @@ On JDK 17, `./gradlew assembleDebug lint testDebugUnitTest` finished BUILD SUCCE
 
 ### Launcher icon
 
-Replaced the placeholder with the Pulse-L adaptive icon. The concept SVGs became vector drawables: foreground stroke gradient and end dot, radial background plus the 9dp grid, and a white monochrome glyph for themed icons. `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` reference those three layers. Preview PNGs were not added. Re-ran `./gradlew assembleDebug lint testDebugUnitTest` on JDK 17: BUILD SUCCESSFUL. Lint reported 0 issues. Unit tests stayed at 2 tests, 0 failures.
+The launcher is the rack 1 adaptive icon: an open-frame rack on a sky gradient, with a white monochrome glyph for themed icons. `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` reference those three layers. Preview PNGs were not added.
 
 ## 2026-11-30 — Phase 2: LanGate and dashboard
 
@@ -205,7 +205,7 @@ JDK 21 locally (CI still uses 17). `./gradlew assembleDebug lint testDebugUnitTe
 - Static shortcuts target `ShortcutEntryActivity` (`Theme.NoDisplay`, not exported, empty task affinity). `ShortcutEntryTest` covers a bad id, history redelivery, the 120 second hold, and `CLEAR_TOP` without `CLEAR_TASK`.
 - Editor and settings validation for URLs, ports, tags, quiet hours, and the probe host. `FieldRulesTest`.
 - A real TLS handshake in `PinnedHandshakeTest`. Certificates can be listed and removed, which calls `clearSslPreferences`.
-- Support opens a mail intent to heems.sec@gmail.com. Erase all data requires the typed word ERASE. `LocalDataEraseTest`.
+- Erase all data requires the typed word ERASE. `LocalDataEraseTest`. The support mail action was removed in the family-copy pass.
 - The merged release manifest has no foreground-service permission and no `SystemForegroundService`. `versionCode` is still 2.
 
 ### What Nick should see
@@ -226,6 +226,22 @@ On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Das
 ### Verification
 
 `./gradlew testDebugUnitTest lintDebug processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`. 396 tests, 0 failures. Lint 0 errors. No new `uses-permission`. `versionCode` is still 2.
+
+## 2026-12-09 — Phase 6: integrations
+
+Home Assistant, AdGuard Home, Proxmox, Nginx Proxy Manager, Uptime Kuma, and saved Grafana URLs. Each client returns a typed result. Requests go through `GatedWire`. The Devices screen stores tokens in the secret box and masks them. An http service shows Unencrypted in the browser bar. Opening Certificates, history, or the editor in a single pane drops the hidden WebView. CI runs `check-gated-clients.sh`. SPEC rule 8 is recorded as a permissive network security config with enforcement in code.
+
+### What to check on a phone
+
+Open Devices. Save a Home Assistant URL and token, then Wake PC. The request uses the PC's own IP. AdGuard uses the Pause tile login. Proxmox reads without a power token; Start asks you to confirm. NPM shows a host count after login. Kuma shows UP or DOWN. Grafana lists the URLs you saved. An http service bar says Unencrypted.
+
+### Known limits
+
+Home Assistant must already have the wake_on_lan action. The wake watch stops at 90 seconds. NPM two-factor login is not handled. Proxmox power is start, shutdown, or reboot for the guests last read. Grafana does not call an API.
+
+## 2026-12-09 — Family copy
+
+The dashboard header uses `Brand.TAGLINE`, "Your homelab, at a glance." An empty string hides that line and the layout keeps no gap. Settings → About keeps Version, Privacy policy, and Terms. The crash-report toggle waits for Phase 7. Support, the mailto action, and "Source on GitHub" are not in the app. `heems.sec@gmail.com` is only on the privacy and terms pages. The About footer is one line: "No ads. No tracking. Your data stays on this device."
 
 ## 2026-12-09 — Delta fixes before merge
 

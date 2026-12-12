@@ -1,0 +1,56 @@
+{
+  "name": "npm.2fa.success",
+  "integration": "nginx-proxy-manager",
+  "category": "twofactor",
+  "description": "Correct TOTP code: 200 {token, expires}.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.12",
+      "port": 81
+    },
+    "path": "/api/tokens/2fa",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "challenge_token": "${NPM_CHALLENGE}",
+        "code": "123456"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": {
+      "token": "${NPM_JWT}",
+      "expires": "2026-12-10T09:34:00.000Z"
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "token_present": true,
+      "expires_utc": "2026-12-10T09:34:00Z"
+    }
+  },
+  "secret_names": [
+    "NPM_CHALLENGE",
+    "NPM_JWT"
+  ],
+  "sources": [
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/routes/tokens.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/internal/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/models/token.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/error.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/app.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/lib/express/rate-limit.js",
+    "https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/schema/components/certificate-object.json"
+  ]
+}

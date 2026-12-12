@@ -73,8 +73,8 @@ fun shouldPushWidget(now: Long, lastPushAt: Long, hash: Int, previousHash: Int):
 
 fun tileLabel(permissionGranted: Boolean, configured: Boolean): Pair<Int, String> {
     if (!permissionGranted) return android.service.quicksettings.Tile.STATE_UNAVAILABLE to "Permission needed"
-    if (!configured) return android.service.quicksettings.Tile.STATE_INACTIVE to "Open LabDeck"
-    return android.service.quicksettings.Tile.STATE_INACTIVE to "Open LabDeck"
+    if (!configured) return android.service.quicksettings.Tile.STATE_INACTIVE to "Open HomeLab Deck"
+    return android.service.quicksettings.Tile.STATE_INACTIVE to "Open HomeLab Deck"
 }
 
 fun collapseUsesPendingIntent(sdk: Int): Boolean = sdk >= 34

@@ -1,0 +1,34 @@
+{
+  "name": "security.cleartext.agh.optin_exact_origin",
+  "integration": "adguard",
+  "category": "cleartext",
+  "description": "This exact http://host:port is opted in: allowed, and the UI marks it Unencrypted.",
+  "preconditions": {
+    "cleartext_allowlist": [
+      "http://192.168.1.2:443"
+    ],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": true,
+    "unencrypted_marker": true,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ]
+}

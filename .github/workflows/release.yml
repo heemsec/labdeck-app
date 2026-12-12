@@ -74,14 +74,14 @@ jobs:
             printf '%s\n' "${apks[@]}"
             exit 1
           fi
-          cp "${apks[0]}" "labdeck-${version}.apk"
-          sha256sum "labdeck-${version}.apk" > "labdeck-${version}.apk.sha256"
+          cp "${apks[0]}" "homelabdeck-${version}.apk"
+          sha256sum "homelabdeck-${version}.apk" > "homelabdeck-${version}.apk.sha256"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@28ab305d0ffa26d60ec4bd614126329e26c7a0ec # v3.0.4
         with:
           files: |
-            labdeck-*.apk
-            labdeck-*.apk.sha256
+            homelabdeck-*.apk
+            homelabdeck-*.apk.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

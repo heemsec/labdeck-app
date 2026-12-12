@@ -1,0 +1,81 @@
+{
+  "name": "pve.node_status.success",
+  "integration": "proxmox",
+  "category": "success",
+  "description": "Detailed node status: memory.used/total in bytes, loadavg as strings.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/status",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "body_json": {
+      "data": {
+        "uptime": 864000,
+        "cpu": 0.12,
+        "wait": 0.0,
+        "loadavg": [
+          "0.10",
+          "0.15",
+          "0.09"
+        ],
+        "cpuinfo": {
+          "cpus": 16,
+          "model": "Example CPU"
+        },
+        "memory": {
+          "total": 68719476736,
+          "used": 17179869184,
+          "free": 51539607552
+        },
+        "swap": {
+          "total": 8589934592,
+          "used": 0,
+          "free": 8589934592
+        },
+        "rootfs": {
+          "total": 107374182400,
+          "used": 5368709120,
+          "free": 102005473280,
+          "avail": 96567857152
+        },
+        "pveversion": "pve-manager/9.3.1/0000000000000000",
+        "kversion": "Linux 6.14.0-example"
+      }
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "node": {
+        "name": "pve1",
+        "uptime_seconds": 864000,
+        "cpu_percent": 12,
+        "mem_percent": 25
+      }
+    }
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

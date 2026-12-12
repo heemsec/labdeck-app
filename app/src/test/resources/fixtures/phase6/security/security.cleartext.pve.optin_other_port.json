@@ -1,0 +1,38 @@
+{
+  "name": "security.cleartext.pve.optin_other_port",
+  "integration": "proxmox",
+  "category": "cleartext",
+  "description": "Opt-in is per origin: another port on the same host does not count.",
+  "preconditions": {
+    "cleartext_allowlist": [
+      "http://192.168.1.11:8007"
+    ],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "CleartextRefused"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ]
+}

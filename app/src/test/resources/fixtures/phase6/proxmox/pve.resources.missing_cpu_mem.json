@@ -1,0 +1,61 @@
+{
+  "name": "pve.resources.missing_cpu_mem",
+  "integration": "proxmox",
+  "category": "edge",
+  "description": "Node with no cpu/mem fields (stopped or unknown): 0.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "body_json": {
+      "data": [
+        {
+          "id": "node/pve1",
+          "type": "node",
+          "node": "pve1",
+          "status": "unknown"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "nodes": [
+        {
+          "name": "pve1",
+          "status": "unknown",
+          "cpu_percent": 0,
+          "mem_percent": 0,
+          "uptime_seconds": 0
+        }
+      ],
+      "guests": []
+    }
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

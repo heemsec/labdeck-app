@@ -25,7 +25,7 @@ object PinRecords {
         return updated to event(key, now, "AUTO_RENEWED_SAME_KEY", pin.certSha256, observed.certSha256)
     }
 
-    fun repin(pin: CertPinEntity, observed: ObservedCert, now: Long): Pair<CertPinEntity, PinEventEntity> {
+    fun repin(pin: CertPinEntity, observed: ObservedCert, now: Long, allowExpired: Boolean = false): Pair<CertPinEntity, PinEventEntity> {
         val updated = pin.copy(
             mode = PinMode.LEAF.name,
             certSha256 = observed.certSha256,
@@ -34,7 +34,7 @@ object PinRecords {
             issuer = observed.issuer,
             notBefore = observed.notBefore,
             notAfter = observed.notAfter,
-            allowExpired = false,
+            allowExpired = allowExpired,
             approvedAt = now,
         )
         val key = HostKey.of(pin.host, pin.port)

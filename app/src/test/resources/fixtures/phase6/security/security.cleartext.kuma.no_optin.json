@@ -1,0 +1,32 @@
+{
+  "name": "security.cleartext.kuma.no_optin",
+  "integration": "uptime-kuma",
+  "category": "cleartext",
+  "description": "Plain http origin not opted in: refused before connecting.",
+  "preconditions": {
+    "cleartext_allowlist": [],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.1.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "CleartextRefused"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": []
+}

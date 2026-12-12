@@ -1,0 +1,50 @@
+{
+  "name": "kuma.heartbeat.permission.local_network_denied",
+  "integration": "uptime-kuma",
+  "category": "permission",
+  "description": "ACCESS_LOCAL_NETWORK denied (target 37): a LAN TCP connect times out. Report PermissionNeeded, never DOWN or Auth.",
+  "preconditions": {
+    "local_network_permission": false
+  },
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {},
+    "behavior": {
+      "type": "no_response"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "PermissionNeeded"
+    },
+    "requests_sent": 0,
+    "basis": "recommended",
+    "status_effect": "UNKNOWN"
+  },
+  "secret_names": [],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ],
+  "notes": "api-notes 7.1: a blocked LAN connect surfaces as a timeout. The permission check must run before the call."
+}

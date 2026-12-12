@@ -57,7 +57,10 @@ class PinnedHandshakeTest {
                 .addSubjectAlternativeName("nas.example.lab")
                 .build()
             val mismatch = pins(database)
-            mismatch.approve(key, other.certificate.toObserved(), PinMode.LEAF, allowExpired = true)
+            val refused = mismatch.approve(key, other.certificate.toObserved(), PinMode.LEAF, allowExpired = true)
+            assertTrue(refused is dev.heems.labdeck.security.pin.PinApproval.NeedsRepin)
+            assertEquals(held.certificate.toObserved().certSha256, database.pins().get(key.host, key.port)?.certSha256)
+            mismatch.repin(key, other.certificate.toObserved())
             val rejected = factory(mismatch).forUrl("https://nas.example.lab:${server.port}/")
             val failure = runCatching {
                 rejected.newCall(Request.Builder().url("https://nas.example.lab:${server.port}/").build()).execute()

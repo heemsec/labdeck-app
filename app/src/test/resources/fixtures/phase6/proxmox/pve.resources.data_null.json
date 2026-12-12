@@ -1,0 +1,53 @@
+{
+  "name": "pve.resources.data_null",
+  "integration": "proxmox",
+  "category": "edge",
+  "description": "{\"data\":null}. 200 null is legal per the Proxmox API stability notes. Recommended: empty lists.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "body_json": {
+      "data": null
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "recommended",
+    "fields": {
+      "nodes": [],
+      "guests": []
+    }
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ],
+  "alt_expect_strict": {
+    "outcome": "Error",
+    "error": {
+      "category": "Parse",
+      "detail": "DataNull"
+    }
+  }
+}

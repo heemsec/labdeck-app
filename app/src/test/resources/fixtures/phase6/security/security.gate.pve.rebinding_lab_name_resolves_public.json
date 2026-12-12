@@ -1,0 +1,40 @@
+{
+  "name": "security.gate.pve.rebinding_lab_name_resolves_public",
+  "integration": "proxmox",
+  "category": "langate",
+  "description": "LanGate decides before any socket opens: rebinding_lab_name_resolves_public. Blocked: nothing is sent, including the credential.",
+  "preconditions": {
+    "dns": {
+      "ha.example.lab": [
+        "203.0.113.66"
+      ]
+    }
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "ha.example.lab",
+      "port": 8123
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "NotOnLan",
+      "reason_code": "BLOCKED_RESOLVED_NOT_PRIVATE"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo GateEval @ d89922c"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ]
+}

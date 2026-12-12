@@ -1,0 +1,33 @@
+{
+  "name": "security.cleartext.ha.optin_exact_origin",
+  "integration": "home-assistant",
+  "category": "cleartext",
+  "description": "This exact http://host:port is opted in: allowed, and the UI marks it Unencrypted.",
+  "preconditions": {
+    "cleartext_allowlist": [
+      "http://192.168.1.10:8123"
+    ],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.1.10",
+      "port": 8123
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": true,
+    "unencrypted_marker": true,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ]
+}

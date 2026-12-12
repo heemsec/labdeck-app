@@ -1,0 +1,6307 @@
+{
+  "version": 1,
+  "generated_by": "tools/generate.py",
+  "placeholders_only": true,
+  "secrets": {
+    "HA_TOKEN": "TEST-TOKEN-NOT-REAL",
+    "HA_SECUREON": "TEST-SECUREON-NOT-REAL",
+    "PVE_AUTH_READ": "PVEAPIToken=labdeck@pve!readonly=TEST-TOKEN-NOT-REAL",
+    "PVE_SECRET_READ": "TEST-TOKEN-NOT-REAL",
+    "PVE_AUTH_POWER": "PVEAPIToken=labdeck@pve!power=TEST-POWER-TOKEN-NOT-REAL",
+    "PVE_SECRET_POWER": "TEST-POWER-TOKEN-NOT-REAL",
+    "AGH_USER": "labdeck-test",
+    "AGH_PASS": "TEST-PASSWORD-NOT-REAL",
+    "AGH_BASIC_B64": "bGFiZGVjay10ZXN0OlRFU1QtUEFTU1dPUkQtTk9ULVJFQUw=",
+    "AGH_SESSION": "TEST-SESSION-NOT-REAL",
+    "NPM_IDENTITY": "labdeck-test@example.com",
+    "NPM_SECRET": "TEST-PASSWORD-NOT-REAL",
+    "NPM_JWT": "TEST-JWT-NOT-REAL",
+    "NPM_JWT_REFRESHED": "TEST-JWT-REFRESHED-NOT-REAL",
+    "NPM_CHALLENGE": "TEST-CHALLENGE-NOT-REAL",
+    "KUMA_METRICS_BASIC": "TEST-METRICS-KEY-NOT-REAL"
+  },
+  "default_body_cap_bytes": 1048576,
+  "case_count": 697,
+  "cases": [
+    {
+      "id": "ha.wake.modeA.broadcast.success",
+      "file": "home-assistant/ha.wake.modeA.broadcast.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.unicast.success",
+      "file": "home-assistant/ha.wake.modeA.unicast.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.defaults_only.success",
+      "file": "home-assistant/ha.wake.modeA.defaults_only.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.secureon.success",
+      "file": "home-assistant/ha.wake.modeA.secureon.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.nonempty_changed_states.success",
+      "file": "home-assistant/ha.wake.modeA.nonempty_changed_states.success.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeB.button.success",
+      "file": "home-assistant/ha.wake.modeB.button.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeC.switch.success",
+      "file": "home-assistant/ha.wake.modeC.switch.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.auth.401_bad_token",
+      "file": "home-assistant/ha.wake.auth.401_bad_token.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.auth.401_plain",
+      "file": "home-assistant/ha.wake.auth.401_plain.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.auth.401_read_only_user",
+      "file": "home-assistant/ha.wake.auth.401_read_only_user.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.auth.403_proxy",
+      "file": "home-assistant/ha.wake.auth.403_proxy.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.error.400_invalid_json",
+      "file": "home-assistant/ha.wake.error.400_invalid_json.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.error.400_action_missing",
+      "file": "home-assistant/ha.wake.error.400_action_missing.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.error.400_schema_invalid",
+      "file": "home-assistant/ha.wake.error.400_schema_invalid.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.error.400_return_response_misuse",
+      "file": "home-assistant/ha.wake.error.400_return_response_misuse.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.error.500_invalid_mac_in_ha",
+      "file": "home-assistant/ha.wake.error.500_invalid_mac_in_ha.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.error.500_home_assistant_error",
+      "file": "home-assistant/ha.wake.error.500_home_assistant_error.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.error.503_stopping",
+      "file": "home-assistant/ha.wake.error.503_stopping.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.error.404_wrong_prefix",
+      "file": "home-assistant/ha.wake.error.404_wrong_prefix.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.malformed.200_object_not_array",
+      "file": "home-assistant/ha.wake.malformed.200_object_not_array.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.malformed.truncated",
+      "file": "home-assistant/ha.wake.modeA.malformed.truncated.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.malformed.wrong_types",
+      "file": "home-assistant/ha.wake.modeA.malformed.wrong_types.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.malformed.empty_body",
+      "file": "home-assistant/ha.wake.modeA.malformed.empty_body.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.malformed.wrong_content_type",
+      "file": "home-assistant/ha.wake.modeA.malformed.wrong_content_type.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.malformed.html_page",
+      "file": "home-assistant/ha.wake.modeA.malformed.html_page.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.redirect.same_origin_login",
+      "file": "home-assistant/ha.wake.modeA.redirect.same_origin_login.json",
+      "integration": "home-assistant",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.redirect.cross_origin_auth_proxy",
+      "file": "home-assistant/ha.wake.modeA.redirect.cross_origin_auth_proxy.json",
+      "integration": "home-assistant",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.redirect.scheme_downgrade",
+      "file": "home-assistant/ha.wake.modeA.redirect.scheme_downgrade.json",
+      "integration": "home-assistant",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.redirect.post_307",
+      "file": "home-assistant/ha.wake.modeA.redirect.post_307.json",
+      "integration": "home-assistant",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.timeout.no_response",
+      "file": "home-assistant/ha.wake.modeA.timeout.no_response.json",
+      "integration": "home-assistant",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.timeout.stall_body",
+      "file": "home-assistant/ha.wake.modeA.timeout.stall_body.json",
+      "integration": "home-assistant",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.network.disconnect_mid_body",
+      "file": "home-assistant/ha.wake.modeA.network.disconnect_mid_body.json",
+      "integration": "home-assistant",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.network.disconnect_at_start",
+      "file": "home-assistant/ha.wake.modeA.network.disconnect_at_start.json",
+      "integration": "home-assistant",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.network.connect_refused",
+      "file": "home-assistant/ha.wake.modeA.network.connect_refused.json",
+      "integration": "home-assistant",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.oversize.garbage_cap_plus_1",
+      "file": "home-assistant/ha.wake.modeA.oversize.garbage_cap_plus_1.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.oversize.valid_json_cap_plus_1",
+      "file": "home-assistant/ha.wake.modeA.oversize.valid_json_cap_plus_1.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.oversize.chunked_no_length",
+      "file": "home-assistant/ha.wake.modeA.oversize.chunked_no_length.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.oversize.at_cap_valid",
+      "file": "home-assistant/ha.wake.modeA.oversize.at_cap_valid.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.http.500_text",
+      "file": "home-assistant/ha.wake.modeA.http.500_text.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.http.502_html",
+      "file": "home-assistant/ha.wake.modeA.http.502_html.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.http.503_empty",
+      "file": "home-assistant/ha.wake.modeA.http.503_empty.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.modeA.permission.local_network_denied",
+      "file": "home-assistant/ha.wake.modeA.permission.local_network_denied.json",
+      "integration": "home-assistant",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.found",
+      "file": "home-assistant/ha.services.preflight.found.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.action_missing",
+      "file": "home-assistant/ha.services.preflight.action_missing.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.empty_list",
+      "file": "home-assistant/ha.services.preflight.empty_list.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.unknown_fields_unicode",
+      "file": "home-assistant/ha.services.preflight.unknown_fields_unicode.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.401",
+      "file": "home-assistant/ha.services.preflight.401.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.malformed.html_page",
+      "file": "home-assistant/ha.services.preflight.malformed.html_page.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.timeout.no_response",
+      "file": "home-assistant/ha.services.preflight.timeout.no_response.json",
+      "integration": "home-assistant",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.oversize.garbage_cap_plus_1",
+      "file": "home-assistant/ha.services.preflight.oversize.garbage_cap_plus_1.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.oversize.valid_json_cap_plus_1",
+      "file": "home-assistant/ha.services.preflight.oversize.valid_json_cap_plus_1.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.oversize.chunked_no_length",
+      "file": "home-assistant/ha.services.preflight.oversize.chunked_no_length.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.http.500_text",
+      "file": "home-assistant/ha.services.preflight.http.500_text.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.services.preflight.http.502_html",
+      "file": "home-assistant/ha.services.preflight.http.502_html.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.state.on",
+      "file": "home-assistant/ha.state.on.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.off",
+      "file": "home-assistant/ha.state.off.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.unavailable",
+      "file": "home-assistant/ha.state.unavailable.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.unknown",
+      "file": "home-assistant/ha.state.unknown.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.unicode_name",
+      "file": "home-assistant/ha.state.unicode_name.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.null_friendly_name",
+      "file": "home-assistant/ha.state.null_friendly_name.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.empty_attributes",
+      "file": "home-assistant/ha.state.empty_attributes.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.unknown_fields",
+      "file": "home-assistant/ha.state.unknown_fields.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.missing_last_reported",
+      "file": "home-assistant/ha.state.missing_last_reported.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.last_changed_missing",
+      "file": "home-assistant/ha.state.last_changed_missing.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.state_very_long",
+      "file": "home-assistant/ha.state.state_very_long.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.tracker_home",
+      "file": "home-assistant/ha.state.tracker_home.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.error.404_entity_missing",
+      "file": "home-assistant/ha.state.error.404_entity_missing.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.state.auth.401_bad_token",
+      "file": "home-assistant/ha.state.auth.401_bad_token.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.state.auth.401_entity_not_visible",
+      "file": "home-assistant/ha.state.auth.401_entity_not_visible.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.state.malformed.state_null",
+      "file": "home-assistant/ha.state.malformed.state_null.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.state.malformed.truncated",
+      "file": "home-assistant/ha.state.malformed.truncated.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.state.malformed.wrong_types",
+      "file": "home-assistant/ha.state.malformed.wrong_types.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.state.malformed.empty_body",
+      "file": "home-assistant/ha.state.malformed.empty_body.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.state.malformed.wrong_content_type",
+      "file": "home-assistant/ha.state.malformed.wrong_content_type.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.malformed.html_page",
+      "file": "home-assistant/ha.state.malformed.html_page.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.state.redirect.same_origin_login",
+      "file": "home-assistant/ha.state.redirect.same_origin_login.json",
+      "integration": "home-assistant",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "ha.state.redirect.cross_origin_auth_proxy",
+      "file": "home-assistant/ha.state.redirect.cross_origin_auth_proxy.json",
+      "integration": "home-assistant",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "ha.state.redirect.scheme_downgrade",
+      "file": "home-assistant/ha.state.redirect.scheme_downgrade.json",
+      "integration": "home-assistant",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "ha.state.timeout.no_response",
+      "file": "home-assistant/ha.state.timeout.no_response.json",
+      "integration": "home-assistant",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.state.timeout.stall_body",
+      "file": "home-assistant/ha.state.timeout.stall_body.json",
+      "integration": "home-assistant",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.state.network.disconnect_mid_body",
+      "file": "home-assistant/ha.state.network.disconnect_mid_body.json",
+      "integration": "home-assistant",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.state.network.disconnect_at_start",
+      "file": "home-assistant/ha.state.network.disconnect_at_start.json",
+      "integration": "home-assistant",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.state.network.connect_refused",
+      "file": "home-assistant/ha.state.network.connect_refused.json",
+      "integration": "home-assistant",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.state.oversize.garbage_cap_plus_1",
+      "file": "home-assistant/ha.state.oversize.garbage_cap_plus_1.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.state.oversize.valid_json_cap_plus_1",
+      "file": "home-assistant/ha.state.oversize.valid_json_cap_plus_1.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.state.oversize.chunked_no_length",
+      "file": "home-assistant/ha.state.oversize.chunked_no_length.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.state.oversize.at_cap_valid",
+      "file": "home-assistant/ha.state.oversize.at_cap_valid.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.state.http.500_text",
+      "file": "home-assistant/ha.state.http.500_text.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.state.http.502_html",
+      "file": "home-assistant/ha.state.http.502_html.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.state.http.503_empty",
+      "file": "home-assistant/ha.state.http.503_empty.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.state.permission.local_network_denied",
+      "file": "home-assistant/ha.state.permission.local_network_denied.json",
+      "integration": "home-assistant",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "ha.api.success",
+      "file": "home-assistant/ha.api.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.api.success_unknown_fields",
+      "file": "home-assistant/ha.api.success_unknown_fields.json",
+      "integration": "home-assistant",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.api.auth.401",
+      "file": "home-assistant/ha.api.auth.401.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.api.malformed.message_wrong",
+      "file": "home-assistant/ha.api.malformed.message_wrong.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.api.malformed.html_page",
+      "file": "home-assistant/ha.api.malformed.html_page.json",
+      "integration": "home-assistant",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "ha.api.timeout.no_response",
+      "file": "home-assistant/ha.api.timeout.no_response.json",
+      "integration": "home-assistant",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.api.oversize.garbage_cap_plus_1",
+      "file": "home-assistant/ha.api.oversize.garbage_cap_plus_1.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.api.oversize.valid_json_cap_plus_1",
+      "file": "home-assistant/ha.api.oversize.valid_json_cap_plus_1.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.api.oversize.chunked_no_length",
+      "file": "home-assistant/ha.api.oversize.chunked_no_length.json",
+      "integration": "home-assistant",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "ha.api.http.500_text",
+      "file": "home-assistant/ha.api.http.500_text.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.api.http.502_html",
+      "file": "home-assistant/ha.api.http.502_html.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.success_confirmed_by_entity",
+      "file": "home-assistant/scenarios/ha.wake.flow.success_confirmed_by_entity.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.already_on",
+      "file": "home-assistant/scenarios/ha.wake.flow.already_on.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.timeout_90s",
+      "file": "home-assistant/scenarios/ha.wake.flow.timeout_90s.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Error",
+      "error_category": "Timeout",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.trigger_401_stops",
+      "file": "home-assistant/scenarios/ha.wake.flow.trigger_401_stops.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.action_missing",
+      "file": "home-assistant/scenarios/ha.wake.flow.action_missing.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.trigger_timeout_no_retry",
+      "file": "home-assistant/scenarios/ha.wake.flow.trigger_timeout_no_retry.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.poll_backoff_then_up",
+      "file": "home-assistant/scenarios/ha.wake.flow.poll_backoff_then_up.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.poll_401_hard_stop",
+      "file": "home-assistant/scenarios/ha.wake.flow.poll_401_hard_stop.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.unavailable_is_not_up",
+      "file": "home-assistant/scenarios/ha.wake.flow.unavailable_is_not_up.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.stale_tracker_home_rejected",
+      "file": "home-assistant/scenarios/ha.wake.flow.stale_tracker_home_rejected.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.entity_missing_hard_stop",
+      "file": "home-assistant/scenarios/ha.wake.flow.entity_missing_hard_stop.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.tcp_probe_first",
+      "file": "home-assistant/scenarios/ha.wake.flow.tcp_probe_first.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.tcp_probe_refused_means_up",
+      "file": "home-assistant/scenarios/ha.wake.flow.tcp_probe_refused_means_up.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.away_disabled",
+      "file": "home-assistant/scenarios/ha.wake.flow.away_disabled.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "ha.wake.flow.permission_needed",
+      "file": "home-assistant/scenarios/ha.wake.flow.permission_needed.json",
+      "integration": "home-assistant",
+      "category": "scenario",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "ha.action.tv_media_player_turn_on.success",
+      "file": "home-assistant/ha.action.tv_media_player_turn_on.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.action.tv_media_player_turn_on.401",
+      "file": "home-assistant/ha.action.tv_media_player_turn_on.401.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.action.tv_switch_turn_on.success",
+      "file": "home-assistant/ha.action.tv_switch_turn_on.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.action.tv_switch_turn_on.401",
+      "file": "home-assistant/ha.action.tv_switch_turn_on.401.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.action.vacuum_start.success",
+      "file": "home-assistant/ha.action.vacuum_start.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.action.vacuum_start.401",
+      "file": "home-assistant/ha.action.vacuum_start.401.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.action.vacuum_return_to_base.success",
+      "file": "home-assistant/ha.action.vacuum_return_to_base.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.action.vacuum_return_to_base.401",
+      "file": "home-assistant/ha.action.vacuum_return_to_base.401.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.action.button_press.success",
+      "file": "home-assistant/ha.action.button_press.success.json",
+      "integration": "home-assistant",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "ha.action.button_press.401",
+      "file": "home-assistant/ha.action.button_press.401.json",
+      "integration": "home-assistant",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "ha.action.button_press.400_entity_missing",
+      "file": "home-assistant/ha.action.button_press.400_entity_missing.json",
+      "integration": "home-assistant",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "ha.action.tv_domain_path_injection",
+      "file": "home-assistant/ha.action.tv_domain_path_injection.json",
+      "integration": "home-assistant",
+      "category": "security",
+      "outcome": "Error",
+      "error_category": "Validation",
+      "tags": []
+    },
+    {
+      "id": "agh.status.success",
+      "file": "adguard/agh.status.success.json",
+      "integration": "adguard",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.paused",
+      "file": "adguard/agh.status.paused.json",
+      "integration": "adguard",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.disabled_indefinitely",
+      "file": "adguard/agh.status.disabled_indefinitely.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.not_running",
+      "file": "adguard/agh.status.not_running.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.old_version_no_start_time",
+      "file": "adguard/agh.status.old_version_no_start_time.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.start_time_double",
+      "file": "adguard/agh.status.start_time_double.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.unknown_fields_unicode",
+      "file": "adguard/agh.status.unknown_fields_unicode.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.huge_duration",
+      "file": "adguard/agh.status.huge_duration.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.malformed.nulls",
+      "file": "adguard/agh.status.malformed.nulls.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.status.malformed.negative_duration",
+      "file": "adguard/agh.status.malformed.negative_duration.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.auth.401_bad_password",
+      "file": "adguard/agh.status.auth.401_bad_password.json",
+      "integration": "adguard",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "agh.status.auth.401_basic_challenge",
+      "file": "adguard/agh.status.auth.401_basic_challenge.json",
+      "integration": "adguard",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "agh.status.auth.401_locked_out",
+      "file": "adguard/agh.status.auth.401_locked_out.json",
+      "integration": "adguard",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "agh.status.auth.403_forbidden",
+      "file": "adguard/agh.status.auth.403_forbidden.json",
+      "integration": "adguard",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "agh.status.auth.302_login_html",
+      "file": "adguard/agh.status.auth.302_login_html.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.status.malformed.truncated",
+      "file": "adguard/agh.status.malformed.truncated.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.status.malformed.wrong_types",
+      "file": "adguard/agh.status.malformed.wrong_types.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.status.malformed.empty_body",
+      "file": "adguard/agh.status.malformed.empty_body.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.status.malformed.wrong_content_type",
+      "file": "adguard/agh.status.malformed.wrong_content_type.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.malformed.html_page",
+      "file": "adguard/agh.status.malformed.html_page.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.status.redirect.same_origin_login",
+      "file": "adguard/agh.status.redirect.same_origin_login.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.status.redirect.cross_origin_auth_proxy",
+      "file": "adguard/agh.status.redirect.cross_origin_auth_proxy.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.status.redirect.scheme_downgrade",
+      "file": "adguard/agh.status.redirect.scheme_downgrade.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.status.timeout.no_response",
+      "file": "adguard/agh.status.timeout.no_response.json",
+      "integration": "adguard",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.status.timeout.stall_body",
+      "file": "adguard/agh.status.timeout.stall_body.json",
+      "integration": "adguard",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.status.network.disconnect_mid_body",
+      "file": "adguard/agh.status.network.disconnect_mid_body.json",
+      "integration": "adguard",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.status.network.disconnect_at_start",
+      "file": "adguard/agh.status.network.disconnect_at_start.json",
+      "integration": "adguard",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.status.network.connect_refused",
+      "file": "adguard/agh.status.network.connect_refused.json",
+      "integration": "adguard",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.status.oversize.garbage_cap_plus_1",
+      "file": "adguard/agh.status.oversize.garbage_cap_plus_1.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "agh.status.oversize.valid_json_cap_plus_1",
+      "file": "adguard/agh.status.oversize.valid_json_cap_plus_1.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "agh.status.oversize.chunked_no_length",
+      "file": "adguard/agh.status.oversize.chunked_no_length.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "agh.status.oversize.at_cap_valid",
+      "file": "adguard/agh.status.oversize.at_cap_valid.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.status.http.500_text",
+      "file": "adguard/agh.status.http.500_text.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.status.http.502_html",
+      "file": "adguard/agh.status.http.502_html.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.status.http.503_empty",
+      "file": "adguard/agh.status.http.503_empty.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.status.permission.local_network_denied",
+      "file": "adguard/agh.status.permission.local_network_denied.json",
+      "integration": "adguard",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.success",
+      "file": "adguard/agh.stats.success.json",
+      "integration": "adguard",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.stats.zero_queries",
+      "file": "adguard/agh.stats.zero_queries.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.stats.unicode_domain",
+      "file": "adguard/agh.stats.unicode_domain.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.stats.huge_numbers",
+      "file": "adguard/agh.stats.huge_numbers.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.stats.extra_replaced_counted",
+      "file": "adguard/agh.stats.extra_replaced_counted.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.stats.top_entry_multi_key",
+      "file": "adguard/agh.stats.top_entry_multi_key.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.stats.top_entry_wrong_shape",
+      "file": "adguard/agh.stats.top_entry_wrong_shape.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.stats.malformed.top_not_array",
+      "file": "adguard/agh.stats.malformed.top_not_array.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.recent_400",
+      "file": "adguard/agh.stats.recent_400.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.auth.401",
+      "file": "adguard/agh.stats.auth.401.json",
+      "integration": "adguard",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.malformed.truncated",
+      "file": "adguard/agh.stats.malformed.truncated.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.malformed.wrong_types",
+      "file": "adguard/agh.stats.malformed.wrong_types.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.malformed.empty_body",
+      "file": "adguard/agh.stats.malformed.empty_body.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.malformed.wrong_content_type",
+      "file": "adguard/agh.stats.malformed.wrong_content_type.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.stats.malformed.html_page",
+      "file": "adguard/agh.stats.malformed.html_page.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.redirect.same_origin_login",
+      "file": "adguard/agh.stats.redirect.same_origin_login.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.redirect.cross_origin_auth_proxy",
+      "file": "adguard/agh.stats.redirect.cross_origin_auth_proxy.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.redirect.scheme_downgrade",
+      "file": "adguard/agh.stats.redirect.scheme_downgrade.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.timeout.no_response",
+      "file": "adguard/agh.stats.timeout.no_response.json",
+      "integration": "adguard",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.timeout.stall_body",
+      "file": "adguard/agh.stats.timeout.stall_body.json",
+      "integration": "adguard",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.network.disconnect_mid_body",
+      "file": "adguard/agh.stats.network.disconnect_mid_body.json",
+      "integration": "adguard",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.network.disconnect_at_start",
+      "file": "adguard/agh.stats.network.disconnect_at_start.json",
+      "integration": "adguard",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.network.connect_refused",
+      "file": "adguard/agh.stats.network.connect_refused.json",
+      "integration": "adguard",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.oversize.garbage_cap_plus_1",
+      "file": "adguard/agh.stats.oversize.garbage_cap_plus_1.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.oversize.valid_json_cap_plus_1",
+      "file": "adguard/agh.stats.oversize.valid_json_cap_plus_1.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.oversize.chunked_no_length",
+      "file": "adguard/agh.stats.oversize.chunked_no_length.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.oversize.at_cap_valid",
+      "file": "adguard/agh.stats.oversize.at_cap_valid.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.stats.http.500_text",
+      "file": "adguard/agh.stats.http.500_text.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.http.502_html",
+      "file": "adguard/agh.stats.http.502_html.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.http.503_empty",
+      "file": "adguard/agh.stats.http.503_empty.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.stats.permission.local_network_denied",
+      "file": "adguard/agh.stats.permission.local_network_denied.json",
+      "integration": "adguard",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.pause_1min.success",
+      "file": "adguard/agh.protection.pause_1min.success.json",
+      "integration": "adguard",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.pause_10min.success",
+      "file": "adguard/agh.protection.pause_10min.success.json",
+      "integration": "adguard",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.pause_60min.success",
+      "file": "adguard/agh.protection.pause_60min.success.json",
+      "integration": "adguard",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.reenable.success",
+      "file": "adguard/agh.protection.reenable.success.json",
+      "integration": "adguard",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.success_empty_body",
+      "file": "adguard/agh.protection.success_empty_body.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.success_json_body",
+      "file": "adguard/agh.protection.success_json_body.json",
+      "integration": "adguard",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.error.400_duration_with_enable",
+      "file": "adguard/agh.protection.error.400_duration_with_enable.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.error.400_negative_duration",
+      "file": "adguard/agh.protection.error.400_negative_duration.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.error.415_wrong_content_type",
+      "file": "adguard/agh.protection.error.415_wrong_content_type.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.auth.401",
+      "file": "adguard/agh.protection.auth.401.json",
+      "integration": "adguard",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.auth.403",
+      "file": "adguard/agh.protection.auth.403.json",
+      "integration": "adguard",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.malformed.truncated",
+      "file": "adguard/agh.protection.malformed.truncated.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.malformed.wrong_types",
+      "file": "adguard/agh.protection.malformed.wrong_types.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.malformed.empty_body",
+      "file": "adguard/agh.protection.malformed.empty_body.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.malformed.wrong_content_type",
+      "file": "adguard/agh.protection.malformed.wrong_content_type.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.malformed.html_page",
+      "file": "adguard/agh.protection.malformed.html_page.json",
+      "integration": "adguard",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.redirect.same_origin_login",
+      "file": "adguard/agh.protection.redirect.same_origin_login.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.redirect.cross_origin_auth_proxy",
+      "file": "adguard/agh.protection.redirect.cross_origin_auth_proxy.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.redirect.scheme_downgrade",
+      "file": "adguard/agh.protection.redirect.scheme_downgrade.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.redirect.post_307",
+      "file": "adguard/agh.protection.redirect.post_307.json",
+      "integration": "adguard",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.timeout.no_response",
+      "file": "adguard/agh.protection.timeout.no_response.json",
+      "integration": "adguard",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.timeout.stall_body",
+      "file": "adguard/agh.protection.timeout.stall_body.json",
+      "integration": "adguard",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.network.disconnect_mid_body",
+      "file": "adguard/agh.protection.network.disconnect_mid_body.json",
+      "integration": "adguard",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.network.disconnect_at_start",
+      "file": "adguard/agh.protection.network.disconnect_at_start.json",
+      "integration": "adguard",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.network.connect_refused",
+      "file": "adguard/agh.protection.network.connect_refused.json",
+      "integration": "adguard",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.oversize.garbage_cap_plus_1",
+      "file": "adguard/agh.protection.oversize.garbage_cap_plus_1.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.oversize.valid_json_cap_plus_1",
+      "file": "adguard/agh.protection.oversize.valid_json_cap_plus_1.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.oversize.chunked_no_length",
+      "file": "adguard/agh.protection.oversize.chunked_no_length.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.oversize.at_cap_valid",
+      "file": "adguard/agh.protection.oversize.at_cap_valid.json",
+      "integration": "adguard",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.protection.http.500_text",
+      "file": "adguard/agh.protection.http.500_text.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.http.502_html",
+      "file": "adguard/agh.protection.http.502_html.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.http.503_empty",
+      "file": "adguard/agh.protection.http.503_empty.json",
+      "integration": "adguard",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "agh.protection.permission.local_network_denied",
+      "file": "adguard/agh.protection.permission.local_network_denied.json",
+      "integration": "adguard",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "agh.login.optional.success_cookie",
+      "file": "adguard/agh.login.optional.success_cookie.json",
+      "integration": "adguard",
+      "category": "optional",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "agh.login.optional.403_bad_credentials",
+      "file": "adguard/agh.login.optional.403_bad_credentials.json",
+      "integration": "adguard",
+      "category": "optional",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "agh.login.optional.429_rate_limited",
+      "file": "adguard/agh.login.optional.429_rate_limited.json",
+      "integration": "adguard",
+      "category": "optional",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.success",
+      "file": "proxmox/pve.resources.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.success_exclude_templates",
+      "file": "proxmox/pve.resources.success_exclude_templates.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.empty",
+      "file": "proxmox/pve.resources.empty.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.data_null",
+      "file": "proxmox/pve.resources.data_null.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.two_nodes_one_offline",
+      "file": "proxmox/pve.resources.two_nodes_one_offline.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.unicode_names",
+      "file": "proxmox/pve.resources.unicode_names.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.missing_name",
+      "file": "proxmox/pve.resources.missing_name.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.huge_numbers",
+      "file": "proxmox/pve.resources.huge_numbers.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.unknown_fields_types",
+      "file": "proxmox/pve.resources.unknown_fields_types.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.missing_cpu_mem",
+      "file": "proxmox/pve.resources.missing_cpu_mem.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.auth.401_no_ticket",
+      "file": "proxmox/pve.resources.auth.401_no_ticket.json",
+      "integration": "proxmox",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.auth.401_privilege_separation",
+      "file": "proxmox/pve.resources.auth.401_privilege_separation.json",
+      "integration": "proxmox",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.auth.403_permission",
+      "file": "proxmox/pve.resources.auth.403_permission.json",
+      "integration": "proxmox",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.malformed.data_object",
+      "file": "proxmox/pve.resources.malformed.data_object.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.malformed.bare_array",
+      "file": "proxmox/pve.resources.malformed.bare_array.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.malformed.vmid_missing",
+      "file": "proxmox/pve.resources.malformed.vmid_missing.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.malformed.truncated",
+      "file": "proxmox/pve.resources.malformed.truncated.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.malformed.wrong_types",
+      "file": "proxmox/pve.resources.malformed.wrong_types.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.malformed.empty_body",
+      "file": "proxmox/pve.resources.malformed.empty_body.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.malformed.wrong_content_type",
+      "file": "proxmox/pve.resources.malformed.wrong_content_type.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.malformed.html_page",
+      "file": "proxmox/pve.resources.malformed.html_page.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.redirect.same_origin_login",
+      "file": "proxmox/pve.resources.redirect.same_origin_login.json",
+      "integration": "proxmox",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.redirect.cross_origin_auth_proxy",
+      "file": "proxmox/pve.resources.redirect.cross_origin_auth_proxy.json",
+      "integration": "proxmox",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.redirect.scheme_downgrade",
+      "file": "proxmox/pve.resources.redirect.scheme_downgrade.json",
+      "integration": "proxmox",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.timeout.no_response",
+      "file": "proxmox/pve.resources.timeout.no_response.json",
+      "integration": "proxmox",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.timeout.stall_body",
+      "file": "proxmox/pve.resources.timeout.stall_body.json",
+      "integration": "proxmox",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.network.disconnect_mid_body",
+      "file": "proxmox/pve.resources.network.disconnect_mid_body.json",
+      "integration": "proxmox",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.network.disconnect_at_start",
+      "file": "proxmox/pve.resources.network.disconnect_at_start.json",
+      "integration": "proxmox",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.network.connect_refused",
+      "file": "proxmox/pve.resources.network.connect_refused.json",
+      "integration": "proxmox",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.oversize.garbage_cap_plus_1",
+      "file": "proxmox/pve.resources.oversize.garbage_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.oversize.valid_json_cap_plus_1",
+      "file": "proxmox/pve.resources.oversize.valid_json_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.oversize.chunked_no_length",
+      "file": "proxmox/pve.resources.oversize.chunked_no_length.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.oversize.at_cap_valid",
+      "file": "proxmox/pve.resources.oversize.at_cap_valid.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.resources.http.500_text",
+      "file": "proxmox/pve.resources.http.500_text.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.http.502_html",
+      "file": "proxmox/pve.resources.http.502_html.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.http.503_empty",
+      "file": "proxmox/pve.resources.http.503_empty.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.resources.permission.local_network_denied",
+      "file": "proxmox/pve.resources.permission.local_network_denied.json",
+      "integration": "proxmox",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "pve.nodes.success",
+      "file": "proxmox/pve.nodes.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.nodes.offline_and_empty",
+      "file": "proxmox/pve.nodes.offline_and_empty.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.nodes.auth.401",
+      "file": "proxmox/pve.nodes.auth.401.json",
+      "integration": "proxmox",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.nodes.malformed.html_page",
+      "file": "proxmox/pve.nodes.malformed.html_page.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.nodes.timeout.no_response",
+      "file": "proxmox/pve.nodes.timeout.no_response.json",
+      "integration": "proxmox",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.nodes.oversize.garbage_cap_plus_1",
+      "file": "proxmox/pve.nodes.oversize.garbage_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.nodes.oversize.valid_json_cap_plus_1",
+      "file": "proxmox/pve.nodes.oversize.valid_json_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.nodes.oversize.chunked_no_length",
+      "file": "proxmox/pve.nodes.oversize.chunked_no_length.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.nodes.http.500_text",
+      "file": "proxmox/pve.nodes.http.500_text.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.nodes.http.502_html",
+      "file": "proxmox/pve.nodes.http.502_html.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.success",
+      "file": "proxmox/pve.node_status.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.auth.403",
+      "file": "proxmox/pve.node_status.auth.403.json",
+      "integration": "proxmox",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.proxy.595_no_route",
+      "file": "proxmox/pve.node_status.proxy.595_no_route.json",
+      "integration": "proxmox",
+      "category": "proxy_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.proxy.596_connection_timeout",
+      "file": "proxmox/pve.node_status.proxy.596_connection_timeout.json",
+      "integration": "proxmox",
+      "category": "proxy_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.malformed.html_page",
+      "file": "proxmox/pve.node_status.malformed.html_page.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.timeout.no_response",
+      "file": "proxmox/pve.node_status.timeout.no_response.json",
+      "integration": "proxmox",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.oversize.garbage_cap_plus_1",
+      "file": "proxmox/pve.node_status.oversize.garbage_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.oversize.valid_json_cap_plus_1",
+      "file": "proxmox/pve.node_status.oversize.valid_json_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.oversize.chunked_no_length",
+      "file": "proxmox/pve.node_status.oversize.chunked_no_length.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.http.500_text",
+      "file": "proxmox/pve.node_status.http.500_text.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.node_status.http.502_html",
+      "file": "proxmox/pve.node_status.http.502_html.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.qemu_list.success",
+      "file": "proxmox/pve.qemu_list.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.qemu_list.empty",
+      "file": "proxmox/pve.qemu_list.empty.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.qemu_list.auth.403",
+      "file": "proxmox/pve.qemu_list.auth.403.json",
+      "integration": "proxmox",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.qemu_list.malformed.html_page",
+      "file": "proxmox/pve.qemu_list.malformed.html_page.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.qemu_list.timeout.no_response",
+      "file": "proxmox/pve.qemu_list.timeout.no_response.json",
+      "integration": "proxmox",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.qemu_list.oversize.garbage_cap_plus_1",
+      "file": "proxmox/pve.qemu_list.oversize.garbage_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.qemu_list.oversize.valid_json_cap_plus_1",
+      "file": "proxmox/pve.qemu_list.oversize.valid_json_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.qemu_list.oversize.chunked_no_length",
+      "file": "proxmox/pve.qemu_list.oversize.chunked_no_length.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.qemu_list.http.500_text",
+      "file": "proxmox/pve.qemu_list.http.500_text.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.qemu_list.http.502_html",
+      "file": "proxmox/pve.qemu_list.http.502_html.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.lxc_list.success",
+      "file": "proxmox/pve.lxc_list.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.lxc_list.empty",
+      "file": "proxmox/pve.lxc_list.empty.json",
+      "integration": "proxmox",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.lxc_list.auth.401",
+      "file": "proxmox/pve.lxc_list.auth.401.json",
+      "integration": "proxmox",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.lxc_list.malformed.html_page",
+      "file": "proxmox/pve.lxc_list.malformed.html_page.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.lxc_list.timeout.no_response",
+      "file": "proxmox/pve.lxc_list.timeout.no_response.json",
+      "integration": "proxmox",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.lxc_list.oversize.garbage_cap_plus_1",
+      "file": "proxmox/pve.lxc_list.oversize.garbage_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.lxc_list.oversize.valid_json_cap_plus_1",
+      "file": "proxmox/pve.lxc_list.oversize.valid_json_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.lxc_list.oversize.chunked_no_length",
+      "file": "proxmox/pve.lxc_list.oversize.chunked_no_length.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.lxc_list.http.500_text",
+      "file": "proxmox/pve.lxc_list.http.500_text.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.lxc_list.http.502_html",
+      "file": "proxmox/pve.lxc_list.http.502_html.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.success",
+      "file": "proxmox/pve.power.qemu_start.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_shutdown.success",
+      "file": "proxmox/pve.power.qemu_shutdown.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_reboot.success",
+      "file": "proxmox/pve.power.qemu_reboot.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.power.lxc_start.success",
+      "file": "proxmox/pve.power.lxc_start.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.power.lxc_shutdown.success",
+      "file": "proxmox/pve.power.lxc_shutdown.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.power.lxc_reboot.success",
+      "file": "proxmox/pve.power.lxc_reboot.success.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.power.gate.power_token_off",
+      "file": "proxmox/pve.power.gate.power_token_off.json",
+      "integration": "proxmox",
+      "category": "gate",
+      "outcome": "Error",
+      "error_category": "PowerTokenRequired",
+      "tags": []
+    },
+    {
+      "id": "pve.power.gate.power_token_missing",
+      "file": "proxmox/pve.power.gate.power_token_missing.json",
+      "integration": "proxmox",
+      "category": "gate",
+      "outcome": "Error",
+      "error_category": "PowerTokenRequired",
+      "tags": []
+    },
+    {
+      "id": "pve.power.gate.not_confirmed",
+      "file": "proxmox/pve.power.gate.not_confirmed.json",
+      "integration": "proxmox",
+      "category": "gate",
+      "outcome": "Error",
+      "error_category": "ConfirmRequired",
+      "tags": []
+    },
+    {
+      "id": "pve.power.auth.401_readonly_token",
+      "file": "proxmox/pve.power.auth.401_readonly_token.json",
+      "integration": "proxmox",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.power.auth.403_no_power_priv",
+      "file": "proxmox/pve.power.auth.403_no_power_priv.json",
+      "integration": "proxmox",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.power.error.500_guest_locked",
+      "file": "proxmox/pve.power.error.500_guest_locked.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.power.proxy.596",
+      "file": "proxmox/pve.power.proxy.596.json",
+      "integration": "proxmox",
+      "category": "proxy_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.malformed.truncated",
+      "file": "proxmox/pve.power.qemu_start.malformed.truncated.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.malformed.wrong_types",
+      "file": "proxmox/pve.power.qemu_start.malformed.wrong_types.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.malformed.empty_body",
+      "file": "proxmox/pve.power.qemu_start.malformed.empty_body.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.malformed.wrong_content_type",
+      "file": "proxmox/pve.power.qemu_start.malformed.wrong_content_type.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.malformed.html_page",
+      "file": "proxmox/pve.power.qemu_start.malformed.html_page.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.redirect.same_origin_login",
+      "file": "proxmox/pve.power.qemu_start.redirect.same_origin_login.json",
+      "integration": "proxmox",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.redirect.cross_origin_auth_proxy",
+      "file": "proxmox/pve.power.qemu_start.redirect.cross_origin_auth_proxy.json",
+      "integration": "proxmox",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.redirect.scheme_downgrade",
+      "file": "proxmox/pve.power.qemu_start.redirect.scheme_downgrade.json",
+      "integration": "proxmox",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.redirect.post_307",
+      "file": "proxmox/pve.power.qemu_start.redirect.post_307.json",
+      "integration": "proxmox",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.timeout.no_response",
+      "file": "proxmox/pve.power.qemu_start.timeout.no_response.json",
+      "integration": "proxmox",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.timeout.stall_body",
+      "file": "proxmox/pve.power.qemu_start.timeout.stall_body.json",
+      "integration": "proxmox",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.network.disconnect_mid_body",
+      "file": "proxmox/pve.power.qemu_start.network.disconnect_mid_body.json",
+      "integration": "proxmox",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.network.disconnect_at_start",
+      "file": "proxmox/pve.power.qemu_start.network.disconnect_at_start.json",
+      "integration": "proxmox",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.network.connect_refused",
+      "file": "proxmox/pve.power.qemu_start.network.connect_refused.json",
+      "integration": "proxmox",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.oversize.garbage_cap_plus_1",
+      "file": "proxmox/pve.power.qemu_start.oversize.garbage_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.oversize.valid_json_cap_plus_1",
+      "file": "proxmox/pve.power.qemu_start.oversize.valid_json_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.oversize.chunked_no_length",
+      "file": "proxmox/pve.power.qemu_start.oversize.chunked_no_length.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.oversize.at_cap_valid",
+      "file": "proxmox/pve.power.qemu_start.oversize.at_cap_valid.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.http.500_text",
+      "file": "proxmox/pve.power.qemu_start.http.500_text.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.http.502_html",
+      "file": "proxmox/pve.power.qemu_start.http.502_html.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.http.503_empty",
+      "file": "proxmox/pve.power.qemu_start.http.503_empty.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.power.qemu_start.permission.local_network_denied",
+      "file": "proxmox/pve.power.qemu_start.permission.local_network_denied.json",
+      "integration": "proxmox",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "pve.task.running",
+      "file": "proxmox/pve.task.running.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.task.stopped_ok",
+      "file": "proxmox/pve.task.stopped_ok.json",
+      "integration": "proxmox",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.task.stopped_error",
+      "file": "proxmox/pve.task.stopped_error.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "pve.task.auth.401",
+      "file": "proxmox/pve.task.auth.401.json",
+      "integration": "proxmox",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "pve.task.malformed.html_page",
+      "file": "proxmox/pve.task.malformed.html_page.json",
+      "integration": "proxmox",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "pve.task.timeout.no_response",
+      "file": "proxmox/pve.task.timeout.no_response.json",
+      "integration": "proxmox",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "pve.task.oversize.garbage_cap_plus_1",
+      "file": "proxmox/pve.task.oversize.garbage_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.task.oversize.valid_json_cap_plus_1",
+      "file": "proxmox/pve.task.oversize.valid_json_cap_plus_1.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.task.oversize.chunked_no_length",
+      "file": "proxmox/pve.task.oversize.chunked_no_length.json",
+      "integration": "proxmox",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "pve.task.http.500_text",
+      "file": "proxmox/pve.task.http.500_text.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "pve.task.http.502_html",
+      "file": "proxmox/pve.task.http.502_html.json",
+      "integration": "proxmox",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.login.success",
+      "file": "nginx-proxy-manager/npm.login.success.json",
+      "integration": "nginx-proxy-manager",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.login.success_expires_space_format",
+      "file": "nginx-proxy-manager/npm.login.success_expires_space_format.json",
+      "integration": "nginx-proxy-manager",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.login.success_unknown_fields",
+      "file": "nginx-proxy-manager/npm.login.success_unknown_fields.json",
+      "integration": "nginx-proxy-manager",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.login.2fa_required",
+      "file": "nginx-proxy-manager/npm.login.2fa_required.json",
+      "integration": "nginx-proxy-manager",
+      "category": "twofactor",
+      "outcome": "TwoFactorRequired",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.login.2fa_required_camel_case",
+      "file": "nginx-proxy-manager/npm.login.2fa_required_camel_case.json",
+      "integration": "nginx-proxy-manager",
+      "category": "twofactor",
+      "outcome": "TwoFactorRequired",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.login.auth.400_bad_credentials",
+      "file": "nginx-proxy-manager/npm.login.auth.400_bad_credentials.json",
+      "integration": "nginx-proxy-manager",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.login.auth.400_invalid_scope",
+      "file": "nginx-proxy-manager/npm.login.auth.400_invalid_scope.json",
+      "integration": "nginx-proxy-manager",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.login.validation.400",
+      "file": "nginx-proxy-manager/npm.login.validation.400.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.login.rate_limited.429",
+      "file": "nginx-proxy-manager/npm.login.rate_limited.429.json",
+      "integration": "nginx-proxy-manager",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.login.malformed.token_null",
+      "file": "nginx-proxy-manager/npm.login.malformed.token_null.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.login.malformed.token_empty",
+      "file": "nginx-proxy-manager/npm.login.malformed.token_empty.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.login.malformed.truncated",
+      "file": "nginx-proxy-manager/npm.login.malformed.truncated.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.login.malformed.wrong_types",
+      "file": "nginx-proxy-manager/npm.login.malformed.wrong_types.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.login.malformed.empty_body",
+      "file": "nginx-proxy-manager/npm.login.malformed.empty_body.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.login.malformed.wrong_content_type",
+      "file": "nginx-proxy-manager/npm.login.malformed.wrong_content_type.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.login.malformed.html_page",
+      "file": "nginx-proxy-manager/npm.login.malformed.html_page.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.login.redirect.same_origin_login",
+      "file": "nginx-proxy-manager/npm.login.redirect.same_origin_login.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.login.redirect.cross_origin_auth_proxy",
+      "file": "nginx-proxy-manager/npm.login.redirect.cross_origin_auth_proxy.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.login.redirect.scheme_downgrade",
+      "file": "nginx-proxy-manager/npm.login.redirect.scheme_downgrade.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.login.redirect.post_307",
+      "file": "nginx-proxy-manager/npm.login.redirect.post_307.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.login.timeout.no_response",
+      "file": "nginx-proxy-manager/npm.login.timeout.no_response.json",
+      "integration": "nginx-proxy-manager",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.login.timeout.stall_body",
+      "file": "nginx-proxy-manager/npm.login.timeout.stall_body.json",
+      "integration": "nginx-proxy-manager",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.login.network.disconnect_mid_body",
+      "file": "nginx-proxy-manager/npm.login.network.disconnect_mid_body.json",
+      "integration": "nginx-proxy-manager",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.login.network.disconnect_at_start",
+      "file": "nginx-proxy-manager/npm.login.network.disconnect_at_start.json",
+      "integration": "nginx-proxy-manager",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.login.network.connect_refused",
+      "file": "nginx-proxy-manager/npm.login.network.connect_refused.json",
+      "integration": "nginx-proxy-manager",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.login.oversize.garbage_cap_plus_1",
+      "file": "nginx-proxy-manager/npm.login.oversize.garbage_cap_plus_1.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.login.oversize.valid_json_cap_plus_1",
+      "file": "nginx-proxy-manager/npm.login.oversize.valid_json_cap_plus_1.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.login.oversize.chunked_no_length",
+      "file": "nginx-proxy-manager/npm.login.oversize.chunked_no_length.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.login.oversize.at_cap_valid",
+      "file": "nginx-proxy-manager/npm.login.oversize.at_cap_valid.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.login.http.500_text",
+      "file": "nginx-proxy-manager/npm.login.http.500_text.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.login.http.502_html",
+      "file": "nginx-proxy-manager/npm.login.http.502_html.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.login.http.503_empty",
+      "file": "nginx-proxy-manager/npm.login.http.503_empty.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.login.permission.local_network_denied",
+      "file": "nginx-proxy-manager/npm.login.permission.local_network_denied.json",
+      "integration": "nginx-proxy-manager",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.success",
+      "file": "nginx-proxy-manager/npm.2fa.success.json",
+      "integration": "nginx-proxy-manager",
+      "category": "twofactor",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.bad_code",
+      "file": "nginx-proxy-manager/npm.2fa.bad_code.json",
+      "integration": "nginx-proxy-manager",
+      "category": "twofactor",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.expired_challenge",
+      "file": "nginx-proxy-manager/npm.2fa.expired_challenge.json",
+      "integration": "nginx-proxy-manager",
+      "category": "twofactor",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.rate_limited",
+      "file": "nginx-proxy-manager/npm.2fa.rate_limited.json",
+      "integration": "nginx-proxy-manager",
+      "category": "twofactor",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.malformed.html_page",
+      "file": "nginx-proxy-manager/npm.2fa.malformed.html_page.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.redirect.post_307",
+      "file": "nginx-proxy-manager/npm.2fa.redirect.post_307.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.timeout.no_response",
+      "file": "nginx-proxy-manager/npm.2fa.timeout.no_response.json",
+      "integration": "nginx-proxy-manager",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.oversize.garbage_cap_plus_1",
+      "file": "nginx-proxy-manager/npm.2fa.oversize.garbage_cap_plus_1.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.oversize.valid_json_cap_plus_1",
+      "file": "nginx-proxy-manager/npm.2fa.oversize.valid_json_cap_plus_1.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.oversize.chunked_no_length",
+      "file": "nginx-proxy-manager/npm.2fa.oversize.chunked_no_length.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.http.500_text",
+      "file": "nginx-proxy-manager/npm.2fa.http.500_text.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.2fa.http.502_html",
+      "file": "nginx-proxy-manager/npm.2fa.http.502_html.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.refresh.success",
+      "file": "nginx-proxy-manager/npm.refresh.success.json",
+      "integration": "nginx-proxy-manager",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.refresh.auth.400_token_expired",
+      "file": "nginx-proxy-manager/npm.refresh.auth.400_token_expired.json",
+      "integration": "nginx-proxy-manager",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.refresh.auth.401_revoked",
+      "file": "nginx-proxy-manager/npm.refresh.auth.401_revoked.json",
+      "integration": "nginx-proxy-manager",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.refresh.malformed.html_page",
+      "file": "nginx-proxy-manager/npm.refresh.malformed.html_page.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.refresh.timeout.no_response",
+      "file": "nginx-proxy-manager/npm.refresh.timeout.no_response.json",
+      "integration": "nginx-proxy-manager",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.refresh.oversize.garbage_cap_plus_1",
+      "file": "nginx-proxy-manager/npm.refresh.oversize.garbage_cap_plus_1.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.refresh.oversize.valid_json_cap_plus_1",
+      "file": "nginx-proxy-manager/npm.refresh.oversize.valid_json_cap_plus_1.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.refresh.oversize.chunked_no_length",
+      "file": "nginx-proxy-manager/npm.refresh.oversize.chunked_no_length.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.refresh.http.500_text",
+      "file": "nginx-proxy-manager/npm.refresh.http.500_text.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.refresh.http.502_html",
+      "file": "nginx-proxy-manager/npm.refresh.http.502_html.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.success",
+      "file": "nginx-proxy-manager/npm.hosts.success.json",
+      "integration": "nginx-proxy-manager",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.empty",
+      "file": "nginx-proxy-manager/npm.hosts.empty.json",
+      "integration": "nginx-proxy-manager",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.many_hosts",
+      "file": "nginx-proxy-manager/npm.hosts.many_hosts.json",
+      "integration": "nginx-proxy-manager",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.unicode_domains",
+      "file": "nginx-proxy-manager/npm.hosts.unicode_domains.json",
+      "integration": "nginx-proxy-manager",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.expanded_certificate",
+      "file": "nginx-proxy-manager/npm.hosts.expanded_certificate.json",
+      "integration": "nginx-proxy-manager",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.auth.403_no_token",
+      "file": "nginx-proxy-manager/npm.hosts.auth.403_no_token.json",
+      "integration": "nginx-proxy-manager",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.auth.400_token_expired",
+      "file": "nginx-proxy-manager/npm.hosts.auth.400_token_expired.json",
+      "integration": "nginx-proxy-manager",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.auth.401_revoked",
+      "file": "nginx-proxy-manager/npm.hosts.auth.401_revoked.json",
+      "integration": "nginx-proxy-manager",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.auth.403_permission_denied",
+      "file": "nginx-proxy-manager/npm.hosts.auth.403_permission_denied.json",
+      "integration": "nginx-proxy-manager",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.malformed.object_not_array",
+      "file": "nginx-proxy-manager/npm.hosts.malformed.object_not_array.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.malformed.array_of_scalars",
+      "file": "nginx-proxy-manager/npm.hosts.malformed.array_of_scalars.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.malformed.truncated",
+      "file": "nginx-proxy-manager/npm.hosts.malformed.truncated.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.malformed.wrong_types",
+      "file": "nginx-proxy-manager/npm.hosts.malformed.wrong_types.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.malformed.empty_body",
+      "file": "nginx-proxy-manager/npm.hosts.malformed.empty_body.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.malformed.wrong_content_type",
+      "file": "nginx-proxy-manager/npm.hosts.malformed.wrong_content_type.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.malformed.html_page",
+      "file": "nginx-proxy-manager/npm.hosts.malformed.html_page.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.redirect.same_origin_login",
+      "file": "nginx-proxy-manager/npm.hosts.redirect.same_origin_login.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.redirect.cross_origin_auth_proxy",
+      "file": "nginx-proxy-manager/npm.hosts.redirect.cross_origin_auth_proxy.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.redirect.scheme_downgrade",
+      "file": "nginx-proxy-manager/npm.hosts.redirect.scheme_downgrade.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.timeout.no_response",
+      "file": "nginx-proxy-manager/npm.hosts.timeout.no_response.json",
+      "integration": "nginx-proxy-manager",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.timeout.stall_body",
+      "file": "nginx-proxy-manager/npm.hosts.timeout.stall_body.json",
+      "integration": "nginx-proxy-manager",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.network.disconnect_mid_body",
+      "file": "nginx-proxy-manager/npm.hosts.network.disconnect_mid_body.json",
+      "integration": "nginx-proxy-manager",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.network.disconnect_at_start",
+      "file": "nginx-proxy-manager/npm.hosts.network.disconnect_at_start.json",
+      "integration": "nginx-proxy-manager",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.network.connect_refused",
+      "file": "nginx-proxy-manager/npm.hosts.network.connect_refused.json",
+      "integration": "nginx-proxy-manager",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.oversize.garbage_cap_plus_1",
+      "file": "nginx-proxy-manager/npm.hosts.oversize.garbage_cap_plus_1.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.oversize.valid_json_cap_plus_1",
+      "file": "nginx-proxy-manager/npm.hosts.oversize.valid_json_cap_plus_1.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.oversize.chunked_no_length",
+      "file": "nginx-proxy-manager/npm.hosts.oversize.chunked_no_length.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.oversize.at_cap_valid",
+      "file": "nginx-proxy-manager/npm.hosts.oversize.at_cap_valid.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.http.500_text",
+      "file": "nginx-proxy-manager/npm.hosts.http.500_text.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.http.502_html",
+      "file": "nginx-proxy-manager/npm.hosts.http.502_html.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.http.503_empty",
+      "file": "nginx-proxy-manager/npm.hosts.http.503_empty.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.hosts.permission.local_network_denied",
+      "file": "nginx-proxy-manager/npm.hosts.permission.local_network_denied.json",
+      "integration": "nginx-proxy-manager",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.success",
+      "file": "nginx-proxy-manager/npm.certs.success.json",
+      "integration": "nginx-proxy-manager",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.certs.empty",
+      "file": "nginx-proxy-manager/npm.certs.empty.json",
+      "integration": "nginx-proxy-manager",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.certs.missing_expires_on",
+      "file": "nginx-proxy-manager/npm.certs.missing_expires_on.json",
+      "integration": "nginx-proxy-manager",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.certs.mixed_time_formats",
+      "file": "nginx-proxy-manager/npm.certs.mixed_time_formats.json",
+      "integration": "nginx-proxy-manager",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.certs.error_with_debug_stack",
+      "file": "nginx-proxy-manager/npm.certs.error_with_debug_stack.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.auth.403_no_token",
+      "file": "nginx-proxy-manager/npm.certs.auth.403_no_token.json",
+      "integration": "nginx-proxy-manager",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.malformed.expires_on_number",
+      "file": "nginx-proxy-manager/npm.certs.malformed.expires_on_number.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.malformed.truncated",
+      "file": "nginx-proxy-manager/npm.certs.malformed.truncated.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.malformed.wrong_types",
+      "file": "nginx-proxy-manager/npm.certs.malformed.wrong_types.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.malformed.empty_body",
+      "file": "nginx-proxy-manager/npm.certs.malformed.empty_body.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.malformed.wrong_content_type",
+      "file": "nginx-proxy-manager/npm.certs.malformed.wrong_content_type.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.certs.malformed.html_page",
+      "file": "nginx-proxy-manager/npm.certs.malformed.html_page.json",
+      "integration": "nginx-proxy-manager",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.redirect.same_origin_login",
+      "file": "nginx-proxy-manager/npm.certs.redirect.same_origin_login.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.redirect.cross_origin_auth_proxy",
+      "file": "nginx-proxy-manager/npm.certs.redirect.cross_origin_auth_proxy.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.redirect.scheme_downgrade",
+      "file": "nginx-proxy-manager/npm.certs.redirect.scheme_downgrade.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.timeout.no_response",
+      "file": "nginx-proxy-manager/npm.certs.timeout.no_response.json",
+      "integration": "nginx-proxy-manager",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.timeout.stall_body",
+      "file": "nginx-proxy-manager/npm.certs.timeout.stall_body.json",
+      "integration": "nginx-proxy-manager",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.network.disconnect_mid_body",
+      "file": "nginx-proxy-manager/npm.certs.network.disconnect_mid_body.json",
+      "integration": "nginx-proxy-manager",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.network.disconnect_at_start",
+      "file": "nginx-proxy-manager/npm.certs.network.disconnect_at_start.json",
+      "integration": "nginx-proxy-manager",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.network.connect_refused",
+      "file": "nginx-proxy-manager/npm.certs.network.connect_refused.json",
+      "integration": "nginx-proxy-manager",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.oversize.garbage_cap_plus_1",
+      "file": "nginx-proxy-manager/npm.certs.oversize.garbage_cap_plus_1.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.oversize.valid_json_cap_plus_1",
+      "file": "nginx-proxy-manager/npm.certs.oversize.valid_json_cap_plus_1.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.oversize.chunked_no_length",
+      "file": "nginx-proxy-manager/npm.certs.oversize.chunked_no_length.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.oversize.at_cap_valid",
+      "file": "nginx-proxy-manager/npm.certs.oversize.at_cap_valid.json",
+      "integration": "nginx-proxy-manager",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "npm.certs.http.500_text",
+      "file": "nginx-proxy-manager/npm.certs.http.500_text.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.http.502_html",
+      "file": "nginx-proxy-manager/npm.certs.http.502_html.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.http.503_empty",
+      "file": "nginx-proxy-manager/npm.certs.http.503_empty.json",
+      "integration": "nginx-proxy-manager",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "npm.certs.permission.local_network_denied",
+      "file": "nginx-proxy-manager/npm.certs.permission.local_network_denied.json",
+      "integration": "nginx-proxy-manager",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.up",
+      "file": "uptime-kuma/kuma.badge.up.json",
+      "integration": "uptime-kuma",
+      "category": "badge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.down",
+      "file": "uptime-kuma/kuma.badge.down.json",
+      "integration": "uptime-kuma",
+      "category": "badge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.degraded",
+      "file": "uptime-kuma/kuma.badge.degraded.json",
+      "integration": "uptime-kuma",
+      "category": "badge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.maintenance",
+      "file": "uptime-kuma/kuma.badge.maintenance.json",
+      "integration": "uptime-kuma",
+      "category": "badge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.na",
+      "file": "uptime-kuma/kuma.badge.na.json",
+      "integration": "uptime-kuma",
+      "category": "badge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.not_found",
+      "file": "uptime-kuma/kuma.badge.not_found.json",
+      "integration": "uptime-kuma",
+      "category": "badge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.timeout.no_response",
+      "file": "uptime-kuma/kuma.badge.timeout.no_response.json",
+      "integration": "uptime-kuma",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.oversize.garbage_cap_plus_1",
+      "file": "uptime-kuma/kuma.badge.oversize.garbage_cap_plus_1.json",
+      "integration": "uptime-kuma",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.oversize.svg_cap_plus_1",
+      "file": "uptime-kuma/kuma.badge.oversize.svg_cap_plus_1.json",
+      "integration": "uptime-kuma",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.http.500_text",
+      "file": "uptime-kuma/kuma.badge.http.500_text.json",
+      "integration": "uptime-kuma",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "kuma.badge.http.502_html",
+      "file": "uptime-kuma/kuma.badge.http.502_html.json",
+      "integration": "uptime-kuma",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "kuma.metrics.not_in_spec",
+      "file": "uptime-kuma/kuma.metrics.not_in_spec.json",
+      "integration": "uptime-kuma",
+      "category": "out_of_scope",
+      "outcome": "NotUsed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.all_up",
+      "file": "uptime-kuma/kuma.heartbeat.all_up.json",
+      "integration": "uptime-kuma",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.one_down",
+      "file": "uptime-kuma/kuma.heartbeat.one_down.json",
+      "integration": "uptime-kuma",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.all_down",
+      "file": "uptime-kuma/kuma.heartbeat.all_down.json",
+      "integration": "uptime-kuma",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.recovered",
+      "file": "uptime-kuma/kuma.heartbeat.recovered.json",
+      "integration": "uptime-kuma",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.pending_only",
+      "file": "uptime-kuma/kuma.heartbeat.pending_only.json",
+      "integration": "uptime-kuma",
+      "category": "verdict_enum",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.up_and_pending",
+      "file": "uptime-kuma/kuma.heartbeat.up_and_pending.json",
+      "integration": "uptime-kuma",
+      "category": "verdict_enum",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.maintenance_only",
+      "file": "uptime-kuma/kuma.heartbeat.maintenance_only.json",
+      "integration": "uptime-kuma",
+      "category": "verdict_enum",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.up_and_maintenance",
+      "file": "uptime-kuma/kuma.heartbeat.up_and_maintenance.json",
+      "integration": "uptime-kuma",
+      "category": "verdict_enum",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.down_and_maintenance",
+      "file": "uptime-kuma/kuma.heartbeat.down_and_maintenance.json",
+      "integration": "uptime-kuma",
+      "category": "verdict_enum",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.pending_then_down",
+      "file": "uptime-kuma/kuma.heartbeat.pending_then_down.json",
+      "integration": "uptime-kuma",
+      "category": "verdict_enum",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.empty_lists",
+      "file": "uptime-kuma/kuma.heartbeat.empty_lists.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.empty_arrays",
+      "file": "uptime-kuma/kuma.heartbeat.empty_arrays.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.unknown_status_value",
+      "file": "uptime-kuma/kuma.heartbeat.unknown_status_value.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.time_without_timezone",
+      "file": "uptime-kuma/kuma.heartbeat.time_without_timezone.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.nulls_and_extra_fields",
+      "file": "uptime-kuma/kuma.heartbeat.nulls_and_extra_fields.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.uptime_fraction_zero",
+      "file": "uptime-kuma/kuma.heartbeat.uptime_fraction_zero.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.hundred_points",
+      "file": "uptime-kuma/kuma.heartbeat.hundred_points.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.not_found",
+      "file": "uptime-kuma/kuma.heartbeat.not_found.json",
+      "integration": "uptime-kuma",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.db_busy_503",
+      "file": "uptime-kuma/kuma.heartbeat.db_busy_503.json",
+      "integration": "uptime-kuma",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.other_error_403",
+      "file": "uptime-kuma/kuma.heartbeat.other_error_403.json",
+      "integration": "uptime-kuma",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.auth_proxy_401",
+      "file": "uptime-kuma/kuma.heartbeat.auth_proxy_401.json",
+      "integration": "uptime-kuma",
+      "category": "auth",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.malformed.list_is_object",
+      "file": "uptime-kuma/kuma.heartbeat.malformed.list_is_object.json",
+      "integration": "uptime-kuma",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.malformed.status_string",
+      "file": "uptime-kuma/kuma.heartbeat.malformed.status_string.json",
+      "integration": "uptime-kuma",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.malformed.beats_not_array",
+      "file": "uptime-kuma/kuma.heartbeat.malformed.beats_not_array.json",
+      "integration": "uptime-kuma",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.malformed.truncated",
+      "file": "uptime-kuma/kuma.heartbeat.malformed.truncated.json",
+      "integration": "uptime-kuma",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.malformed.wrong_types",
+      "file": "uptime-kuma/kuma.heartbeat.malformed.wrong_types.json",
+      "integration": "uptime-kuma",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.malformed.empty_body",
+      "file": "uptime-kuma/kuma.heartbeat.malformed.empty_body.json",
+      "integration": "uptime-kuma",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.malformed.wrong_content_type",
+      "file": "uptime-kuma/kuma.heartbeat.malformed.wrong_content_type.json",
+      "integration": "uptime-kuma",
+      "category": "malformed",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.malformed.html_page",
+      "file": "uptime-kuma/kuma.heartbeat.malformed.html_page.json",
+      "integration": "uptime-kuma",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.redirect.same_origin_login",
+      "file": "uptime-kuma/kuma.heartbeat.redirect.same_origin_login.json",
+      "integration": "uptime-kuma",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.redirect.cross_origin_auth_proxy",
+      "file": "uptime-kuma/kuma.heartbeat.redirect.cross_origin_auth_proxy.json",
+      "integration": "uptime-kuma",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.redirect.scheme_downgrade",
+      "file": "uptime-kuma/kuma.heartbeat.redirect.scheme_downgrade.json",
+      "integration": "uptime-kuma",
+      "category": "redirect",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.timeout.no_response",
+      "file": "uptime-kuma/kuma.heartbeat.timeout.no_response.json",
+      "integration": "uptime-kuma",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.timeout.stall_body",
+      "file": "uptime-kuma/kuma.heartbeat.timeout.stall_body.json",
+      "integration": "uptime-kuma",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.network.disconnect_mid_body",
+      "file": "uptime-kuma/kuma.heartbeat.network.disconnect_mid_body.json",
+      "integration": "uptime-kuma",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.network.disconnect_at_start",
+      "file": "uptime-kuma/kuma.heartbeat.network.disconnect_at_start.json",
+      "integration": "uptime-kuma",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.network.connect_refused",
+      "file": "uptime-kuma/kuma.heartbeat.network.connect_refused.json",
+      "integration": "uptime-kuma",
+      "category": "network",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.oversize.garbage_cap_plus_1",
+      "file": "uptime-kuma/kuma.heartbeat.oversize.garbage_cap_plus_1.json",
+      "integration": "uptime-kuma",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.oversize.valid_json_cap_plus_1",
+      "file": "uptime-kuma/kuma.heartbeat.oversize.valid_json_cap_plus_1.json",
+      "integration": "uptime-kuma",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.oversize.chunked_no_length",
+      "file": "uptime-kuma/kuma.heartbeat.oversize.chunked_no_length.json",
+      "integration": "uptime-kuma",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.oversize.at_cap_valid",
+      "file": "uptime-kuma/kuma.heartbeat.oversize.at_cap_valid.json",
+      "integration": "uptime-kuma",
+      "category": "oversize",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.http.500_text",
+      "file": "uptime-kuma/kuma.heartbeat.http.500_text.json",
+      "integration": "uptime-kuma",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.http.502_html",
+      "file": "uptime-kuma/kuma.heartbeat.http.502_html.json",
+      "integration": "uptime-kuma",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.http.503_empty",
+      "file": "uptime-kuma/kuma.heartbeat.http.503_empty.json",
+      "integration": "uptime-kuma",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "kuma.heartbeat.permission.local_network_denied",
+      "file": "uptime-kuma/kuma.heartbeat.permission.local_network_denied.json",
+      "integration": "uptime-kuma",
+      "category": "permission",
+      "outcome": "Error",
+      "error_category": "PermissionNeeded",
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.success",
+      "file": "uptime-kuma/kuma.status_page.success.json",
+      "integration": "uptime-kuma",
+      "category": "success",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.incident_v1",
+      "file": "uptime-kuma/kuma.status_page.incident_v1.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.incident_null_v1",
+      "file": "uptime-kuma/kuma.status_page.incident_null_v1.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.incidents_v2",
+      "file": "uptime-kuma/kuma.status_page.incidents_v2.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.unicode_unpublished",
+      "file": "uptime-kuma/kuma.status_page.unicode_unpublished.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.empty_groups",
+      "file": "uptime-kuma/kuma.status_page.empty_groups.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.maintenance_list",
+      "file": "uptime-kuma/kuma.status_page.maintenance_list.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.not_found",
+      "file": "uptime-kuma/kuma.status_page.not_found.json",
+      "integration": "uptime-kuma",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.slug_case_insensitive",
+      "file": "uptime-kuma/kuma.status_page.slug_case_insensitive.json",
+      "integration": "uptime-kuma",
+      "category": "edge",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.malformed.html_page",
+      "file": "uptime-kuma/kuma.status_page.malformed.html_page.json",
+      "integration": "uptime-kuma",
+      "category": "malformed",
+      "outcome": "Error",
+      "error_category": "Parse",
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.timeout.no_response",
+      "file": "uptime-kuma/kuma.status_page.timeout.no_response.json",
+      "integration": "uptime-kuma",
+      "category": "timeout",
+      "outcome": "Error",
+      "error_category": "Network",
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.oversize.garbage_cap_plus_1",
+      "file": "uptime-kuma/kuma.status_page.oversize.garbage_cap_plus_1.json",
+      "integration": "uptime-kuma",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.oversize.valid_json_cap_plus_1",
+      "file": "uptime-kuma/kuma.status_page.oversize.valid_json_cap_plus_1.json",
+      "integration": "uptime-kuma",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.oversize.chunked_no_length",
+      "file": "uptime-kuma/kuma.status_page.oversize.chunked_no_length.json",
+      "integration": "uptime-kuma",
+      "category": "oversize",
+      "outcome": "Error",
+      "error_category": "TooLarge",
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.http.500_text",
+      "file": "uptime-kuma/kuma.status_page.http.500_text.json",
+      "integration": "uptime-kuma",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "kuma.status_page.http.502_html",
+      "file": "uptime-kuma/kuma.status_page.http.502_html.json",
+      "integration": "uptime-kuma",
+      "category": "http_error",
+      "outcome": "Error",
+      "error_category": "Http",
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.public_test_net_3_literal",
+      "file": "security/security.gate.ha.public_test_net_3_literal.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.public_test_net_1_literal",
+      "file": "security/security.gate.ha.public_test_net_1_literal.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.cgnat_no_vpn",
+      "file": "security/security.gate.ha.cgnat_no_vpn.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.loopback",
+      "file": "security/security.gate.ha.loopback.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.link_local",
+      "file": "security/security.gate.ha.link_local.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.name_not_allowlisted",
+      "file": "security/security.gate.ha.name_not_allowlisted.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.name_example_lan_not_allowlisted",
+      "file": "security/security.gate.ha.name_example_lan_not_allowlisted.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.rebinding_lab_name_resolves_public",
+      "file": "security/security.gate.ha.rebinding_lab_name_resolves_public.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.lab_name_resolves_private",
+      "file": "security/security.gate.ha.lab_name_resolves_private.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.userinfo_in_url",
+      "file": "security/security.gate.ha.userinfo_in_url.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.ha.private_literal",
+      "file": "security/security.gate.ha.private_literal.json",
+      "integration": "home-assistant",
+      "category": "langate",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.public_test_net_3_literal",
+      "file": "security/security.gate.pve.public_test_net_3_literal.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.public_test_net_1_literal",
+      "file": "security/security.gate.pve.public_test_net_1_literal.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.cgnat_no_vpn",
+      "file": "security/security.gate.pve.cgnat_no_vpn.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.loopback",
+      "file": "security/security.gate.pve.loopback.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.link_local",
+      "file": "security/security.gate.pve.link_local.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.name_not_allowlisted",
+      "file": "security/security.gate.pve.name_not_allowlisted.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.name_example_lan_not_allowlisted",
+      "file": "security/security.gate.pve.name_example_lan_not_allowlisted.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.rebinding_lab_name_resolves_public",
+      "file": "security/security.gate.pve.rebinding_lab_name_resolves_public.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.lab_name_resolves_private",
+      "file": "security/security.gate.pve.lab_name_resolves_private.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.userinfo_in_url",
+      "file": "security/security.gate.pve.userinfo_in_url.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.pve.private_literal",
+      "file": "security/security.gate.pve.private_literal.json",
+      "integration": "proxmox",
+      "category": "langate",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.public_test_net_3_literal",
+      "file": "security/security.gate.agh.public_test_net_3_literal.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.public_test_net_1_literal",
+      "file": "security/security.gate.agh.public_test_net_1_literal.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.cgnat_no_vpn",
+      "file": "security/security.gate.agh.cgnat_no_vpn.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.loopback",
+      "file": "security/security.gate.agh.loopback.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.link_local",
+      "file": "security/security.gate.agh.link_local.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.name_not_allowlisted",
+      "file": "security/security.gate.agh.name_not_allowlisted.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.name_example_lan_not_allowlisted",
+      "file": "security/security.gate.agh.name_example_lan_not_allowlisted.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.rebinding_lab_name_resolves_public",
+      "file": "security/security.gate.agh.rebinding_lab_name_resolves_public.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.lab_name_resolves_private",
+      "file": "security/security.gate.agh.lab_name_resolves_private.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.userinfo_in_url",
+      "file": "security/security.gate.agh.userinfo_in_url.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.agh.private_literal",
+      "file": "security/security.gate.agh.private_literal.json",
+      "integration": "adguard",
+      "category": "langate",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.public_test_net_3_literal",
+      "file": "security/security.gate.npm.public_test_net_3_literal.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.public_test_net_1_literal",
+      "file": "security/security.gate.npm.public_test_net_1_literal.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.cgnat_no_vpn",
+      "file": "security/security.gate.npm.cgnat_no_vpn.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.loopback",
+      "file": "security/security.gate.npm.loopback.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.link_local",
+      "file": "security/security.gate.npm.link_local.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.name_not_allowlisted",
+      "file": "security/security.gate.npm.name_not_allowlisted.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.name_example_lan_not_allowlisted",
+      "file": "security/security.gate.npm.name_example_lan_not_allowlisted.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.rebinding_lab_name_resolves_public",
+      "file": "security/security.gate.npm.rebinding_lab_name_resolves_public.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.lab_name_resolves_private",
+      "file": "security/security.gate.npm.lab_name_resolves_private.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.userinfo_in_url",
+      "file": "security/security.gate.npm.userinfo_in_url.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.npm.private_literal",
+      "file": "security/security.gate.npm.private_literal.json",
+      "integration": "nginx-proxy-manager",
+      "category": "langate",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.public_test_net_3_literal",
+      "file": "security/security.gate.kuma.public_test_net_3_literal.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.public_test_net_1_literal",
+      "file": "security/security.gate.kuma.public_test_net_1_literal.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.cgnat_no_vpn",
+      "file": "security/security.gate.kuma.cgnat_no_vpn.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.loopback",
+      "file": "security/security.gate.kuma.loopback.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.link_local",
+      "file": "security/security.gate.kuma.link_local.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.name_not_allowlisted",
+      "file": "security/security.gate.kuma.name_not_allowlisted.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.name_example_lan_not_allowlisted",
+      "file": "security/security.gate.kuma.name_example_lan_not_allowlisted.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.rebinding_lab_name_resolves_public",
+      "file": "security/security.gate.kuma.rebinding_lab_name_resolves_public.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.lab_name_resolves_private",
+      "file": "security/security.gate.kuma.lab_name_resolves_private.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.userinfo_in_url",
+      "file": "security/security.gate.kuma.userinfo_in_url.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.gate.kuma.private_literal",
+      "file": "security/security.gate.kuma.private_literal.json",
+      "integration": "uptime-kuma",
+      "category": "langate",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.ha.no_optin",
+      "file": "security/security.cleartext.ha.no_optin.json",
+      "integration": "home-assistant",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.ha.optin_exact_origin",
+      "file": "security/security.cleartext.ha.optin_exact_origin.json",
+      "integration": "home-assistant",
+      "category": "cleartext",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.ha.optin_other_port",
+      "file": "security/security.cleartext.ha.optin_other_port.json",
+      "integration": "home-assistant",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.ha.optin_other_host",
+      "file": "security/security.cleartext.ha.optin_other_host.json",
+      "integration": "home-assistant",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.ha.optin_https_origin_only",
+      "file": "security/security.cleartext.ha.optin_https_origin_only.json",
+      "integration": "home-assistant",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.pve.no_optin",
+      "file": "security/security.cleartext.pve.no_optin.json",
+      "integration": "proxmox",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.pve.optin_exact_origin",
+      "file": "security/security.cleartext.pve.optin_exact_origin.json",
+      "integration": "proxmox",
+      "category": "cleartext",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.pve.optin_other_port",
+      "file": "security/security.cleartext.pve.optin_other_port.json",
+      "integration": "proxmox",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.pve.optin_other_host",
+      "file": "security/security.cleartext.pve.optin_other_host.json",
+      "integration": "proxmox",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.pve.optin_https_origin_only",
+      "file": "security/security.cleartext.pve.optin_https_origin_only.json",
+      "integration": "proxmox",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.agh.no_optin",
+      "file": "security/security.cleartext.agh.no_optin.json",
+      "integration": "adguard",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.agh.optin_exact_origin",
+      "file": "security/security.cleartext.agh.optin_exact_origin.json",
+      "integration": "adguard",
+      "category": "cleartext",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.agh.optin_other_port",
+      "file": "security/security.cleartext.agh.optin_other_port.json",
+      "integration": "adguard",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.agh.optin_other_host",
+      "file": "security/security.cleartext.agh.optin_other_host.json",
+      "integration": "adguard",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.agh.optin_https_origin_only",
+      "file": "security/security.cleartext.agh.optin_https_origin_only.json",
+      "integration": "adguard",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.npm.no_optin",
+      "file": "security/security.cleartext.npm.no_optin.json",
+      "integration": "nginx-proxy-manager",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.npm.optin_exact_origin",
+      "file": "security/security.cleartext.npm.optin_exact_origin.json",
+      "integration": "nginx-proxy-manager",
+      "category": "cleartext",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.npm.optin_other_port",
+      "file": "security/security.cleartext.npm.optin_other_port.json",
+      "integration": "nginx-proxy-manager",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.npm.optin_other_host",
+      "file": "security/security.cleartext.npm.optin_other_host.json",
+      "integration": "nginx-proxy-manager",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.npm.optin_https_origin_only",
+      "file": "security/security.cleartext.npm.optin_https_origin_only.json",
+      "integration": "nginx-proxy-manager",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.kuma.no_optin",
+      "file": "security/security.cleartext.kuma.no_optin.json",
+      "integration": "uptime-kuma",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.kuma.optin_exact_origin",
+      "file": "security/security.cleartext.kuma.optin_exact_origin.json",
+      "integration": "uptime-kuma",
+      "category": "cleartext",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.kuma.optin_other_port",
+      "file": "security/security.cleartext.kuma.optin_other_port.json",
+      "integration": "uptime-kuma",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.kuma.optin_other_host",
+      "file": "security/security.cleartext.kuma.optin_other_host.json",
+      "integration": "uptime-kuma",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.kuma.optin_https_origin_only",
+      "file": "security/security.cleartext.kuma.optin_https_origin_only.json",
+      "integration": "uptime-kuma",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.agh.pause_tile_public_even_if_opted_in",
+      "file": "security/security.cleartext.agh.pause_tile_public_even_if_opted_in.json",
+      "integration": "adguard",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.agh.saved_login_origin_mismatch",
+      "file": "security/security.cleartext.agh.saved_login_origin_mismatch.json",
+      "integration": "adguard",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "security.cleartext.ha.integration_origin_not_a_service",
+      "file": "security/security.cleartext.ha.integration_origin_not_a_service.json",
+      "integration": "home-assistant",
+      "category": "cleartext",
+      "outcome": "Error",
+      "error_category": "CleartextRefused",
+      "tags": []
+    },
+    {
+      "id": "security.tls.pve.unpinned_first_use",
+      "file": "security/security.tls.pve.unpinned_first_use.json",
+      "integration": "proxmox",
+      "category": "tls",
+      "outcome": "Error",
+      "error_category": "Tls",
+      "tags": []
+    },
+    {
+      "id": "security.tls.pve.pin_mismatch",
+      "file": "security/security.tls.pve.pin_mismatch.json",
+      "integration": "proxmox",
+      "category": "tls",
+      "outcome": "Error",
+      "error_category": "Tls",
+      "tags": []
+    },
+    {
+      "id": "security.tls.pve.pin_match",
+      "file": "security/security.tls.pve.pin_match.json",
+      "integration": "proxmox",
+      "category": "tls",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.tls.pve.expired_leaf_pinned",
+      "file": "security/security.tls.pve.expired_leaf_pinned.json",
+      "integration": "proxmox",
+      "category": "tls",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.tls.pve.local_ca_imported",
+      "file": "security/security.tls.pve.local_ca_imported.json",
+      "integration": "proxmox",
+      "category": "tls",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.tls.pve.foreign_ca",
+      "file": "security/security.tls.pve.foreign_ca.json",
+      "integration": "proxmox",
+      "category": "tls",
+      "outcome": "Error",
+      "error_category": "Tls",
+      "tags": []
+    },
+    {
+      "id": "security.tls.ha.unpinned_first_use",
+      "file": "security/security.tls.ha.unpinned_first_use.json",
+      "integration": "home-assistant",
+      "category": "tls",
+      "outcome": "Error",
+      "error_category": "Tls",
+      "tags": []
+    },
+    {
+      "id": "security.tls.ha.pin_mismatch",
+      "file": "security/security.tls.ha.pin_mismatch.json",
+      "integration": "home-assistant",
+      "category": "tls",
+      "outcome": "Error",
+      "error_category": "Tls",
+      "tags": []
+    },
+    {
+      "id": "security.tls.ha.pin_match",
+      "file": "security/security.tls.ha.pin_match.json",
+      "integration": "home-assistant",
+      "category": "tls",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.tls.ha.expired_leaf_pinned",
+      "file": "security/security.tls.ha.expired_leaf_pinned.json",
+      "integration": "home-assistant",
+      "category": "tls",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.tls.ha.local_ca_imported",
+      "file": "security/security.tls.ha.local_ca_imported.json",
+      "integration": "home-assistant",
+      "category": "tls",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.tls.ha.foreign_ca",
+      "file": "security/security.tls.ha.foreign_ca.json",
+      "integration": "home-assistant",
+      "category": "tls",
+      "outcome": "Error",
+      "error_category": "Tls",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.ha.cross_origin_lan_host",
+      "file": "security/security.redirect.ha.cross_origin_lan_host.json",
+      "integration": "home-assistant",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.ha.cross_origin_public",
+      "file": "security/security.redirect.ha.cross_origin_public.json",
+      "integration": "home-assistant",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.ha.cross_origin_auth_proxy_307",
+      "file": "security/security.redirect.ha.cross_origin_auth_proxy_307.json",
+      "integration": "home-assistant",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.ha.scheme_downgrade_same_host",
+      "file": "security/security.redirect.ha.scheme_downgrade_same_host.json",
+      "integration": "home-assistant",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.ha.same_origin_trailing_slash",
+      "file": "security/security.redirect.ha.same_origin_trailing_slash.json",
+      "integration": "home-assistant",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.ha.protocol_relative_location",
+      "file": "security/security.redirect.ha.protocol_relative_location.json",
+      "integration": "home-assistant",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.pve.cross_origin_lan_host",
+      "file": "security/security.redirect.pve.cross_origin_lan_host.json",
+      "integration": "proxmox",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.pve.cross_origin_public",
+      "file": "security/security.redirect.pve.cross_origin_public.json",
+      "integration": "proxmox",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.pve.cross_origin_auth_proxy_307",
+      "file": "security/security.redirect.pve.cross_origin_auth_proxy_307.json",
+      "integration": "proxmox",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.pve.scheme_downgrade_same_host",
+      "file": "security/security.redirect.pve.scheme_downgrade_same_host.json",
+      "integration": "proxmox",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.pve.same_origin_trailing_slash",
+      "file": "security/security.redirect.pve.same_origin_trailing_slash.json",
+      "integration": "proxmox",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.pve.protocol_relative_location",
+      "file": "security/security.redirect.pve.protocol_relative_location.json",
+      "integration": "proxmox",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.agh.cross_origin_lan_host",
+      "file": "security/security.redirect.agh.cross_origin_lan_host.json",
+      "integration": "adguard",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.agh.cross_origin_public",
+      "file": "security/security.redirect.agh.cross_origin_public.json",
+      "integration": "adguard",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.agh.cross_origin_auth_proxy_307",
+      "file": "security/security.redirect.agh.cross_origin_auth_proxy_307.json",
+      "integration": "adguard",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.agh.scheme_downgrade_same_host",
+      "file": "security/security.redirect.agh.scheme_downgrade_same_host.json",
+      "integration": "adguard",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.agh.same_origin_trailing_slash",
+      "file": "security/security.redirect.agh.same_origin_trailing_slash.json",
+      "integration": "adguard",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.agh.protocol_relative_location",
+      "file": "security/security.redirect.agh.protocol_relative_location.json",
+      "integration": "adguard",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.npm.cross_origin_lan_host",
+      "file": "security/security.redirect.npm.cross_origin_lan_host.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.npm.cross_origin_public",
+      "file": "security/security.redirect.npm.cross_origin_public.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.npm.cross_origin_auth_proxy_307",
+      "file": "security/security.redirect.npm.cross_origin_auth_proxy_307.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.npm.scheme_downgrade_same_host",
+      "file": "security/security.redirect.npm.scheme_downgrade_same_host.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.npm.same_origin_trailing_slash",
+      "file": "security/security.redirect.npm.same_origin_trailing_slash.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.npm.protocol_relative_location",
+      "file": "security/security.redirect.npm.protocol_relative_location.json",
+      "integration": "nginx-proxy-manager",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.kuma.cross_origin_lan_host",
+      "file": "security/security.redirect.kuma.cross_origin_lan_host.json",
+      "integration": "uptime-kuma",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.kuma.cross_origin_public",
+      "file": "security/security.redirect.kuma.cross_origin_public.json",
+      "integration": "uptime-kuma",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.kuma.cross_origin_auth_proxy_307",
+      "file": "security/security.redirect.kuma.cross_origin_auth_proxy_307.json",
+      "integration": "uptime-kuma",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.kuma.scheme_downgrade_same_host",
+      "file": "security/security.redirect.kuma.scheme_downgrade_same_host.json",
+      "integration": "uptime-kuma",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.kuma.same_origin_trailing_slash",
+      "file": "security/security.redirect.kuma.same_origin_trailing_slash.json",
+      "integration": "uptime-kuma",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.redirect.kuma.protocol_relative_location",
+      "file": "security/security.redirect.kuma.protocol_relative_location.json",
+      "integration": "uptime-kuma",
+      "category": "redirect_after_auth",
+      "outcome": "Error",
+      "error_category": "Redirect",
+      "tags": []
+    },
+    {
+      "id": "security.scrub.ha.secret_echoed_in_response_body",
+      "file": "security/security.scrub.ha.secret_echoed_in_response_body.json",
+      "integration": "home-assistant",
+      "category": "scrubbing",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.scrub.pve.secret_echoed_in_response_body",
+      "file": "security/security.scrub.pve.secret_echoed_in_response_body.json",
+      "integration": "proxmox",
+      "category": "scrubbing",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "security.scrub.agh.secret_echoed_in_response_body",
+      "file": "security/security.scrub.agh.secret_echoed_in_response_body.json",
+      "integration": "adguard",
+      "category": "scrubbing",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "security.scrub.npm.secret_echoed_in_response_body",
+      "file": "security/security.scrub.npm.secret_echoed_in_response_body.json",
+      "integration": "nginx-proxy-manager",
+      "category": "scrubbing",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "security.scrub.ha.token_with_trailing_newline",
+      "file": "security/security.scrub.ha.token_with_trailing_newline.json",
+      "integration": "home-assistant",
+      "category": "scrubbing",
+      "outcome": "Error",
+      "error_category": "Validation",
+      "tags": []
+    },
+    {
+      "id": "security.scrub.agh.request_headers_in_log",
+      "file": "security/security.scrub.agh.request_headers_in_log.json",
+      "integration": "adguard",
+      "category": "scrubbing",
+      "outcome": "Ok",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.binding.ha.origin_unchanged",
+      "file": "security/security.binding.ha.origin_unchanged.json",
+      "integration": "home-assistant",
+      "category": "origin_binding",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.binding.ha.origin_changed_host",
+      "file": "security/security.binding.ha.origin_changed_host.json",
+      "integration": "home-assistant",
+      "category": "origin_binding",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "security.binding.pve.origin_unchanged",
+      "file": "security/security.binding.pve.origin_unchanged.json",
+      "integration": "proxmox",
+      "category": "origin_binding",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.binding.pve.origin_changed_host",
+      "file": "security/security.binding.pve.origin_changed_host.json",
+      "integration": "proxmox",
+      "category": "origin_binding",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "security.binding.npm.origin_unchanged",
+      "file": "security/security.binding.npm.origin_unchanged.json",
+      "integration": "nginx-proxy-manager",
+      "category": "origin_binding",
+      "outcome": "Proceed",
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.binding.npm.origin_changed_host",
+      "file": "security/security.binding.npm.origin_changed_host.json",
+      "integration": "nginx-proxy-manager",
+      "category": "origin_binding",
+      "outcome": "Error",
+      "error_category": "Auth",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.private_unicast",
+      "file": "security/security.wol_udp.private_unicast.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.directed_broadcast",
+      "file": "security/security.wol_udp.directed_broadcast.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.ten_net_directed_broadcast",
+      "file": "security/security.wol_udp.ten_net_directed_broadcast.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.limited_broadcast",
+      "file": "security/security.wol_udp.limited_broadcast.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.multicast",
+      "file": "security/security.wol_udp.multicast.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.loopback",
+      "file": "security/security.wol_udp.loopback.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.link_local",
+      "file": "security/security.wol_udp.link_local.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.unspecified",
+      "file": "security/security.wol_udp.unspecified.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.public_test_net_3",
+      "file": "security/security.wol_udp.public_test_net_3.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.public_test_net_2",
+      "file": "security/security.wol_udp.public_test_net_2.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.public_test_net_1",
+      "file": "security/security.wol_udp.public_test_net_1.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.cgnat_no_vpn",
+      "file": "security/security.wol_udp.cgnat_no_vpn.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.name_resolves_private",
+      "file": "security/security.wol_udp.name_resolves_private.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": null,
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.name_rebinding",
+      "file": "security/security.wol_udp.name_rebinding.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.name_not_allowlisted_lan",
+      "file": "security/security.wol_udp.name_not_allowlisted_lan.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    },
+    {
+      "id": "security.wol_udp.name_not_allowlisted_com",
+      "file": "security/security.wol_udp.name_not_allowlisted_com.json",
+      "integration": "wake-on-lan",
+      "category": "wol_udp_target",
+      "outcome": null,
+      "error_category": "NotOnLan",
+      "tags": []
+    }
+  ],
+  "wol_vector_counts": {
+    "valid": 12,
+    "invalid": 20,
+    "quirks_repo_accepts_but_should_not": 5,
+    "destination_vectors": 16,
+    "sources": 3
+  }
+}

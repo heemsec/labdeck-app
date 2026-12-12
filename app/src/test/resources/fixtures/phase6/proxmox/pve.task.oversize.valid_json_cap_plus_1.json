@@ -1,0 +1,50 @@
+{
+  "name": "pve.task.oversize.valid_json_cap_plus_1",
+  "integration": "proxmox",
+  "category": "oversize",
+  "description": "Valid JSON, CAP+1 bytes, Content-Length declared. Refused on size, before parse.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/tasks/UPID:pve1:00002F9D:000DC5EA:57500527:qmstart:101:labdeck@pve:/status",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "body_generated": {
+      "kind": "string_pad",
+      "prefix": "{\"data\":{\"upid\":\"UPID:pve1:00002F9D:000DC5EA:57500527:qmstart:101:labdeck@pve:\",\"node\":\"pve1\",\"pid\":12189,\"pstart\":902762,\"starttime\":1764500000,\"type\":\"qmstart\",\"id\":\"101\",\"user\":\"labdeck@pve\",\"status\":\"running\",\"x_pad\":\"",
+      "suffix": "\"}}",
+      "filler": "a",
+      "size_expr": "CAP+1"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "TooLarge"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "max_bytes_read_expr": "CAP+8192"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

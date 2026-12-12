@@ -127,7 +127,7 @@ private fun blocked() = WebResourceResponse(
     "text/plain",
     "utf-8",
     403,
-    "Blocked by LabDeck",
+    "Blocked by HomeLab Deck",
     emptyMap(),
     ByteArrayInputStream(ByteArray(0)),
 )

@@ -1,0 +1,60 @@
+{
+  "name": "agh.status.unknown_fields_unicode",
+  "integration": "adguard",
+  "category": "edge",
+  "description": "Unknown fields, unicode version suffix, empty dns_addresses.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body_json": {
+      "dns_addresses": [],
+      "dns_port": 53,
+      "http_port": 443,
+      "protection_enabled": true,
+      "protection_disabled_duration": 0,
+      "running": true,
+      "version": "v1.1.0-b.1-ünï",
+      "language": "en",
+      "dhcp_available": false,
+      "start_time": 1796800000000,
+      "x_new": {
+        "a": [
+          null
+        ]
+      }
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "protection_enabled": true,
+      "running": true,
+      "version": "v1.1.0-b.1-ünï"
+    }
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

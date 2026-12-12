@@ -95,7 +95,7 @@ Gotchas:
 
 - On API 31 and above, `dataExtractionRules` overrides `allowBackup`. Both are set, and the rules exclude every domain, so a later edit that flips `allowBackup` still does not export app data.
 - `enableOnBackInvokedCallback` is marked `tools:targetApi="33"`. API 31 and 32 ignore it.
-- Launcher icons stay in `mipmap-anydpi-v26`. Moving them to `mipmap-anydpi` makes aapt drop the adaptive icon, so `app/lint.xml` ignores `ObsoleteSdkInt` for that folder only. The artwork is Pulse-L: a vector foreground, a gridded background, and a white monochrome glyph. Preview PNGs are not in the app.
+- Launcher icons stay in `mipmap-anydpi-v26`. Moving them to `mipmap-anydpi` makes aapt drop the adaptive icon, so `app/lint.xml` ignores `ObsoleteSdkInt` for that folder only. The artwork is rack 1: an open-frame rack on a sky gradient, with a white monochrome glyph for themed icons. Preview PNGs are not in the app.
 - Lint `InsecureBaseConfiguration` is suppressed on the cleartext base config. That warning is the platform rule we are deliberately not following yet. Do not delete the suppression without adding LanGate.
 - After a dependency change, read the merged manifest. Anything other than the five permissions above gets `tools:node="remove"` unless a later phase writes down why it has to stay.
 
@@ -116,7 +116,7 @@ Decisions:
 - Versions are the stable releases current on 2026-11-30: AGP 9.5.3, Kotlin 2.4.21, Gradle 9.9.3, Compose BOM 2026.11.01, compileSdk 37.2, targetSdk 37, minSdk 31. Platform 37.2 on this machine is a stable minor (`PreviewSdkInt=0`).
 - AGP 9 compiles Kotlin itself. The Compose compiler plugin is what pins Kotlin to 2.4.21. The `kotlin-android` plugin is not applied.
 - Google's Maven repository is limited to Android and AndroidX groups. Other artifacts come from Maven Central.
-- The release APK name is `labdeck-<version>.apk`, where `<version>` is the git tag with the leading `v` removed. `versionName` in the manifest is `0.1.0` until a later phase cuts 1.0.0.
+- The release APK name is `homelabdeck-<version>.apk`, where `<version>` is the git tag with the leading `v` removed. The application id is `io.github.heemsec.homelabdeck`. Kotlin packages stay `dev.heems.labdeck`. `versionName` is `0.2.0`. This is a different app from the old `dev.heems.labdeck` build. Install it, then uninstall the old one. Nothing is migrated.
 - Unsigned `assembleRelease` is allowed locally. The tag workflow refuses to run when any signing secret is missing, so a tag cannot publish an unsigned APK by accident.
 
 Gotchas:
@@ -219,6 +219,10 @@ Quiet hours with the same start and end are off, not a full day. Tapping a statu
 
 Deferred to Phase 5: a real TLS handshake test for the pinned client (S4), and `WebView.clearSslPreferences` plus a Certificates screen (S7). Two panes at 800 dp by 480 dp stay in Phase 5 as well.
 
+## Phase 6 — integrations
+
+Each integration is its own package behind `Wire`. `GatedWire` runs LanGate, the plain-HTTP opt-in, and the pinned client before any bytes leave. Home Assistant, Proxmox, and Nginx Proxy Manager secrets are stored as `origin` plus the secret, and a changed origin is not sent the old secret. Devices can opt in to plain HTTP for that origin and can pin the certificate. Uptime Kuma heartbeat codes are mapped in `KumaStatusMap`: 0 down, 1 up, 2 pending, 3 maintenance. The page is Down if any monitor is down, otherwise Pending, otherwise Maintenance, otherwise Up. Pending shows an amber "checking" badge and maintenance a blue "planned" badge. Neither adds to the down total and neither raises an alert. That is the default; change it in `KumaStatusMap`. Failures are `CallResult.Failed` and do not crash the screen. Tokens live in `SecretBox` and are masked in the fields. Home Assistant wakes a PC by `wake_on_lan.send_magic_packet` with `broadcast_address` set to that PC's IP, then watches the configured entity for up to 90 seconds. AdGuard status, stats, and pause reuse the Pause tile login and `protectionJson`. Proxmox is read-only until a separate power token is saved, and each power action confirms first. Nginx Proxy Manager logs in with `POST /api/tokens` and shows the proxy-host count and the soonest `expires_on`. Uptime Kuma's public heartbeat JSON is a second opinion. Grafana is a list of dashboard URLs. SPEC rule 8: the network security config permits cleartext, and code enforces it.
+
 ## Phase 5 — panes, widget, tile, shortcuts
 
 Two panes only when the window is at least 800 dp wide and 480 dp tall, and not tabletop. That is the window size, not a 600 dp or 840 dp class breakpoint. `rememberLabDeckPaneDirective` copies that choice onto a `PaneScaffoldDirective` measured from `LocalWindowInfo.containerSize`. The list pane is `min(400dp, 42% of the width)`. A vertical separating hinge, when Jetpack WindowManager reports one, moves that boundary to the hinge and widens the gap so content avoids it. With no hinge the split is unchanged. Until that window layout info arrives, the layout stays one pane. Tabletop stays one pane, and the navigation bar uses that same choice. LabDeck adapts to any phone or tablet, with extra hinge handling on foldables. A single-pane browser covers the list; back goes through WebView history first, then closes the detail. The navigation suite stays a bar when the window is narrow, short, or tabletop, and a rail otherwise.
@@ -231,7 +235,7 @@ Quick Settings has three tiles. Open LabDeck is always available. Wake a device 
 
 Static and dynamic shortcuts go through the non-exported `ShortcutEntryActivity`. It is the only writer of `PendingEntryStore`. `MainActivity` accepts that entry only when the launch carries the in-process token, and a launch without the token calls `drop()`. Notification taps use the trampoline too. The store is locked. There is no app lock until Phase 7, so `drop()` is not a cancelled unlock. Favorites are synced when the process starts and after save, delete, and reorder.
 
-Settings has Certificates, Support, and Erase all data. Support opens `mailto:heems.sec@gmail.com`. Erase clears Room, DataStore, icon files, the Tink secret box and Keystore aliases, each `svc-*` WebView profile, posted notifications, dynamic and pinned shortcuts, the widget picks, in-memory pins and clients, and WorkManager jobs, then restarts into onboarding. The confirmation text is `ERASE`.
+Settings has Certificates and Erase all data. About shows the version, Privacy policy, and Terms. There is no Support row and no in-app mailto. `heems.sec@gmail.com` is only on those two pages, from `Brand.SUPPORT_EMAIL`. The dashboard tagline is `Brand.TAGLINE` ("Your homelab, at a glance."). An empty tagline is not shown and leaves no gap. The only About footnote is "No ads. No tracking. Your data stays on this device." Erase clears Room, DataStore, icon files, the Tink secret box and Keystore aliases, each `svc-*` WebView profile, posted notifications, dynamic and pinned shortcuts, the widget picks, in-memory pins and clients, and WorkManager jobs, then restarts into onboarding. The confirmation text is `ERASE`.
 
 WorkManager stays for the 15-minute checker. Its foreground-service permission and `SystemForegroundService` are removed from the merged manifest. CI runs `.github/scripts/check-no-foreground-service.sh` after `processReleaseMainManifest`. Push CI is limited to `main`. Pull requests still run CI.
 

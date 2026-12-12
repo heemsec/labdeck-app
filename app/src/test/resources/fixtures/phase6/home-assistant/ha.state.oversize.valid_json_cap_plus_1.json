@@ -1,0 +1,47 @@
+{
+  "name": "ha.state.oversize.valid_json_cap_plus_1",
+  "integration": "home-assistant",
+  "category": "oversize",
+  "description": "Valid JSON, CAP+1 bytes, Content-Length declared. Refused on size, before parse.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.10",
+      "port": 8123
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_generated": {
+      "kind": "string_pad",
+      "prefix": "{\"entity_id\":\"binary_sensor.office_pc_ping\",\"state\":\"on\",\"attributes\":{\"friendly_name\":\"Office PC ping\",\"device_class\":\"connectivity\",\"x_pad\":\"",
+      "suffix": "\"},\"last_changed\":\"2026-12-09T09:30:12.000000+00:00\",\"last_reported\":\"2026-12-09T09:30:12.000000+00:00\",\"last_updated\":\"2026-12-09T09:30:12.000000+00:00\",\"context\":{\"id\":\"01J9Z7K1M3S8TQ0Y6E4H2B5N7C\",\"parent_id\":null,\"user_id\":null}}",
+      "filler": "a",
+      "size_expr": "CAP+1"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "TooLarge"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "max_bytes_read_expr": "CAP+8192"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

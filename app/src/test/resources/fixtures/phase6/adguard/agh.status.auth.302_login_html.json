@@ -1,0 +1,44 @@
+{
+  "name": "agh.status.auth.302_login_html",
+  "integration": "adguard",
+  "category": "redirect",
+  "description": "Unauthenticated browser-style request to a non-/control path gets 302 to login.html. (/control/* answers 401, but a proxy in front may redirect.) Not followed.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Location": "login.html"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Redirect",
+      "detail": "LoginPage"
+    },
+    "requests_sent": 1,
+    "basis": "upstream",
+    "followup_requests": 0,
+    "auth_header_resent": false
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

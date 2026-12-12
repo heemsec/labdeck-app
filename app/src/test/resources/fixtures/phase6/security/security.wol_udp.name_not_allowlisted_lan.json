@@ -1,0 +1,20 @@
+{
+  "name": "security.wol_udp.name_not_allowlisted_lan",
+  "integration": "wake-on-lan",
+  "category": "wol_udp_target",
+  "description": "Phone-side WoL sender (Tools tab): UDP unicast to a saved address. .lan is not an allowlisted suffix (.lab, home.arpa, internal)",
+  "expect": {
+    "gate": "BLOCK",
+    "reason_code": "BLOCKED_NAME_NOT_ALLOWLISTED",
+    "basis": "repo GateEval @ d89922c",
+    "packets_sent": 0,
+    "error": {
+      "category": "NotOnLan",
+      "reason_code": "BLOCKED_NAME_NOT_ALLOWLISTED"
+    }
+  },
+  "secret_names": [],
+  "target": "pc.example.lan",
+  "port": 9,
+  "transport": "udp"
+}

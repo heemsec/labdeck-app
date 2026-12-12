@@ -1,0 +1,31 @@
+{
+  "name": "security.gate.kuma.lab_name_resolves_private",
+  "integration": "uptime-kuma",
+  "category": "langate",
+  "description": "LanGate decides before any socket opens: lab_name_resolves_private. Allowed.",
+  "preconditions": {
+    "dns": {
+      "ha.example.lab": [
+        "192.168.1.10"
+      ]
+    }
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "ha.example.lab",
+      "port": 8123
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": false,
+    "basis": "repo GateEval @ d89922c"
+  },
+  "secret_names": []
+}

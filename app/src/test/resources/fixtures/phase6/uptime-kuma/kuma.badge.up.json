@@ -1,0 +1,41 @@
+{
+  "name": "kuma.badge.up",
+  "integration": "uptime-kuma",
+  "category": "badge",
+  "description": "Optional badge endpoint: SVG image, verdict only in the <title>/text ('Up'). Not used by SPEC; parsing SVG is brittle, prefer the heartbeat JSON.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/lab/badge",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "image/svg+xml"
+    },
+    "body_text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"20\" role=\"img\"><title>Up</title><rect width=\"60\" height=\"20\" fill=\"#4c1\"/><text x=\"30\" y=\"14\">Up</text></svg>"
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "verdict": "Up",
+      "body_kind": "svg"
+    }
+  },
+  "secret_names": [],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ]
+}

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LabDeck</string>
+    <string name="app_name">HomeLab Deck</string>
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_services">Services</string>
     <string name="services_shortcut">Services</string>
@@ -10,7 +10,6 @@
     <string name="nav_tools">Tools</string>
     <string name="nav_settings">Settings</string>
     <string name="dashboard_empty">Services you add will show up here.</string>
-    <string name="devices_empty">Devices you add will show up here.</string>
     <string name="tools_empty">Network tools will show up here.</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_dark">Dark</string>
@@ -31,10 +30,10 @@
     <string name="dashboard_permission">Local network access is off. Checks stay Unknown.</string>
     <string name="dashboard_hide">Hide</string>
     <string name="dashboard_show">Show</string>
-    <string name="onboarding_title">LabDeck stays on your LAN</string>
-    <string name="onboarding_permission">Allow local network access so LabDeck can reach services on this network. If you decline, every check stays Unknown.</string>
+    <string name="onboarding_title">HomeLab Deck stays on your LAN</string>
+    <string name="onboarding_permission">Allow local network access so HomeLab Deck can reach services on this network. If you decline, every check stays Unknown.</string>
     <string name="onboarding_allow">Allow local network</string>
-    <string name="onboarding_probe">Which host should LabDeck ask to decide you are home? A router address on your LAN works. Location and Wi-Fi names are never read.</string>
+    <string name="onboarding_probe">Which host should HomeLab Deck ask to decide you are home? A router address on your LAN works. Location and Wi-Fi names are never read.</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_service">Add the first service, or skip and add one later. Example addresses are not checked.</string>
     <string name="onboarding_skip">Skip for now</string>
@@ -52,8 +51,9 @@
     <string name="settings_material_you_hint">Follows Dark, Light, or System. Material You restyles brand and surfaces only. Status and error colors stay fixed.</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_package">Package %1$s</string>
-    <string name="settings_about">LabDeck runs on this phone. Hosts and tokens are added on the device, not shipped with the app.</string>
-    <string name="settings_support">Support</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_terms">Terms</string>
+    <string name="settings_footer">No ads. No tracking. Your data stays on this device.</string>
     <string name="settings_erase">Erase all data</string>
     <string name="settings_erase_body">This removes services, history, pins, icons, each service WebView profile, shortcuts, and the home-screen widget from this phone. Type ERASE to confirm.</string>
     <string name="widget_preview_count">3/4 up</string>
@@ -61,7 +61,6 @@
     <string name="tile_wake">Wake a device</string>
     <string name="tile_pause">Pause ad blocker</string>
     <string name="settings_certificates">Certificates</string>
-    <string name="tile_label">LabDeck</string>
+    <string name="tile_label">HomeLab Deck</string>
     <string name="widget_description">Homelab status for the services you pick.</string>
-    <string name="settings_licenses">Manrope and IBM Plex Mono are included under the SIL Open Font License. Navigation symbols are Material Symbols, Apache 2.0. Service logos are from selfh.st/icons (CC BY 4.0), converted to vector drawables. Logos identify services only and do not imply endorsement. To request removal of a mark, open a GitHub issue titled Takedown.</string>
 </resources>
