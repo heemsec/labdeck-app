@@ -32,8 +32,9 @@ import java.util.concurrent.TimeUnit
 class IntegrationClientsTest {
     @Test
     fun wakeSendsUnicastToThePcAndTheWatchStopsWhenItIsOn() {
-        val body = wakePayload("02:00:00:00:00:01", "192.168.1.10")
+        val body = wakePayload("02-00-00-00-00-01", "192.168.1.10")
         assertTrue(body.contains("\"mac\":\"02:00:00:00:00:01\""))
+        assertFalse(wakePayload("+f:00:5e:00:53:01", "192.168.1.10").contains("+"))
         assertTrue(body.contains("\"broadcast_address\":\"192.168.1.10\""))
         assertEquals(WakeWatch.Waiting, wakeWatch(0, "off"))
         assertEquals(WakeWatch.Up, wakeWatch(3_000, "on"))

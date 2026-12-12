@@ -7,6 +7,7 @@ import dev.heems.labdeck.integrations.WireRequest
 import dev.heems.labdeck.integrations.encodePath
 import dev.heems.labdeck.integrations.joinUrl
 import dev.heems.labdeck.net.LanGate
+import dev.heems.labdeck.widget.normalizedMac
 import dev.heems.labdeck.widget.parseMac
 import dev.heems.labdeck.integrations.jsonString
 import dev.heems.labdeck.integrations.replyFailure
@@ -56,7 +57,7 @@ class HomeAssistant(private val wire: Wire) {
 }
 
 fun wakePayload(mac: String, pcIp: String): String =
-    """{"mac":${jsonString(mac)},"broadcast_address":${jsonString(pcIp)}}"""
+    """{"mac":${jsonString(normalizedMac(mac).orEmpty())},"broadcast_address":${jsonString(pcIp)}}"""
 
 /** Rejects a MAC that is not 6 bytes, and a target that is not a unicast LAN address. */
 fun wakeTargetIssue(gate: LanGate, mac: String, ip: String): String? {

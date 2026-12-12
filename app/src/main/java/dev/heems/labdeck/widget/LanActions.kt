@@ -1,12 +1,26 @@
 package dev.heems.labdeck.widget
 
 fun parseMac(raw: String): ByteArray? {
-    val hex = raw.trim().lowercase().replace("-", ":").removePrefix("0x")
-    val parts = if (":" in hex) hex.split(":") else hex.chunked(2)
-    if (parts.size != 6) return null
-    if (parts.any { it.length != 2 }) return null
-    return parts.map { it.toIntOrNull(16) ?: return null }.map { it.toByte() }.toByteArray()
+    var text = raw.trim()
+    if (text.length >= 2 && (text.startsWith("0x") || text.startsWith("0X"))) {
+        if (':' in text || '-' in text) return null
+        text = text.substring(2)
+    }
+    if (text.isEmpty()) return null
+    val colon = ':' in text
+    val dash = '-' in text
+    if (colon && dash) return null
+    val parts = when {
+        colon -> text.split(':')
+        dash -> text.split('-')
+        else -> if (text.length == 12) text.chunked(2) else return null
+    }
+    if (parts.size != 6 || parts.any { part -> part.length != 2 || part.any { it !in "0123456789abcdefABCDEF" } }) return null
+    return parts.map { it.toInt(16).toByte() }.toByteArray()
 }
+
+fun normalizedMac(raw: String): String? =
+    parseMac(raw)?.joinToString(":") { "%02x".format(it.toInt() and 0xff) }
 
 fun magicPacket(mac: ByteArray): ByteArray {
     require(mac.size == 6)
