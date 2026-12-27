@@ -47,6 +47,8 @@ data class LabSettings(
     val wakeSelected: String = "",
     val flagSecure: Boolean = true,
     val appLock: Boolean = false,
+    val lockTimeoutMs: Long = 5 * 60_000,
+    val reauthActions: Boolean = false,
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -108,6 +110,8 @@ class SettingsStore(context: Context) {
             wakeSelected = prefs[Keys.wakeSelected].orEmpty(),
             flagSecure = prefs[Keys.flagSecure] ?: true,
             appLock = prefs[Keys.appLock] ?: false,
+            lockTimeoutMs = prefs[Keys.lockTimeoutMs] ?: 5 * 60_000L,
+            reauthActions = prefs[Keys.reauthActions] ?: false,
         )
     }
 
@@ -159,6 +163,8 @@ class SettingsStore(context: Context) {
 
     suspend fun setFlagSecure(enabled: Boolean) = edit { it[Keys.flagSecure] = enabled }
     suspend fun setAppLock(enabled: Boolean) = edit { it[Keys.appLock] = enabled }
+    suspend fun setLockTimeoutMs(timeoutMs: Long) = edit { it[Keys.lockTimeoutMs] = timeoutMs }
+    suspend fun setReauthActions(enabled: Boolean) = edit { it[Keys.reauthActions] = enabled }
 
     suspend fun setWakeDevices(encoded: String, selectedId: String) = edit {
         it[Keys.wakeDevices] = encoded
@@ -207,5 +213,7 @@ class SettingsStore(context: Context) {
         val wakeSelected = stringPreferencesKey("wake_selected")
         val flagSecure = booleanPreferencesKey("flag_secure")
         val appLock = booleanPreferencesKey("app_lock")
+        val lockTimeoutMs = longPreferencesKey("lock_timeout_ms")
+        val reauthActions = booleanPreferencesKey("reauth_actions")
     }
 }

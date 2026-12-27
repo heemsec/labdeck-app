@@ -63,7 +63,7 @@
     <string name="settings_package">Package %1$s</string>
     <string name="settings_privacy">Privacy policy</string>
     <string name="settings_terms">Terms</string>
-    <string name="settings_footer">No ads. No tracking. Crash reports stay off unless you turn them on.</string>
+    <string name="settings_footer">No ads. No tracking. Your data stays on this device.</string>
     <string name="settings_erase">Erase all data</string>
     <string name="settings_erase_body">This removes services, history, pins, icons, each service WebView profile, shortcuts, and the home-screen widget from this phone. Type ERASE to confirm.</string>
     <string name="widget_preview_count">3/4 up</string>

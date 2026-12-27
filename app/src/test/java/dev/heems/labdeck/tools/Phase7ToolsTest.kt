@@ -74,7 +74,7 @@ class Phase7ToolsTest {
 
     @Test
     fun lockStartsLockedAndOpensInsideTheTimeout() {
-        val lock = AppLock(enabled = { true }, timeoutMs = 5 * 60_000)
+        val lock = AppLock(enabled = { true }, timeoutMs = { 5 * 60_000 })
         assertTrue(lock.locked)
         lock.unlock()
         lock.onStop(0)

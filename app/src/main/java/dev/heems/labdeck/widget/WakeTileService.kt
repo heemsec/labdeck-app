@@ -28,6 +28,10 @@ class WakeTileService : TileService() {
     }
 
     override fun onClick() {
+        if (dev.heems.labdeck.security.SessionLock.blocks()) {
+            openApp()
+            return
+        }
         TileActions.run(this) {
             if (!localNetworkAllowed(this)) {
                 openPermissionScreen(this)
@@ -56,6 +60,34 @@ class WakeTileService : TileService() {
             this.subtitle = subtitle
             updateTile()
         }
+    }
+
+    private fun openApp() {
+        val intent = android.content.Intent(this, dev.heems.labdeck.MainActivity::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            collapseWithPendingIntent(intent)
+        } else {
+            collapseWithIntent(intent)
+        }
+    }
+
+    @androidx.annotation.RequiresApi(34)
+    @android.annotation.SuppressLint("NewApi")
+    private fun collapseWithPendingIntent(intent: android.content.Intent) {
+            val pending = android.app.PendingIntent.getActivity(
+                this,
+                0,
+                intent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+            startActivityAndCollapse(pending)
+    }
+
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun collapseWithIntent(intent: android.content.Intent) {
+        @Suppress("DEPRECATION")
+        startActivityAndCollapse(intent)
     }
 }
 

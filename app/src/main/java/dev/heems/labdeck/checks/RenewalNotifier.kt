@@ -14,6 +14,7 @@ fun postRenewalNotice(context: Context, text: String) {
     val notification = NotificationCompat.Builder(context, "cert_change")
         .setSmallIcon(R.drawable.ic_check_circle)
         .setContentTitle(text)
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setSilent(true)
         .build()
     manager.notify(renewalNoticeId(text), notification)
