@@ -69,6 +69,8 @@ fun LabDeckRoot(
     openCertHost: String? = null,
     onCertConsumed: () -> Unit = {},
     entryTick: Int = 0,
+    locked: Boolean = false,
+    onUnlock: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val shell: ShellViewModel = viewModel(factory = ShellViewModel.factory(container))
@@ -157,6 +159,25 @@ fun LabDeckRoot(
         themeMode = themeMode,
         useMaterialYou = settings.materialYou,
     ) {
+        val activity = androidx.activity.compose.LocalActivity.current
+        androidx.compose.runtime.LaunchedEffect(settings.flagSecure, settings.appLock, destinationName, editorId) {
+            val window = activity?.window ?: return@LaunchedEffect
+            val secrets = destinationName == Destination.Devices.name || editorId != null
+            dev.heems.labdeck.security.applySecureWindow(window, settings.flagSecure, secrets, settings.appLock)
+        }
+        if (locked) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(stringResource(dev.heems.labdeck.R.string.lock_title), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(dev.heems.labdeck.R.string.lock_body), style = MaterialTheme.typography.bodyLarge)
+                androidx.compose.material3.Button(onClick = onUnlock) {
+                    Text(stringResource(dev.heems.labdeck.R.string.lock_unlock))
+                }
+            }
+            return@LabDeckTheme
+        }
         val itemColors = NavigationSuiteDefaults.itemColors(
             navigationBarItemColors = NavigationBarItemDefaults.colors(
                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,

@@ -3,22 +3,30 @@ package dev.heems.labdeck
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.os.SystemClock
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import dev.heems.labdeck.security.AppLock
+import dev.heems.labdeck.security.applySecureWindow
 import dev.heems.labdeck.ui.shortcuts.PendingEntryStore
 import dev.heems.labdeck.ui.LabDeckRoot
 import dev.heems.labdeck.ui.LocalAppContainer
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private var openHistoryId by mutableStateOf<String?>(null)
     private var openCertHost by mutableStateOf<String?>(null)
     private var entryTick by androidx.compose.runtime.mutableIntStateOf(0)
+    private var locked by mutableStateOf(true)
+    private lateinit var appLock: AppLock
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val container = (application as LabDeckApplication).container
@@ -32,6 +40,9 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         window.decorView.setBackgroundColor(if (dark) 0xFF0F1012.toInt() else 0xFFF6F6F7.toInt())
+        val saved = container.settings.readNow()
+        appLock = AppLock(enabled = { container.settings.readNow().appLock })
+        applySecureWindow(window, saved.flagSecure, showingSecrets = false, lockOn = saved.appLock)
         accept(intent)
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
@@ -42,9 +53,32 @@ class MainActivity : ComponentActivity() {
                     openCertHost = openCertHost,
                     onCertConsumed = { openCertHost = null },
                     entryTick = entryTick,
+                    locked = locked,
+                    onUnlock = ::promptUnlock,
                 )
             }
         }
+    }
+
+    private fun promptUnlock() {
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    appLock.unlock()
+                    locked = false
+                }
+            },
+        )
+        prompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(getString(R.string.lock_title))
+                .setAllowedAuthenticators(
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                )
+                .build(),
+        )
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -54,6 +88,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (::appLock.isInitialized) {
+            appLock.onStart(SystemClock.elapsedRealtime())
+            locked = appLock.locked
+        }
         dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.resumeOpen()
     }
 
@@ -61,6 +99,7 @@ class MainActivity : ComponentActivity() {
         if (!isChangingConfigurations) {
             dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.pauseInBackground()
         }
+        if (::appLock.isInitialized) appLock.onStop(SystemClock.elapsedRealtime())
         super.onStop()
     }
 
