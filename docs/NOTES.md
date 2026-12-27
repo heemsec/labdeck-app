@@ -247,7 +247,17 @@ Device checks still open: rotate and resize on any phone or tablet, a non-export
 
 Nick approved the crash-reporting defaults on 2026-12-12: the official Sentry SDK, ANR reports on, device manufacturer and model kept, exception messages scrubbed rather than dropped, and the US ingest host on HTTPS without a pin. Reporting stays off unless the person turns it on. A debug build's `SENTRY_DSN` is empty. A release build reads `LABDECK_SENTRY_DSN` or `labdeck.sentryDsn` and fails if the value is set but is not the US ingest form. The approved SPEC wording is in `SPEC.md`.
 
-AndroidX Biometric 1.1.0 also merges `USE_FINGERPRINT`. WorkManager already merged `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED`. Tools normalize a target, ask LanGate, and connect only to `connectIps`. Default ports live in `assets/tools-defaults.json`. The blocked log stores host, port, reason, and source, drops a full URL, and keeps at most 5,000 rows or 30 days. App lock uses AndroidX Biometric 1.1.0 with `BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`. The app starts locked and locks after five minutes in the background. `FLAG_SECURE` is on by default and stays on while an export passphrase is on screen. Export uses Argon2id and AES-256-GCM. The unit suite checks reader vectors at or below 19 MiB, the matching writer vectors, the KDF vectors at or below 19 MiB, and all 37 scrub vectors. The 64 MiB vectors stay in the fixture file. `versionCode` stays 2.
+AndroidX Biometric 1.1.0 also merges `USE_FINGERPRINT`. WorkManager already merged `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED`. Tools normalize a target, ask LanGate, and connect only to `connectIps`. Default ports live in `assets/tools-defaults.json`. The blocked log stores host, port, reason, and source, drops a full URL, and keeps at most 5,000 rows or 30 days. App lock uses AndroidX Biometric 1.1.0 with `BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`. The app starts locked and locks after five minutes in the background. `FLAG_SECURE` is on by default and stays on while an export passphrase is on screen. Export uses Argon2id and AES-256-GCM. The unit suite checks reader vectors at or below 19 MiB, the matching writer vectors, the KDF vectors at or below 19 MiB, and all 37 scrub vectors. The 64 MiB vectors stay in the fixture file.
+
+## Phase 8 — polish and release prep
+
+`versionName` is `1.0.0` and `versionCode` is `1000099`. The formula is `MAJOR*1000000 + MINOR*10000 + PATCH*100 + S`, with `S` 99 for a final release. The GitHub asset stays `homelabdeck-<version>.apk`, which SETUP already documents. The design note's `labdeck-` asset name was not adopted, so existing Obtainium instructions stay true.
+
+Sample data is a Settings switch. It labels the dashboard and does not contact a server. The release workflow builds an unsigned APK with no secrets, then signs in the `release` environment. Nick creates the keys himself. The runbook is `docs/PLAY.md`. Nothing in this phase tags, publishes, or uploads a release.
+
+A LanGate refusal that arrives as `UnknownHostException` starting with `Blocked` is reported as blocked, not as a missing host name. Fixture cases for local-network denial, Kuma `/metrics`, scrubbing, TLS pins, and wake scenarios now assert behavior. The gated-client script rejects an import alias of `OkHttpClient` or `WebView`.
+
+Still deferred: R8, baseline profiles, dependency verification metadata, the reproducible double-build gate, restoring devices and custom CAs on import, the coalesced blocked-log schema, Moonlight after a wake timeout, and the older UI nits (Unencrypted wording, NPM login fields, Proxmox first node only, Kuma page-wide verdict, one Grafana profile).
 
 Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`.
 

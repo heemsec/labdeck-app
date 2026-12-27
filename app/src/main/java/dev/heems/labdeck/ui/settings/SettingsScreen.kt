@@ -231,6 +231,16 @@ fun SettingsScreen(
                 )
             }
         }
+        var demoOn by remember { mutableStateOf(container.settings.readNow().demoMode) }
+        val demoScope = rememberCoroutineScope()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Sample data for review")
+            Switch(checked = demoOn, onCheckedChange = {
+                demoOn = it
+                demoScope.launch { container.settings.setDemoMode(it) }
+            })
+        }
+        Text("Shows the placeholder catalog. It does not contact a server.", style = MaterialTheme.typography.bodyMedium)
         SectionLabel(text = "Privacy", modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2))
         val privacyScope = rememberCoroutineScope()
         val privacyContext = LocalContext.current

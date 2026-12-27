@@ -47,6 +47,7 @@ data class LabSettings(
     val wakeSelected: String = "",
     val flagSecure: Boolean = true,
     val appLock: Boolean = false,
+    val demoMode: Boolean = false,
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -108,6 +109,7 @@ class SettingsStore(context: Context) {
             wakeSelected = prefs[Keys.wakeSelected].orEmpty(),
             flagSecure = prefs[Keys.flagSecure] ?: true,
             appLock = prefs[Keys.appLock] ?: false,
+            demoMode = prefs[Keys.demoMode] ?: false,
         )
     }
 
@@ -159,6 +161,7 @@ class SettingsStore(context: Context) {
 
     suspend fun setFlagSecure(enabled: Boolean) = edit { it[Keys.flagSecure] = enabled }
     suspend fun setAppLock(enabled: Boolean) = edit { it[Keys.appLock] = enabled }
+    suspend fun setDemoMode(enabled: Boolean) = edit { it[Keys.demoMode] = enabled }
 
     suspend fun setWakeDevices(encoded: String, selectedId: String) = edit {
         it[Keys.wakeDevices] = encoded
@@ -207,5 +210,6 @@ class SettingsStore(context: Context) {
         val wakeSelected = stringPreferencesKey("wake_selected")
         val flagSecure = booleanPreferencesKey("flag_secure")
         val appLock = booleanPreferencesKey("app_lock")
+        val demoMode = booleanPreferencesKey("demo_mode")
     }
 }

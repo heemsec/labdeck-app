@@ -33,8 +33,8 @@ android {
         applicationId = "io.github.heemsec.homelabdeck"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "0.2.0"
+        versionName = "1.0.0"
+        versionCode = releaseVersionCode(versionName!!)
         buildConfigField("String", "SENTRY_DSN", "\"\"")
     }
 
@@ -69,8 +69,14 @@ android {
         }
     }
 
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     buildTypes {
         release {
+            isCrunchPngs = false
             val sentryDsn = providers.gradleProperty("labdeck.sentryDsn")
                 .orElse(providers.environmentVariable("LABDECK_SENTRY_DSN"))
                 .orElse("")
@@ -155,4 +161,26 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.window.testing)
+}
+
+fun releaseVersionCode(name: String): Int {
+    val match = Regex("""^(\d+)\.(\d+)\.(\d+)(?:-(beta|rc)\.(\d+))?$""").matchEntire(name)
+        ?: error("versionName must be MAJOR.MINOR.PATCH with an optional beta or rc suffix")
+    val major = match.groupValues[1].toInt()
+    val minor = match.groupValues[2].toInt()
+    val patch = match.groupValues[3].toInt()
+    val stage = match.groupValues[4]
+    val n = match.groupValues[5].toIntOrNull() ?: 0
+    val step = when (stage) {
+        "beta" -> 10 + n
+        "rc" -> 50 + n
+        else -> 99
+    }
+    return major * 1_000_000 + minor * 10_000 + patch * 100 + step
+}
+
+tasks.register("printVersion") {
+    doLast {
+        println("${android.defaultConfig.versionName} ${android.defaultConfig.versionCode}")
+    }
 }
