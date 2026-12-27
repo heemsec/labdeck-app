@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0F1012" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F6F6F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F1012">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Privacy policy: HomeLab Deck</title>
+  <meta name="description" content="How HomeLab Deck handles data: hosts, tokens, and history stay on the device, and optional crash reports are off by default.">
+  <link rel="canonical" href="https://heemsec.github.io/labdeck-app/privacy.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Privacy policy: HomeLab Deck">
+  <meta property="og:description" content="How HomeLab Deck handles data: hosts, tokens, and history stay on the device, and optional crash reports are off by default.">
+  <meta property="og:url" content="https://heemsec.github.io/labdeck-app/privacy.html">
+  <meta property="og:image" content="https://heemsec.github.io/labdeck-app/assets/icons/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-small.svg" type="image/svg+xml" sizes="32x32">
+  <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="assets/icons/rack-1.svg" width="32" height="32" alt="">
+        HomeLab Deck
+      </a>
+      <nav class="nav" aria-label="Site">
+        <a href="index.html#install">Install</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="https://github.com/heemsec/labdeck-app">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content" class="prose">
+    <div class="wrap">
+      <h1>Privacy policy</h1>
+      <p class="updated">Effective [PLACEHOLDER: EFFECTIVE_DATE, set on the day the site is published]. This policy covers the HomeLab Deck Android app (package <code>io.github.heemsec.homelabdeck</code>) and this website.</p>
+
+      <h2>The short version</h2>
+      <p>HomeLab Deck does not use ads or tracking. Hosts, tokens, and check history stay on this device. Crash reports stay off unless you turn them on, and a build without a Sentry address cannot send one. When you turn them on, a redacted report goes to Sentry in the United States. A report does not include hosts, addresses, or tokens.</p>
+      <p>This website is a set of static pages. It does not set cookies or measure visitors.</p>
+
+      <h2>No account</h2>
+      <p>You do not sign in to HomeLab Deck. There is no account to create, and there is no HomeLab Deck server that receives your services, tokens, or check history. You enter hosts, names, and credentials on the phone, and they stay there.</p>
+      <p>The published source code does not contain real IP addresses, hostnames, or tokens. Example entries use placeholders such as <code>example.lab</code> and <code>192.168.1.x</code>.</p>
+
+      <h2>What the app connects to</h2>
+      <p>Checks, API calls to your integrations, the in-app browser, and the tools go through one allowlist. The allowlist is:</p>
+      <ul>
+        <li>Private IPv4 ranges <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, and <code>192.168.0.0/16</code></li>
+        <li>Private IPv6 in <code>fc00::/7</code></li>
+        <li>Hostnames ending in <code>.lab</code>, <code>.home.arpa</code>, or <code>.internal</code>, and any other suffixes you add in Settings</li>
+        <li>Up to four VPN ranges that you type in yourself. A range on the public internet is saved only after you confirm it.</li>
+      </ul>
+      <p>Hostnames are resolved first. If a resolved address is not on the allowlist, the request is blocked and recorded in a log on the device. This stops accidental calls to the public internet and DNS rebinding.</p>
+      <p>The one exception is the optional crash report described below. It goes to Sentry, not through the allowlist, and only after you turn it on.</p>
+      <p>HomeLab Deck decides whether you are home by checking a probe host you choose, usually your router. It does not read your location or your Wi-Fi name.</p>
+
+      <h2>Crash reports (optional, off by default)</h2>
+      <p>Settings has a switch called <strong>Send crash reports</strong>. It is off by default. Nothing is sent while it is off, and the crash reporting library does not start.</p>
+      <p>A build that was not given a Sentry address cannot send a report, even if the switch is on.</p>
+      <p>If you turn the switch on, and the app crashes or stops responding (an ANR, "app not responding"), the app sends a report over HTTPS to Sentry's servers in the United States. Sentry stores the report for the developer, who uses it to fix the problem.</p>
+      <p>Before a report is sent, the app rebuilds it from a fixed list of allowed fields. A report can contain:</p>
+      <ul>
+        <li>The error type and the exception message. The message is kept after scrubbing: if it contains something that looks like a URL, an IP address, a hostname, an email address, a file path, a certificate, or a token or password, the message is replaced with <code>[redacted]</code>.</li>
+        <li>Stack frames from the app, Android, and common libraries, with function names, file names, and line numbers</li>
+        <li>The app version and build number, and the Android version</li>
+        <li>The device manufacturer and model</li>
+        <li>A random report ID and the time of the report</li>
+      </ul>
+      <p>A report does not contain your hosts, addresses, URLs, service names, tokens, passwords, certificates, screenshots, breadcrumbs, or logs. It does not contain a user ID, an advertising ID, or a device ID. If a finished report still contains something that looks like one of those, the app drops the whole report.</p>
+      <p>Reports from before you turned the switch on are not sent.</p>
+      <p>If you turn the switch off, the app stops sending, deletes reports waiting on the phone, and deletes the random installation ID that the Sentry library creates. <strong>Erase all data</strong> in Settings does the same and turns the switch off.</p>
+      <p>Like any internet connection, the connection to Sentry shows Sentry your IP address. The report itself does not include it.</p>
+
+      <h2>What stays on the device</h2>
+      <p>Your service and device lists, check history, certificate pins, settings, the blocked-request log, imported certificates, and integration credentials stay on the phone. Tokens and passwords are encrypted with a key held in the Android Keystore. They are not written to logs.</p>
+      <p>Android backup and device-to-device transfer are turned off for this app.</p>
+      <p>The encrypted export is written only where you choose in the system file picker, and only you decide whether it includes tokens. The passphrase is not stored.</p>
+      <p>Notifications are created on the device. There is no push service.</p>
+
+      <h2>The in-app browser</h2>
+      <p>Each service keeps its own cookies on the device so you can stay signed in to that service. Third-party cookies are off. Safe Browsing is off, so the browser does not send URLs to Google for a lookup. WebView metrics are opted out. Pages can run JavaScript, because admin pages need it. HomeLab Deck does not add its own JavaScript interface to those pages.</p>
+      <p>If a page tries to leave your allowlist, HomeLab Deck blocks it. You can copy the link, or confirm handing it to your normal browser. Once it is in that browser, the browser's own policy applies.</p>
+
+      <h2>Permissions</h2>
+      <ul>
+        <li><strong>Internet and network state:</strong> Android requires these for any network connection, including to your own network.</li>
+        <li><strong>Local network access:</strong> on Android 17, the app asks for this so it can reach your services. If you decline, checks show as Unknown.</li>
+        <li><strong>Notifications:</strong> optional, for alerts when a service goes down, comes back, or has a certificate about to expire.</li>
+        <li><strong>Biometrics:</strong> optional, for the app lock. HomeLab Deck never receives your biometric data.</li>
+      </ul>
+      <p>HomeLab Deck does not ask for location.</p>
+
+      <h2>Certificates</h2>
+      <p>HomeLab Deck does not ignore HTTPS errors. The first time it sees a certificate for a host, it shows you the details and waits for your approval. After that it accepts only that certificate, until you choose to re-pin it. An imported local CA is used only for hosts that pass the allowlist.</p>
+
+      <h2>Deleting your data</h2>
+      <p>Use <strong>Erase all data</strong> in Settings, clear the app's storage in Android settings, or uninstall the app. Any of these removes the data on the phone. Crash reports already sent to Sentry are not linked to you, so they cannot be matched to a request. They are removed when Sentry's retention period ends.</p>
+
+      <h2>Children</h2>
+      <p>HomeLab Deck is a tool for people who run their own network. It is not directed at children.</p>
+
+      <h2>Where you get the app</h2>
+      <p>If you install HomeLab Deck from Google Play, Google handles the download and updates under its own privacy policy. If you install it from GitHub Releases or with Obtainium, those services' policies apply to the download. HomeLab Deck does not receive information from them.</p>
+
+      <h2>This website</h2>
+      <p>These pages are static files, intended to be served by GitHub Pages. They load fonts and images only from this site. There is no analytics, advertising, third-party font or image host, or comment form, and the site does not set cookies. GitHub, as the host, may keep its own server logs under GitHub's privacy statement.</p>
+
+      <h2>Changes</h2>
+      <p>If this policy changes, the new version will be posted here with a new effective date.</p>
+
+      <h2>Questions</h2>
+      <p>Questions about this policy: <a href="mailto:heems.sec@gmail.com">heems.sec@gmail.com</a>. You can also open an issue on the <a href="https://github.com/heemsec/labdeck-app/issues">GitHub issues page</a>. Please do not include real hostnames, IP addresses, or tokens in an issue.</p>
+      <p><a href="index.html">Back to HomeLab Deck</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>No ads. No tracking. Your data stays on this device.</p>
+      <p>HomeLab Deck is MIT-licensed. Copyright 2026 heems.sec. Service icons by <a href="https://selfh.st/icons/">selfh.st</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <nav aria-label="Footer">
+        <a href="privacy.html" aria-current="page">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="https://github.com/heemsec/labdeck-app">Source</a>
+        <a href="https://github.com/heemsec/labdeck-app/releases">Releases</a>
+        <a href="https://github.com/heemsec/labdeck-app/blob/main/LICENSE">License</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

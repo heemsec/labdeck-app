@@ -65,6 +65,46 @@ class SchemaMigrationTest {
     }
 
     @Test
+    fun phase8DatabaseMovesNeedsAttentionOutOfTheName() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.deleteDatabase("phase8.db")
+        writeBaseTables(context, "phase8.db", version = 1, withPhase2Tables = false)
+        SQLiteDatabase.openDatabase(context.getDatabasePath("phase8.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL(
+                "INSERT INTO services (id, name, groupName, url, iconKey, checkType, timeoutMs, slowThresholdMs, sortOrder, favorite, muted, integration, integrationSecretRef, failureStreak) " +
+                    "VALUES ('bad', 'Public (Needs attention)', 'Server', 'https://example.com/', '', 'HTTP', 5000, 1000, 1, 0, 1, 'NONE', NULL, 0)",
+            )
+        }
+        val room = open(context, "phase8.db")
+        val row = room.openHelper.readableDatabase.query("SELECT name, needsAttention FROM services WHERE id = 'bad'")
+        assertEquals(true, row.moveToFirst())
+        assertEquals("Public", row.getString(0))
+        assertEquals(1, row.getInt(1))
+        row.close()
+        room.close()
+    }
+
+    @Test
+    fun aServiceNamedOnlyTheAttentionSuffixKeepsItsName() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.deleteDatabase("phase8-suffix.db")
+        writeBaseTables(context, "phase8-suffix.db", version = 1, withPhase2Tables = false)
+        SQLiteDatabase.openDatabase(context.getDatabasePath("phase8-suffix.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL(
+                "INSERT INTO services (id, name, groupName, url, iconKey, checkType, timeoutMs, slowThresholdMs, sortOrder, favorite, muted, integration, integrationSecretRef, failureStreak) " +
+                    "VALUES ('suffix', ' (Needs attention)', 'Server', 'https://nas.example.lab/', '', 'HTTP', 5000, 1000, 1, 0, 0, 'NONE', NULL, 0)",
+            )
+        }
+        val room = open(context, "phase8-suffix.db")
+        val row = room.openHelper.readableDatabase.query("SELECT name, needsAttention FROM services WHERE id = 'suffix'")
+        assertEquals(true, row.moveToFirst())
+        assertEquals(" (Needs attention)", row.getString(0))
+        assertEquals(0, row.getInt(1))
+        row.close()
+        room.close()
+    }
+
+    @Test
     fun phase3DatabaseDropsCertNotAfter() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         context.deleteDatabase("phase3.db")
@@ -109,6 +149,7 @@ class SchemaMigrationTest {
                 LabDeckDatabase.MIGRATION_5_6,
                 LabDeckDatabase.MIGRATION_6_7,
                 LabDeckDatabase.MIGRATION_7_8,
+                LabDeckDatabase.MIGRATION_8_9,
             )
             .build()
             .also { it.openHelper.writableDatabase }

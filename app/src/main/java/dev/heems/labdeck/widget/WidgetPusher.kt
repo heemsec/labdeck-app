@@ -16,9 +16,18 @@ object WidgetPusher {
 }
 
 suspend fun pushWidgetFrom(app: LabDeckApplication, force: Boolean) {
-    val services = app.container.repository.servicesOnce()
-    val latest = app.container.repository.latestOnce().associateBy { it.targetId }
-    val picked = app.container.settings.readNow().widgetServiceIds
+    val demo = app.container.settings.readNow().demoMode
+    val services = if (demo) {
+        dev.heems.labdeck.data.SampleCatalog.services(app)
+    } else {
+        app.container.repository.servicesOnce()
+    }
+    val latest = if (demo) {
+        dev.heems.labdeck.data.SampleCatalog.results(services)
+    } else {
+        app.container.repository.latestOnce().associateBy { it.targetId }
+    }
+    val picked = if (demo) services.map { it.id } else app.container.settings.readNow().widgetServiceIds
     val phase = app.container.engine.phase.value
     val snapshot = widgetSnapshot(
         services,

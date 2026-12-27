@@ -66,11 +66,26 @@
     <string name="settings_footer">No ads. No tracking. Your data stays on this device.</string>
     <string name="settings_erase">Erase all data</string>
     <string name="settings_erase_body">This removes services, history, pins, icons, each service WebView profile, shortcuts, and the home-screen widget from this phone. Type ERASE to confirm.</string>
-    <string name="widget_preview_count">3/4 up</string>
+    <string name="widget_preview_count">3 of 4 up</string>
     <string name="widget_preview_name">NAS</string>
     <string name="tile_wake">Wake a device</string>
     <string name="tile_pause">Pause ad blocker</string>
     <string name="settings_certificates">Certificates</string>
     <string name="tile_label">HomeLab Deck</string>
     <string name="widget_description">Homelab status for the services you pick.</string>
+    <string name="sample_banner">Sample data. Nothing is checked on the network.</string>
+    <string name="sample_switch">Sample data for review</string>
+    <string name="sample_switch_hint">Shows the placeholder catalog with sample statuses. Saved services stay as they are. Nothing is checked on the network.</string>
+    <string name="sample_detail">This is sample data for review. HomeLab Deck does not open or check this placeholder address.</string>
+    <string name="needs_attention">Needs attention</string>
+    <string name="import_replaced">Import replaced the saved services, devices, pins, and certificate files.</string>
+    <string name="import_replaced_skipped">Import replaced the saved list. %1$s</string>
+    <plurals name="import_skipped_devices">
+        <item quantity="one">%1$d device will be skipped: %2$s.</item>
+        <item quantity="other">%1$d devices will be skipped: %2$s.</item>
+    </plurals>
+    <plurals name="import_skipped_devices_done">
+        <item quantity="one">%1$d device was skipped: %2$s.</item>
+        <item quantity="other">%1$d devices were skipped: %2$s.</item>
+    </plurals>
 </resources>

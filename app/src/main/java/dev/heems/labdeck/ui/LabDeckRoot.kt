@@ -77,8 +77,19 @@ fun LabDeckRoot(
     val dashboard: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(container))
     val settings by shell.settings.collectAsStateWithLifecycle()
     val blocked by shell.blocked.collectAsStateWithLifecycle()
-    val services by dashboard.services.collectAsState()
+    val savedServices by dashboard.services.collectAsState()
     val results by dashboard.results.collectAsStateWithLifecycle()
+    val sampleContext = androidx.compose.ui.platform.LocalContext.current
+    val services = if (settings.demoMode) {
+        dev.heems.labdeck.data.SampleCatalog.services(sampleContext)
+    } else {
+        savedServices
+    }
+    val latestResults = if (settings.demoMode) {
+        dev.heems.labdeck.data.SampleCatalog.results(services)
+    } else {
+        results.associateBy { it.targetId }
+    }
     val rawWindow by dashboard.rawWindow.collectAsStateWithLifecycle()
     val samples = rawWindow.groupBy { it.targetId }.mapValues { (_, rows) ->
         rows.sortedBy { it.ts }.takeLast(12).map { it.latencyMs }
@@ -101,8 +112,8 @@ fun LabDeckRoot(
             onCertConsumed()
         }
     }
-    androidx.compose.runtime.LaunchedEffect(browserId, services) {
-        if (browserId != null && services.none { it.id == browserId }) browserId = null
+    androidx.compose.runtime.LaunchedEffect(browserId, services, settings.demoMode) {
+        if (settings.demoMode || (browserId != null && services.none { it.id == browserId })) browserId = null
     }
     androidx.compose.runtime.LaunchedEffect(historyId, services) {
         if (historyId != null && services.none { it.id == historyId }) historyId = null
@@ -323,7 +334,8 @@ fun LabDeckRoot(
                                 if (destination == Destination.Services) {
                                     ServicesScreen(
                                         services = services,
-                                        latest = results.associateBy { it.targetId },
+                                        latest = latestResults,
+                                        sample = settings.demoMode,
                                         grid = settings.servicesGrid,
                                         onGridChange = shell::setServicesGrid,
                                         onClearRecents = dashboard::clearRecents,
@@ -390,7 +402,8 @@ fun LabDeckRoot(
                     } else when (destination) {
                         Destination.Services -> ServicesScreen(
                             services = services,
-                            latest = results.associateBy { it.targetId },
+                            latest = latestResults,
+                            sample = settings.demoMode,
                             grid = settings.servicesGrid,
                             onGridChange = shell::setServicesGrid,
                             onClearRecents = dashboard::clearRecents,

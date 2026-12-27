@@ -14,6 +14,12 @@ captures/
 *.idsig
 *.keystore
 *.jks
+*.p12
+*.pepk
+*pepk*.zip
+labdeck-pepk.zip
 output-metadata.json
 *.hprof
 .kotlin/
+__pycache__/
+*.pyc

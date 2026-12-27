@@ -92,7 +92,24 @@ object ExportStore {
         }
         val warnings = suffixChecks.flatMap { it.warnings }.distinct()
         val warnText = if (warnings.isEmpty()) "" else " LAN suffix warnings: ${warnings.joinToString(", ")}."
-        return "$services services, $devices devices, $pins pins, $cas certificate files, $secrets secrets, ${suffixChecks.size} LAN suffixes. This replaces the current list and the saved integration secrets.$warnText"
+        return "$services services, $devices devices, $pins pins, $cas certificate files, $secrets secrets, ${suffixChecks.size} LAN suffixes. This replaces the current list and the saved integration secrets. An empty device or certificate list leaves the current ones in place.$warnText"
+    }
+
+    fun skippedDevices(payload: ByteArray, gate: LanGate): Int = skippedDeviceNotes(payload, gate).size
+
+    fun skippedDeviceNotes(payload: ByteArray, gate: LanGate): List<String> {
+        val obj = json.parseToJsonElement(payload.decodeToString()).jsonObject
+        val devices = obj["devices"]?.jsonArray ?: return emptyList()
+        return devices.mapNotNull { item ->
+            val device = item.jsonObject
+            val host = device["host"]?.jsonPrimitive?.content.orEmpty()
+            val id = device["id"]?.jsonPrimitive?.content
+            when {
+                id == null -> "a device with no id"
+                host.isNotBlank() && !gate.decide(host).allowed -> "$host (${gate.decide(host).reason})"
+                else -> null
+            }
+        }
     }
 
     suspend fun replace(
@@ -111,17 +128,22 @@ object ExportStore {
             services.forEach { database.services().upsert(it) }
             val devices = obj["devices"]?.jsonArray
             if (devices != null && devices.isNotEmpty()) {
-                database.devices().deleteAll()
-                devices.forEach { device -> readDevice(device.jsonObject, gate)?.let { database.devices().upsert(it) } }
+                val accepted = devices.mapNotNull { device -> readDevice(device.jsonObject, gate) }
+                if (accepted.isNotEmpty()) {
+                    database.devices().deleteAll()
+                    accepted.forEach { database.devices().upsert(it) }
+                }
             }
             val cas = obj["caCerts"]?.jsonArray
             val caIds = mutableMapOf<String, Long>()
+            val legacyCaIds = mutableMapOf<Long, Long>()
             if (cas != null && cas.isNotEmpty()) {
                 database.trustedCas().deleteAll()
                 cas.forEach { ca ->
                     readCa(ca.jsonObject)?.let { entity ->
                         val id = database.trustedCas().upsert(entity)
                         caIds[entity.sha256] = id
+                        ca.jsonObject["id"]?.jsonPrimitive?.content?.toLongOrNull()?.let { legacyCaIds[it] = id }
                     }
                 }
             } else {
@@ -130,7 +152,7 @@ object ExportStore {
             database.pins().deleteAll()
             if (importPins) {
                 obj["pins"]?.jsonArray?.forEach { pin ->
-                    readPin(pin.jsonObject, caIds)?.let { database.pins().upsert(it) }
+                    readPin(pin.jsonObject, caIds, legacyCaIds)?.let { database.pins().upsert(it) }
                 }
             }
         }
@@ -172,6 +194,7 @@ object ExportStore {
         put("sortOrder", service.sortOrder)
         put("favorite", service.favorite)
         put("muted", service.muted)
+        put("needsAttention", service.needsAttention)
         put("integration", service.integration)
         service.integrationSecretRef?.let { put("integrationSecretRef", it) }
     }
@@ -202,6 +225,7 @@ object ExportStore {
     }
 
     private fun caJson(ca: TrustedCaEntity) = buildJsonObject {
+        put("id", ca.id)
         put("label", ca.label)
         put("subject", ca.subject)
         put("sha256", ca.sha256)
@@ -214,25 +238,28 @@ object ExportStore {
     private fun readService(obj: JsonObject, gate: LanGate): ServiceEntity {
         val url = obj["url"]?.jsonPrimitive?.content.orEmpty()
         val allowed = url.isBlank() || dev.heems.labdeck.data.isPlaceholderUrl(url) || gate.decide(url, asUrl = true).allowed
-        val name = obj["name"]?.jsonPrimitive?.content.orEmpty()
+        val rawName = obj["name"]?.jsonPrimitive?.content.orEmpty()
+        val marked = rawName.endsWith(" (Needs attention)")
+        val name = if (marked) rawName.removeSuffix(" (Needs attention)") else rawName
         return ServiceEntity(
-        id = obj.getValue("id").jsonPrimitive.content,
-        name = if (allowed) name else "$name (Needs attention)",
-        muted = !allowed || obj["muted"]?.jsonPrimitive?.content == "true",
-        groupName = obj["group"]?.jsonPrimitive?.content ?: obj["groupName"]?.jsonPrimitive?.content ?: "Server",
-        url = url,
-        iconKey = obj["iconKey"]?.jsonPrimitive?.content.orEmpty(),
-        checkType = obj["checkType"]?.jsonPrimitive?.content ?: "HTTP",
-        timeoutMs = obj["timeoutMs"]?.jsonPrimitive?.content?.toLongOrNull() ?: 5_000,
-        slowThresholdMs = obj["slowThresholdMs"]?.jsonPrimitive?.content?.toLongOrNull() ?: 1_000,
-        sortOrder = obj["sortOrder"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
-        favorite = obj["favorite"]?.jsonPrimitive?.content == "true",
-        integration = obj["integration"]?.jsonPrimitive?.content ?: "NONE",
-        integrationSecretRef = obj["integrationSecretRef"]?.jsonPrimitive?.content,
+            id = obj.getValue("id").jsonPrimitive.content,
+            name = name,
+            needsAttention = !allowed || marked || obj["needsAttention"]?.jsonPrimitive?.content == "true",
+            muted = !allowed || obj["muted"]?.jsonPrimitive?.content == "true",
+            groupName = obj["group"]?.jsonPrimitive?.content ?: obj["groupName"]?.jsonPrimitive?.content ?: "Server",
+            url = url,
+            iconKey = obj["iconKey"]?.jsonPrimitive?.content.orEmpty(),
+            checkType = obj["checkType"]?.jsonPrimitive?.content ?: "HTTP",
+            timeoutMs = obj["timeoutMs"]?.jsonPrimitive?.content?.toLongOrNull() ?: 5_000,
+            slowThresholdMs = obj["slowThresholdMs"]?.jsonPrimitive?.content?.toLongOrNull() ?: 1_000,
+            sortOrder = obj["sortOrder"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+            favorite = obj["favorite"]?.jsonPrimitive?.content == "true",
+            integration = obj["integration"]?.jsonPrimitive?.content ?: "NONE",
+            integrationSecretRef = obj["integrationSecretRef"]?.jsonPrimitive?.content,
         )
     }
 
-    private fun readPin(obj: JsonObject, caIds: Map<String, Long>): CertPinEntity? {
+    private fun readPin(obj: JsonObject, caIds: Map<String, Long>, legacyCaIds: Map<Long, Long>): CertPinEntity? {
         val host = obj["host"]?.jsonPrimitive?.content ?: return null
         val port = obj["port"]?.jsonPrimitive?.content?.toIntOrNull() ?: return null
         val caSha = obj["caSha256"]?.jsonPrimitive?.content
@@ -248,7 +275,8 @@ object ExportStore {
             notAfter = obj["notAfter"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L,
             allowExpired = obj["allowExpired"]?.jsonPrimitive?.content == "true",
             approvedAt = obj["approvedAt"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L,
-            caId = caSha?.let { caIds[it] },
+            caId = caSha?.let { caIds[it] }
+                ?: obj["caId"]?.jsonPrimitive?.content?.toLongOrNull()?.let { legacyCaIds[it] },
             observedNotAfter = obj["observedNotAfter"]?.jsonPrimitive?.content?.toLongOrNull(),
         )
     }

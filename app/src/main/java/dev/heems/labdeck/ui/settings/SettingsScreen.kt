@@ -33,9 +33,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -80,8 +82,8 @@ fun SettingsScreen(
     suffixes: String,
     onSuffixesChange: (String) -> Unit,
     blocked: List<BlockedRequestEntity>,
-    onOpenCertificates: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onOpenCertificates: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val sessions = androidx.lifecycle.viewmodel.compose.viewModel<dev.heems.labdeck.ui.browser.BrowserSessionModel>().sessions
@@ -233,9 +235,25 @@ fun SettingsScreen(
                 )
             }
         }
+        val demoSettings by container.settings.flow.collectAsStateWithLifecycle(container.settings.readNow())
+        val demoScope = rememberCoroutineScope()
+        val demoContext = LocalContext.current
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.sample_switch))
+            Switch(checked = demoSettings.demoMode, onCheckedChange = { on ->
+                demoScope.launch {
+                    container.settings.setDemoMode(on)
+                    (demoContext.applicationContext as? dev.heems.labdeck.LabDeckApplication)?.let {
+                        dev.heems.labdeck.widget.pushWidgetFrom(it, force = true)
+                    }
+                }
+            })
+        }
+        Text(stringResource(R.string.sample_switch_hint), style = MaterialTheme.typography.bodyMedium)
         SectionLabel(text = "Privacy", modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2))
         val privacyScope = rememberCoroutineScope()
         val privacyContext = LocalContext.current
+        val privacyResources = LocalResources.current
         val activity = androidx.activity.compose.LocalActivity.current
         var screenshotsOff by remember { mutableStateOf(container.settings.readNow().flagSecure) }
         var appLockOn by remember { mutableStateOf(container.settings.readNow().appLock) }
@@ -297,7 +315,18 @@ fun SettingsScreen(
                     }
                     is dev.heems.labdeck.export.ExportRead.Ok -> {
                         pendingImport = read.payload
-                        exportNote = dev.heems.labdeck.export.ExportStore.summary(read.payload)
+                        val skipped = dev.heems.labdeck.export.ExportStore.skippedDeviceNotes(read.payload, container.gate)
+                        exportNote = dev.heems.labdeck.export.ExportStore.summary(read.payload) +
+                            if (skipped.isEmpty()) {
+                                ""
+                            } else {
+                                " " + privacyResources.getQuantityString(
+                                    R.plurals.import_skipped_devices,
+                                    skipped.size,
+                                    skipped.size,
+                                    skipped.joinToString(", "),
+                                )
+                            }
                     }
                 }
             }
@@ -427,8 +456,21 @@ fun SettingsScreen(
                                 )
                             }.toSet(),
                         )
+                        val skipped = dev.heems.labdeck.export.ExportStore.skippedDeviceNotes(payload, container.gate)
                         pendingImport = null
-                        exportNote = "Import replaced the saved services, devices, pins, and certificate files."
+                        exportNote = if (skipped.isEmpty()) {
+                            privacyResources.getString(R.string.import_replaced)
+                        } else {
+                            privacyResources.getString(
+                                R.string.import_replaced_skipped,
+                                privacyResources.getQuantityString(
+                                    R.plurals.import_skipped_devices_done,
+                                    skipped.size,
+                                    skipped.size,
+                                    skipped.joinToString(", "),
+                                ),
+                            )
+                        }
                     }
                     Unit
                 }
@@ -436,7 +478,12 @@ fun SettingsScreen(
                 val secretsInFile = runCatching {
                     Json.parseToJsonElement(payload.decodeToString()).jsonObject["secrets"]?.jsonObject?.isNotEmpty() == true
                 }.getOrDefault(false)
-                val mustAuth = saved.reauthActions || (saved.appLock && secretsInFile)
+                val host = activity as? androidx.fragment.app.FragmentActivity
+                val canAuth = host != null && androidx.biometric.BiometricManager.from(host).canAuthenticate(
+                    androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+                val mustAuth = saved.reauthActions || (secretsInFile && canAuth)
                 if (mustAuth) confirmAuth(activity, apply) else apply()
             }) { Text("Replace with this export") }
         }

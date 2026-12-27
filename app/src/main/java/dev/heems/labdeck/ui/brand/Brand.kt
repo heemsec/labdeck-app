@@ -9,6 +9,9 @@ object Brand {
 
     /** Used only on the privacy and terms pages. */
     const val SUPPORT_EMAIL = "heems.sec@gmail.com"
+
+    /** Public policy URL. The site stays unpublished until the first signed release. */
+    const val PRIVACY_URL = "https://heemsec.github.io/labdeck-app/privacy.html"
 }
 
 fun showsTagline(line: String): Boolean = line.isNotBlank()

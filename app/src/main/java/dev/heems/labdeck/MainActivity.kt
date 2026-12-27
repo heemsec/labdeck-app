@@ -26,7 +26,6 @@ class MainActivity : FragmentActivity() {
     private var openCertHost by mutableStateOf<String?>(null)
     private var entryTick by androidx.compose.runtime.mutableIntStateOf(0)
     private var locked by mutableStateOf(true)
-    private var screenOff: android.content.BroadcastReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val container = (application as LabDeckApplication).container
@@ -99,12 +98,6 @@ class MainActivity : FragmentActivity() {
             SessionLock.onStop(SystemClock.elapsedRealtime())
         }
         super.onStop()
-    }
-
-    override fun onDestroy() {
-        screenOff?.let { runCatching { unregisterReceiver(it) } }
-        screenOff = null
-        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -15,22 +15,25 @@ permissions:
 jobs:
   lint-and-test:
     name: Lint and unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "17.0.21"
 
       - name: Install Android SDK
         run: .github/scripts/install-android-sdk.sh
 
       - name: Lint and unit tests
-        run: ./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest --no-daemon
+        run: ./gradlew assembleDebug lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest --no-daemon
 
       - name: No foreground service in the merged manifest
         run: .github/scripts/check-no-foreground-service.sh
@@ -40,3 +43,19 @@ jobs:
 
       - name: No committed Sentry address or Gradle plugin
         run: .github/scripts/check-no-sentry-config.sh
+
+      - name: No updater and no permission drift
+        run: .github/scripts/check-release-hygiene.sh
+
+      - name: Version tags stay strict
+        run: |
+          python3 tools/versioncode.py --self-test
+          python3 tools/check_gradle_version.py
+
+      - name: Signing tool is the pinned build-tools apksigner
+        run: |
+          test -x "${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" --version
+
+      - name: Pages stays manual until the first signed release
+        run: .github/scripts/check-pages-manual.sh

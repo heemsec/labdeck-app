@@ -1,5 +1,3 @@
-import java.io.File
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -11,18 +9,8 @@ base {
     archivesName.set("homelabdeck")
 }
 
-// Release signing is optional. Debug builds, lint, and unit tests never read these.
-// The tag workflow sets KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD.
-val releaseKeystorePath = System.getenv("KEYSTORE_PATH")
-val releaseStorePassword = System.getenv("KEYSTORE_PASSWORD")
-val releaseKeyAlias = System.getenv("KEY_ALIAS")
-val releaseKeyPassword = System.getenv("KEY_PASSWORD")
-val releaseKeystoreFile = releaseKeystorePath?.let(::File)
-val canSignRelease = releaseKeystoreFile != null &&
-    releaseKeystoreFile.isFile &&
-    !releaseStorePassword.isNullOrBlank() &&
-    !releaseKeyAlias.isNullOrBlank() &&
-    !releaseKeyPassword.isNullOrBlank()
+// GitHub release signing happens outside Gradle, in the release workflow.
+// Debug builds, lint, and unit tests never read a keystore. assembleRelease writes an unsigned APK.
 
 android {
     namespace = "dev.heems.labdeck"
@@ -33,8 +21,8 @@ android {
         applicationId = "io.github.heemsec.homelabdeck"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "0.2.0"
+        versionName = "1.0.0"
+        versionCode = releaseVersionCode(versionName!!)
         buildConfigField("String", "SENTRY_DSN", "\"\"")
     }
 
@@ -60,17 +48,14 @@ android {
         }
     }
 
-    if (canSignRelease) {
-        signingConfigs.create("release") {
-            storeFile = releaseKeystoreFile
-            storePassword = releaseStorePassword
-            keyAlias = releaseKeyAlias
-            keyPassword = releaseKeyPassword
-        }
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildTypes {
         release {
+            isCrunchPngs = false
             val sentryDsn = providers.gradleProperty("labdeck.sentryDsn")
                 .orElse(providers.environmentVariable("LABDECK_SENTRY_DSN"))
                 .orElse("")
@@ -81,14 +66,12 @@ android {
                 "labdeck.sentryDsn / LABDECK_SENTRY_DSN is set but is not a Sentry US ingest DSN"
             }
             buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            if (canSignRelease) {
-                signingConfig = signingConfigs.getByName("release")
-            }
         }
     }
 
@@ -108,6 +91,12 @@ android {
 
     lint {
         abortOnError = true
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        (variant as com.android.build.api.variant.HasUnitTestBuilder).enableUnitTest = true
     }
 }
 
@@ -147,6 +136,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    testImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
@@ -156,4 +146,32 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.window.testing)
+}
+
+fun releaseVersionCode(name: String): Int {
+    val match = Regex("""^(0|[1-9]\d{0,3})\.(0|[1-9]\d?)\.(0|[1-9]\d?)(?:-(beta|rc)\.([1-9]\d?))?$""").matchEntire(name)
+        ?: error("versionName must be MAJOR.MINOR.PATCH with an optional beta or rc suffix")
+    val major = match.groupValues[1].toInt()
+    val minor = match.groupValues[2].toInt()
+    val patch = match.groupValues[3].toInt()
+    val stage = match.groupValues[4]
+    val n = match.groupValues[5].toIntOrNull() ?: 0
+    val step = when (stage) {
+        "beta" -> {
+            require(n in 1..39) { "beta.N must be 1..39" }
+            10 + n
+        }
+        "rc" -> {
+            require(n in 1..48) { "rc.N must be 1..48" }
+            50 + n
+        }
+        else -> 99
+    }
+    return major * 1_000_000 + minor * 10_000 + patch * 100 + step
+}
+
+tasks.register("printVersion") {
+    doLast {
+        println("${android.defaultConfig.versionName} ${android.defaultConfig.versionCode}")
+    }
 }

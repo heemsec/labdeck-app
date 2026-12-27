@@ -40,4 +40,41 @@ class BeforeSendTest {
         assertNull(sent.contexts.runtime)
         assertTrue(sent !== event)
     }
+
+    @Test
+    fun threadFramesDropSensitivePathsAndKeepAllowListedModules() {
+        val event = SentryEvent()
+        event.exceptions = listOf(
+            io.sentry.protocol.SentryException().apply {
+                type = "java.lang.IllegalStateException"
+                value = "anr"
+            },
+        )
+        event.threads = listOf(
+            io.sentry.protocol.SentryThread().apply {
+                name = "main"
+                stacktrace = io.sentry.protocol.SentryStackTrace(
+                    listOf(
+                        io.sentry.protocol.SentryStackFrame().apply {
+                            module = "dev.heems.labdeck.MainActivity"
+                            function = "onCreate"
+                            filename = "MainActivity.kt"
+                            lineno = 12
+                        },
+                        io.sentry.protocol.SentryStackFrame().apply {
+                            module = "com.evil.Tracker"
+                            function = "send"
+                            filename = "/data/user/0/app/files/nas.lab"
+                            lineno = 4
+                        },
+                    ),
+                )
+            },
+        )
+        val sent = CrashReporting.scrubForSend(event, CrashScrubber { 0 })
+        val frames = sent!!.threads!!.single().stacktrace!!.frames!!
+        assertEquals(1, frames.size)
+        assertEquals("dev.heems.labdeck.MainActivity", frames.single().module)
+        assertEquals("MainActivity.kt", frames.single().filename)
+    }
 }

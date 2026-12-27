@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -58,14 +59,16 @@ fun ServicesScreen(
     onToggleFavorite: (ServiceEntity) -> Unit,
     onMoveFavorite: (String, String) -> Unit,
     onHistory: (ServiceEntity) -> Unit,
-    onClearRecents: () -> Unit = {},
-    samples: Map<String, List<Long?>> = emptyMap(),
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    onClearRecents: () -> Unit = {},
+    samples: Map<String, List<Long?>> = emptyMap(),
+    sample: Boolean = false,
 ) {
     var query by remember { mutableStateOf("") }
     var menuFor by remember { mutableStateOf<String?>(null) }
     var confirmExternal by remember { mutableStateOf<ServiceEntity?>(null) }
+    var sampleDetail by remember { mutableStateOf<ServiceEntity?>(null) }
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     if (services.isEmpty()) {
@@ -90,7 +93,7 @@ fun ServicesScreen(
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = {
-                rankServices(services, query).firstOrNull()?.let(onOpen)
+                rankServices(services, query).firstOrNull()?.let { if (sample) sampleDetail = it else onOpen(it) }
             }),
         )
         TextButton(onClick = { onGridChange(!grid) }, modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -118,7 +121,7 @@ fun ServicesScreen(
                             service = service,
                             status = status,
                             menuOpen = menuFor == service.id,
-                            onOpen = { onOpen(service) },
+                            onOpen = { if (sample) sampleDetail = service else onOpen(service) },
                             onLongPress = { menuFor = service.id },
                             onDismiss = { menuFor = null },
                             onCopy = {
@@ -139,6 +142,7 @@ fun ServicesScreen(
                             },
                             onHistory = { onHistory(service) },
                             samples = samples[service.id].orEmpty(),
+                            sample = sample,
                             onMoveUp = {
                                 val ids = section.services.map { it.id }
                                 val index = ids.indexOf(service.id)
@@ -148,6 +152,14 @@ fun ServicesScreen(
                     }
                 }
             }
+        sampleDetail?.let { service ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { sampleDetail = null },
+                title = { Text(service.name) },
+                text = { Text("${service.url}\n${stringResource(R.string.sample_detail)}") },
+                confirmButton = { TextButton(onClick = { sampleDetail = null }) { Text("OK") } },
+            )
+        }
         confirmExternal?.let { service ->
             Text("Open ${service.name} outside HomeLab Deck?", modifier = Modifier.padding(horizontal = 16.dp))
             TextButton(onClick = {
@@ -183,6 +195,7 @@ private fun ServiceTile(
     onHistory: () -> Unit,
     samples: List<Long?>,
     onMoveUp: () -> Unit,
+    sample: Boolean = false,
 ) {
     val dot = LabDeckDesign.status.let { palette ->
         when (status) {
@@ -203,17 +216,20 @@ private fun ServiceTile(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ServiceMark(service.iconKey, service.name, service.id, service.url)
+            ServiceMark(service.iconKey, service.name, serviceId = service.id, serviceUrl = service.url)
             Text(service.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            if (service.needsAttention) Text(stringResource(R.string.needs_attention), style = MaterialTheme.typography.bodySmall)
             Text(serviceHost(service.url), style = LabDeckType.dataSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Text("●", color = dot, style = MaterialTheme.typography.labelLarge)
             DropdownMenu(expanded = menuOpen, onDismissRequest = onDismiss) {
-                DropdownMenuItem(text = { Text("History") }, onClick = { onDismiss(); onHistory() })
-                DropdownMenuItem(text = { Text("Open in system browser") }, onClick = onExternal)
                 DropdownMenuItem(text = { Text("Copy URL") }, onClick = onCopy)
-                DropdownMenuItem(text = { Text("Edit") }, onClick = onEdit)
-                DropdownMenuItem(text = { Text(if (service.favorite) "Unpin" else "Pin to favorites") }, onClick = onFavorite)
-                if (service.favorite) DropdownMenuItem(text = { Text("Move up") }, onClick = { onDismiss(); onMoveUp() })
+                if (!sample) {
+                    DropdownMenuItem(text = { Text("History") }, onClick = { onDismiss(); onHistory() })
+                    DropdownMenuItem(text = { Text("Open in system browser") }, onClick = onExternal)
+                    DropdownMenuItem(text = { Text("Edit") }, onClick = onEdit)
+                    DropdownMenuItem(text = { Text(if (service.favorite) "Unpin" else "Pin to favorites") }, onClick = onFavorite)
+                    if (service.favorite) DropdownMenuItem(text = { Text("Move up") }, onClick = { onDismiss(); onMoveUp() })
+                }
             }
         }
     }

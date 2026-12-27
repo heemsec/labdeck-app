@@ -31,6 +31,8 @@ data class ServiceEntity(
     val lastOpenedAt: Long? = null,
     @ColumnInfo(defaultValue = "")
     val tags: String = "",
+    @ColumnInfo(defaultValue = "0")
+    val needsAttention: Boolean = false,
 )
 
 @Entity(tableName = "devices")

@@ -38,10 +38,11 @@ class LabDeckApplication : Application() {
                 }
             }
         }
-        registerReceiver(
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
             screenOff,
             android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF),
-            android.content.Context.RECEIVER_NOT_EXPORTED,
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         ensureHomelabChannels(this)
         val request = PeriodicWorkRequestBuilder<StatusWorker>(15, TimeUnit.MINUTES)

@@ -58,16 +58,22 @@ class LabDeckWidget : GlanceAppWidget() {
             val results by app.container.repository.latestResults.collectAsState(initial = emptyList())
             val settings by app.container.settings.flow.collectAsState(initial = app.container.settings.readNow())
             val phase by app.container.engine.phase.collectAsState(initial = dev.heems.labdeck.checks.CheckPhase())
-            val picked = pickedIds.ifEmpty { settings.widgetServiceIds }
-            val snapshot = if (services.isEmpty() && results.isEmpty()) {
+            val demoServices = if (settings.demoMode) dev.heems.labdeck.data.SampleCatalog.services(context) else services
+            val demoResults = if (settings.demoMode) {
+                dev.heems.labdeck.data.SampleCatalog.results(demoServices)
+            } else {
+                results.associateBy { it.targetId }
+            }
+            val picked = if (settings.demoMode) demoServices.map { it.id } else pickedIds.ifEmpty { settings.widgetServiceIds }
+            val snapshot = if (!settings.demoMode && services.isEmpty() && results.isEmpty()) {
                 initial.copy(verdict = if (widgetIsAway(phase.home, phase.vpn, phase.permitted)) WidgetVerdict.AWAY else initial.verdict)
             } else {
                 widgetSnapshot(
-                    services,
-                    results.associateBy { it.targetId },
+                    demoServices,
+                    demoResults,
                     picked,
                     System.currentTimeMillis(),
-                    away = widgetIsAway(phase.home, phase.vpn, phase.permitted),
+                    away = !settings.demoMode && widgetIsAway(phase.home, phase.vpn, phase.permitted),
                 )
             }
             val verdict = snapshot.verdict.name.replace('_', ' ')
@@ -114,9 +120,18 @@ class LabDeckWidget : GlanceAppWidget() {
 }
 
 private suspend fun readSnapshot(app: LabDeckApplication): WidgetSnapshot {
-    val services = app.container.repository.servicesOnce()
-    val latest = app.container.repository.latestOnce().associateBy { it.targetId }
-    val picked = app.container.settings.readNow().widgetServiceIds
+    val demo = app.container.settings.readNow().demoMode
+    val services = if (demo) {
+        dev.heems.labdeck.data.SampleCatalog.services(app)
+    } else {
+        app.container.repository.servicesOnce()
+    }
+    val latest = if (demo) {
+        dev.heems.labdeck.data.SampleCatalog.results(services)
+    } else {
+        app.container.repository.latestOnce().associateBy { it.targetId }
+    }
+    val picked = if (demo) services.map { it.id } else app.container.settings.readNow().widgetServiceIds
     val phase = app.container.engine.phase.value
     return widgetSnapshot(
         services,

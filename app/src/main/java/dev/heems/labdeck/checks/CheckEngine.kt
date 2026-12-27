@@ -79,6 +79,7 @@ class CheckEngine(
     val phase: StateFlow<CheckPhase> = _phase
 
     suspend fun checkAll() {
+        if (settings.readNow().demoMode) return
         if (!mutex.tryLock()) return
         try {
             _phase.value = _phase.value.copy(checking = true)
@@ -94,6 +95,7 @@ class CheckEngine(
     }
 
     suspend fun recheck(id: String) {
+        if (settings.readNow().demoMode || id.startsWith("demo-")) return
         mutex.withLock { withContext(Dispatchers.IO) {
             val service = database.services().get(id) ?: return@withContext
             val snapshot = snapshot()
@@ -172,7 +174,7 @@ class CheckEngine(
         zone: String,
         quiet: Map<String, String>?,
     ): AlertNote? {
-        if (service.name.endsWith("(Needs attention)")) return null
+        if (service.needsAttention) return null
         val config = mapOf(
             "thresholdMs" to service.slowThresholdMs,
             "zone" to zone,
@@ -427,3 +429,5 @@ private fun normalizeHttp(raw: String): String {
     val trimmed = raw.trim()
     return if ("://" in trimmed) trimmed else "http://$trimmed"
 }
+
+fun localChecksAllowed(permitted: Boolean, vpn: Boolean): Boolean = permitted || vpn

@@ -69,8 +69,63 @@ class ExportCaImportTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val database = Room.inMemoryDatabaseBuilder(context, LabDeckDatabase::class.java).allowMainThreadQueries().build()
         val payload = """{"format":"labdeck-export","schemaVersion":1,"services":[],"devices":[{"id":"x","name":"X","host":"example.com","checkType":"TCP","actions":""}],"pins":[]}""".encodeToByteArray()
+        database.devices().upsert(dev.heems.labdeck.data.DeviceEntity(id = "keep", name = "Keep", host = "nas.example.lab", checkType = "TCP"))
         ExportStore.replace(database, SettingsStore(context), SecretBox(context), payload, LanGate())
-        assertTrue(database.devices().list().isEmpty())
+        assertEquals("keep", database.devices().list().single().id)
+        assertEquals(1, ExportStore.skippedDevices(payload, LanGate()))
+        assertTrue(ExportStore.skippedDeviceNotes(payload, LanGate()).single().startsWith("example.com ("))
+        database.close()
+    }
+
+    @Test
+    fun aLegacyPinCaIdIsRemappedWhenTheExportIncludesTheCaId() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, LabDeckDatabase::class.java).allowMainThreadQueries().build()
+        val pem = javaClass.getResource("/fixtures/tls/evilca_root.crt.pem")!!.readText()
+        val cert = loadCertificate(pem.encodeToByteArray())
+        val der = Base64.encodeToString(cert.encoded, Base64.NO_WRAP)
+        val payload = """
+            {"format":"labdeck-export","schemaVersion":1,"services":[],
+             "caCerts":[{"id":7,"label":"Lab","subject":"x","sha256":"00","isRoot":true,"der":"$der","notAfter":1,"addedAt":1}],
+             "pins":[{"host":"nas.example.lab","port":443,"mode":"LOCAL_CA","caId":7,"subject":"x","issuer":"y","notBefore":0,"notAfter":0,"allowExpired":false,"approvedAt":0}]}
+        """.trimIndent().encodeToByteArray()
+        ExportStore.replace(database, SettingsStore(context), SecretBox(context), payload, LanGate(resolver = { listOf("192.168.1.20") }))
+        val stored = database.trustedCas().list().single()
+        assertEquals(stored.id, database.pins().list().single().caId)
+        database.close()
+    }
+
+    @Test
+    fun a61d4ecePinWithoutACaIdListImportsWithoutACaLink() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, LabDeckDatabase::class.java).allowMainThreadQueries().build()
+        val pem = javaClass.getResource("/fixtures/tls/evilca_root.crt.pem")!!.readText()
+        val cert = loadCertificate(pem.encodeToByteArray())
+        val der = Base64.encodeToString(cert.encoded, Base64.NO_WRAP)
+        val payload = """
+            {"format":"labdeck-export","schemaVersion":1,"services":[],
+             "caCerts":[{"label":"Lab","subject":"x","sha256":"00","isRoot":true,"der":"$der","notAfter":1,"addedAt":1}],
+             "pins":[{"host":"nas.example.lab","port":443,"mode":"LOCAL_CA","caId":7,"subject":"x","issuer":"y","notBefore":0,"notAfter":0,"allowExpired":false,"approvedAt":0}]}
+        """.trimIndent().encodeToByteArray()
+        ExportStore.replace(database, SettingsStore(context), SecretBox(context), payload, LanGate(resolver = { listOf("192.168.1.20") }))
+        assertEquals(null, database.pins().list().single().caId)
+        database.close()
+    }
+
+    @Test
+    fun anImportedLanFailureSetsNeedsAttentionWithoutChangingTheName() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, LabDeckDatabase::class.java).allowMainThreadQueries().build()
+        val payload = """
+            {"format":"labdeck-export","schemaVersion":1,
+             "services":[{"id":"bad","name":"Public","group":"Server","url":"https://example.com/","iconKey":"","checkType":"HTTP"}],
+             "pins":[]}
+        """.trimIndent().encodeToByteArray()
+        ExportStore.replace(database, SettingsStore(context), SecretBox(context), payload, LanGate())
+        val stored = database.services().list().single()
+        assertEquals("Public", stored.name)
+        assertEquals(true, stored.needsAttention)
+        assertEquals(true, stored.muted)
         database.close()
     }
 }

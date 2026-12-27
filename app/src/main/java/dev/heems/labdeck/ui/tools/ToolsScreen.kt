@@ -276,7 +276,13 @@ private suspend fun headers(gate: ToolGate, limiter: ToolLimiter, container: dev
     blocked(vetted, container, "TOOL_HTTP", url)?.let { return it }
     return withContext(Dispatchers.IO) {
         runCatching {
-            val client = container.pinnedClients.forUrl(url)
+            val ok = vetted as ToolTarget.Ok
+            val client = container.pinnedClients.forUrl(url).newBuilder()
+                .dns { host ->
+                    if (host.equals(ok.host, ignoreCase = true)) ok.connectIps.map { java.net.InetAddress.getByName(it) }
+                    else throw java.net.UnknownHostException("Blocked $host")
+                }
+                .build()
             client.newCall(Request.Builder().url(url).header("Range", "bytes=0-0").get().build()).execute().use { response ->
                 buildString {
                     append(response.code).append('\n')
