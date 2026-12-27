@@ -29,6 +29,8 @@ class BrandCopyTest {
         assertFalse(legalBody(LegalPage.Privacy).contains("mailto:"))
         assertFalse(legalBody(LegalPage.Terms).contains("Source on GitHub"))
         assertTrue(legalBody(LegalPage.Privacy).contains("Sentry in the United States"))
+        assertEquals("https://heemsec.github.io/labdeck-app/privacy.html", Brand.PRIVACY_URL)
+        assertTrue(legalBody(LegalPage.Privacy).contains(Brand.PRIVACY_URL))
     }
 
     @Test

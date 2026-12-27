@@ -245,6 +245,14 @@ Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testRelea
 
 Local verification: 471 debug tests and 468 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints.
 
+## 2026-12-27 — Phase 8 release and sample-data fixes
+
+The signing job installs pinned build-tools 36.0.0 without checking out the repository, verifies the APK signature, and writes a Verify this release section with the package name and certificate SHA-256. A dry-run workflow checks that tooling without secrets or a tag. Sample mode shows the placeholder catalog everywhere and does not contact the network. The public site drafts are in `docs-site/`, Play drafts are in `docs/play/`, and Pages stays manual-only.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 474 debug tests and 471 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints.
+
 ## 2026-12-27 — Phase 7: tools and security
 
 Tools vet a target through LanGate and connect only to the addresses it already approved. The blocked-request log stores host, port, reason, and source, keeps 5,000 rows or 30 days, and can be cleared. App lock uses a strong biometric or the device credential, starts locked, and locks again after five minutes in the background. Screenshots are blocked by default. Export containers use Argon2id and AES-256-GCM. Crash reports use the Sentry Android SDK, stay off by default, and a debug build has no DSN. Nick approved the crash-reporting defaults on 2026-12-12. The approved wording is in `SPEC.md`.

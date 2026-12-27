@@ -1,0 +1,73 @@
+# Draft: .github/workflows/pages.yml for heemsec/labdeck-app
+#
+# Publishes docs-site/ to GitHub Pages ONLY when someone starts this workflow by
+# hand (Actions tab, "Deploy site", Run workflow) and ticks the confirmation box.
+# It never runs on a push, a merge to main, a pull request, a tag, or a schedule.
+# Nick wants to wait for the first signed release before the site goes public.
+#
+# Before the first run, set Settings > Pages > Source to "GitHub Actions".
+# Do not do that before the release; it is not needed until then.
+#
+# Every action is pinned to a full commit SHA, with the release tag in a comment.
+
+name: Deploy site
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_signed_release:
+        description: "The first signed release is published, and the site should go live now"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publish docs-site to GitHub Pages
+    # Skips the run unless the box was ticked and the run was started from main.
+    if: ${{ inputs.confirm_signed_release && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the site for placeholders and drafts
+        run: |
+          set -euo pipefail
+          test -f docs-site/index.html
+          test -f docs-site/privacy.html
+          test -f docs-site/terms.html
+          if grep -RIn --exclude='*.md' -e 'PLACEHOLDER' -e 'EFFECTIVE_DATE' docs-site; then
+            echo "docs-site still has a placeholder. Fill it in before publishing." >&2
+            exit 1
+          fi
+          if grep -RIn --exclude='*.md' -e 'pulse-l' -e 'LabDeck' docs-site; then
+            echo "docs-site still mentions the old name or the old icon." >&2
+            exit 1
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload docs-site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs-site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -7,7 +7,7 @@ fail=0
 
 if grep -RIn --include='*.kt' --include='*.xml' --include='*.kts' \
   -e 'REQUEST_INSTALL_PACKAGES' -e 'github.com' -e 'api.github' \
-  "$root/app/src/main" | grep -v '/assets/licenses/'; then
+  "$root/app/src/main" | grep -v '/assets/licenses/' | grep -v 'heemsec.github.io/labdeck-app'; then
   echo "App sources mention an installer permission or a GitHub host." >&2
   fail=1
 fi
