@@ -166,7 +166,7 @@ fun LabDeckRoot(
     }
     androidx.compose.runtime.LaunchedEffect(openHistoryId) {
         if (!openHistoryId.isNullOrBlank()) {
-            historyId = if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(openHistoryId!!, settings.demoMode)) openHistoryId else null
+            historyId = if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(openHistoryId, settings.demoMode)) openHistoryId else null
             onHistoryConsumed()
         }
     }

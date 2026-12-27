@@ -4,6 +4,7 @@ import android.content.Intent
 import dev.heems.labdeck.MainActivity
 import dev.heems.labdeck.ShortcutEntryActivity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
