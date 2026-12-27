@@ -261,6 +261,14 @@ Build: `./gradlew assembleDebug assembleRelease bundleRelease lint testDebugUnit
 
 Local verification: 474 debug tests and 471 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. Unsigned `homelabdeck-release.aab` was produced. A throwaway `jarsigner` sign and verify of that bundle reported `jar verified.`
 
+## 2026-12-27 — Release signing verification
+
+apksigner 36.0.0 signs the minSdk 31 release APK with v1 false, v2 false, and v3 true. Verification now accepts v2 or v3 and still rejects unsigned, tampered, wrong-key, and v1-only APKs. Play bundle verification requires exactly one upload-key signer, no unsigned entries, and a certificate different from the APK signer. `LABDECK_SENTRY_DSN` moved to a `release-build` environment with no required reviewer, so a tag still needs one approval on `release`. Unsigned APK and AAB artifacts are kept for 1 day.
+
+Build: `./gradlew assembleDebug assembleRelease bundleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest` and `.github/scripts/test-release-signing.sh`.
+
+Local verification: 474 debug tests and 471 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. Throwaway-key signing checks: 12 passed, including a v3-only APK success and rejections for unsigned, tampered, wrong-key, v1-only, unsigned AAB entries, and an AAB signed with the app-signing key.
+
 ## 2026-12-27 — Phase 7: tools and security
 
 Tools vet a target through LanGate and connect only to the addresses it already approved. The blocked-request log stores host, port, reason, and source, keeps 5,000 rows or 30 days, and can be cleared. App lock uses a strong biometric or the device credential, starts locked, and locks again after five minutes in the background. Screenshots are blocked by default. Export containers use Argon2id and AES-256-GCM. Crash reports use the Sentry Android SDK, stay off by default, and a debug build has no DSN. Nick approved the crash-reporting defaults on 2026-12-12. The approved wording is in `SPEC.md`.

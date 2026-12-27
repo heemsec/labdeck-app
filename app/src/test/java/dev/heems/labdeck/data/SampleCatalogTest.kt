@@ -38,9 +38,12 @@ class SampleCatalogTest {
             ServiceEntity(id = "nas", name = "NAS", groupName = "Server", url = "https://nas.example.lab", iconKey = "", checkType = "HTTP"),
         )
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val shown = if (true) SampleCatalog.services(context) else saved
+        val demoMode = true
+        val shown = if (demoMode) SampleCatalog.services(context) else saved
         assertEquals("nas", saved.single().id)
         assertTrue(shown.none { it.id == "nas" })
         assertTrue(shown.isNotEmpty())
+        val live = if (!demoMode) SampleCatalog.services(context) else saved
+        assertEquals(saved, live)
     }
 }
