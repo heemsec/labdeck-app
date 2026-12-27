@@ -57,7 +57,8 @@ jobs:
     name: Build unsigned release
     if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-24.04
-    environment: release
+    # Holds only LABDECK_SENTRY_DSN. No required reviewer, so a tag needs one approval, on release.
+    environment: release-build
     permissions:
       contents: read
     outputs:
@@ -117,7 +118,7 @@ jobs:
           import os, re, sys
           dsn = os.environ.get("LABDECK_SENTRY_DSN", "").strip()
           if not dsn:
-              print("Missing secret LABDECK_SENTRY_DSN in the release environment")
+              print("Missing secret LABDECK_SENTRY_DSN in the release-build environment")
               sys.exit(1)
           shape = re.compile(r"https://[0-9a-f]{16,64}@o[0-9]{1,12}\.ingest\.us\.sentry\.io/[0-9]{1,12}")
           if not shape.fullmatch(dsn):
@@ -136,6 +137,7 @@ jobs:
         with:
           name: unsigned-apk
           if-no-files-found: error
+          retention-days: 1
           path: |
             app/build/outputs/apk/release/*-unsigned.apk
             changelog.txt
@@ -145,6 +147,7 @@ jobs:
         with:
           name: unsigned-aab
           if-no-files-found: error
+          retention-days: 1
           path: app/build/outputs/bundle/release/*.aab
 
   sign:
@@ -156,6 +159,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out the verification scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Download the unsigned APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -236,30 +244,16 @@ jobs:
             --v4-signing-enabled false \
             --out "homelabdeck-${VERSION}.apk" \
             "${unsigned}"
-          verify="$("${APKSIGNER}" verify --verbose --print-certs "homelabdeck-${VERSION}.apk")"
-          printf '%s\n' "${verify}"
-          printf '%s\n' "${verify}" | grep -q 'Verified using v1 scheme (JAR signing): false'
-          printf '%s\n' "${verify}" | grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true'
-          printf '%s\n' "${verify}" | grep -q 'Verified using v3 scheme (APK Signature Scheme v3): true'
-          printf '%s\n' "${verify}" | grep -q 'Verified using v4 scheme (APK Signature Scheme v4): false'
-          signers="$(printf '%s\n' "${verify}" | grep -c 'Signer #1 certificate DN:' || true)"
-          if [ "${signers}" != "1" ] || printf '%s\n' "${verify}" | grep -q 'Signer #2 '; then
-            echo "Expected exactly one signer"
-            exit 1
-          fi
-          cert="$(printf '%s\n' "${verify}" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:lower:]' '[:upper:]')"
-          if [ -z "${cert}" ]; then
-            echo "Could not read the signing certificate SHA-256"
-            exit 1
-          fi
-          if [ -n "${EXPECTED_CERT_SHA256}" ]; then
-            expected="$(printf '%s' "${EXPECTED_CERT_SHA256}" | tr '[:lower:]' '[:upper:]' | tr -d ':[:space:]')"
-            actual="$(printf '%s' "${cert}" | tr -d ':')"
-            if [ "${actual}" != "${expected}" ]; then
-              echo "Signing certificate SHA-256 does not match EXPECTED_CERT_SHA256"
-              exit 1
-            fi
-          fi
+          cert="$(
+            .github/scripts/verify-release-apk.sh \
+              "homelabdeck-${VERSION}.apk" \
+              "${APKSIGNER}" \
+              "${RUNNER_TEMP}/release.p12" \
+              "${KEY_ALIAS}" \
+              KEYSTORE_PASSWORD \
+              "${EXPECTED_CERT_SHA256}"
+          )"
+          echo "APK_CERT_SHA256=${cert}" >> "${GITHUB_ENV}"
           sha256sum "homelabdeck-${VERSION}.apk" > "homelabdeck-${VERSION}.apk.sha256"
           {
             cat changelog.txt
@@ -275,6 +269,7 @@ jobs:
           UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
           VERSION: ${{ needs.build.outputs.version }}
+          EXPECTED_UPLOAD_CERT_SHA256: ${{ vars.EXPECTED_UPLOAD_CERT_SHA256 }}
         run: |
           set -euo pipefail
           if [ -z "${UPLOAD_KEYSTORE_PASSWORD}" ] || [ -z "${UPLOAD_KEY_ALIAS}" ] || [ -z "${UPLOAD_KEY_PASSWORD}" ]; then
@@ -292,12 +287,13 @@ jobs:
             -keypass:env UPLOAD_KEY_PASSWORD \
             -sigalg SHA256withRSA -digestalg SHA-256 \
             "homelabdeck-${VERSION}-play.aab" "${UPLOAD_KEY_ALIAS}"
-          verify="$(jarsigner -verify -verbose -certs "homelabdeck-${VERSION}-play.aab")"
-          printf '%s\n' "${verify}"
-          if ! printf '%s\n' "${verify}" | grep -q 'jar verified.'; then
-            echo "Play bundle signature verification failed"
-            exit 1
-          fi
+          .github/scripts/verify-play-bundle.sh \
+            "homelabdeck-${VERSION}-play.aab" \
+            "${RUNNER_TEMP}/upload.p12" \
+            "${UPLOAD_KEY_ALIAS}" \
+            UPLOAD_KEYSTORE_PASSWORD \
+            "${APK_CERT_SHA256}" \
+            "${EXPECTED_UPLOAD_CERT_SHA256}"
 
       - name: Remove the decoded keystores
         if: always()

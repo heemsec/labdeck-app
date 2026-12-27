@@ -62,3 +62,9 @@ jobs:
 
       - name: Release workflow keeps secrets and the Play bundle in bounds
         run: .github/scripts/check-release-workflow.sh
+
+      - name: Build unsigned release artifacts
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - name: Throwaway keys sign and reject bad APKs and Play bundles
+        run: .github/scripts/test-release-signing.sh
