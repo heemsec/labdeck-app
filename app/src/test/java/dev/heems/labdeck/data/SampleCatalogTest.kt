@@ -27,6 +27,9 @@ class SampleCatalogTest {
         assertTrue(shown.contains(Status.SLOW.name))
         assertTrue(shown.contains(Status.DOWN.name))
         assertFalse(SampleCatalog.isSample("nas"))
+        assertFalse(SampleCatalog.allowsLiveOpen("demo-0", demoMode = false))
+        assertFalse(SampleCatalog.allowsLiveOpen("nas", demoMode = true))
+        assertTrue(SampleCatalog.allowsLiveOpen("nas", demoMode = false))
     }
 
     @Test

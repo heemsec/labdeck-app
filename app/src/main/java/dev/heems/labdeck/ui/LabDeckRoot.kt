@@ -113,22 +113,26 @@ fun LabDeckRoot(
         }
     }
     androidx.compose.runtime.LaunchedEffect(browserId, services, settings.demoMode) {
-        if (settings.demoMode || (browserId != null && services.none { it.id == browserId })) browserId = null
+        if (browserId != null && (!dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(browserId!!, settings.demoMode) || services.none { it.id == browserId })) {
+            browserId = null
+        }
     }
-    androidx.compose.runtime.LaunchedEffect(historyId, services) {
-        if (historyId != null && services.none { it.id == historyId }) historyId = null
+    androidx.compose.runtime.LaunchedEffect(historyId, services, settings.demoMode) {
+        if (historyId != null && (!dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(historyId!!, settings.demoMode) || services.none { it.id == historyId })) {
+            historyId = null
+        }
     }
     androidx.compose.runtime.LaunchedEffect(entryTick) {
         when (val entry = PendingEntryStore.take()) {
             Entry.Recheck -> dashboard.refresh()
             is Entry.OpenService -> {
                 destinationName = Destination.Services.name
-                browserId = entry.id
+                browserId = if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(entry.id, settings.demoMode)) entry.id else null
             }
             is Entry.Destination -> destinationName = entry.name
             is Entry.OpenHistory -> {
                 destinationName = Destination.Dashboard.name
-                historyId = entry.id
+                historyId = if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(entry.id, settings.demoMode)) entry.id else null
             }
             is Entry.OpenCert -> {
                 destinationName = Destination.Dashboard.name
@@ -142,17 +146,19 @@ fun LabDeckRoot(
     val destination = Destination.valueOf(destinationName)
     val sessions = viewModel<BrowserSessionModel>().sessions
     var linkUrl by rememberSaveable { mutableStateOf<String?>(null) }
-    val browserCovered = !pane.twoPane && (certHost != null || historyId != null || editorId != null)
-    sessions.visibleId = if (linkUrl != null) "grafana" else browserShownId(destination.name, browserId, browserCovered)
+    val liveBrowserId = browserId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode) }
+    val liveHistoryId = historyId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode) }
+    val browserCovered = !pane.twoPane && (certHost != null || liveHistoryId != null || editorId != null)
+    sessions.visibleId = if (linkUrl != null) "grafana" else browserShownId(destination.name, liveBrowserId, browserCovered)
     val detailVisible = detailBackEnabled(
         destination.name,
-        browserId != null,
-        historyId != null,
+        liveBrowserId != null,
+        liveHistoryId != null,
         editorId != null,
         certHost != null,
     )
     BackHandler(enabled = detailVisible) {
-        if (browserId != null && dev.heems.labdeck.ui.browser.BrowserNavigation.back()) return@BackHandler
+        if (liveBrowserId != null && dev.heems.labdeck.ui.browser.BrowserNavigation.back()) return@BackHandler
         browserId = null
         historyId = null
         editorId = null
@@ -160,7 +166,7 @@ fun LabDeckRoot(
     }
     androidx.compose.runtime.LaunchedEffect(openHistoryId) {
         if (!openHistoryId.isNullOrBlank()) {
-            historyId = openHistoryId
+            historyId = if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(openHistoryId!!, settings.demoMode)) openHistoryId else null
             onHistoryConsumed()
         }
     }
@@ -207,7 +213,7 @@ fun LabDeckRoot(
                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
-        val hideBar = paneDirective.maxHorizontalPartitions < 2 && browserId != null &&
+        val hideBar = paneDirective.maxHorizontalPartitions < 2 && liveBrowserId != null &&
             (destination == Destination.Dashboard || destination == Destination.Services)
         val navState = androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState()
         androidx.compose.runtime.LaunchedEffect(hideBar) {
@@ -283,8 +289,8 @@ fun LabDeckRoot(
                     )
                     !settings.onboardingDone -> OnboardingScreen(shell, dashboard, Modifier.fillMaxSize())
                     certHost != null && ownsDetail && !splitDetail -> CertificatesScreen(certHost, onClose = { certHost = null }, modifier = Modifier.fillMaxSize())
-                    browserId != null && ownsDetail && !splitDetail -> {
-                        val service = services.firstOrNull { it.id == browserId }
+                    liveBrowserId != null && ownsDetail && !splitDetail -> {
+                        val service = services.firstOrNull { it.id == liveBrowserId }
                         if (service == null) {
                             Text("That service is gone", modifier = Modifier.padding(16.dp))
                         } else {
@@ -307,8 +313,8 @@ fun LabDeckRoot(
                             )
                         }
                     }
-                    historyId != null && ownsDetail && !splitDetail -> {
-                        val service = services.firstOrNull { it.id == historyId }
+                    liveHistoryId != null && ownsDetail && !splitDetail -> {
+                        val service = services.firstOrNull { it.id == liveHistoryId }
                         if (service == null) {
                             Text("That service is gone", modifier = Modifier.padding(16.dp))
                         } else {
@@ -340,13 +346,15 @@ fun LabDeckRoot(
                                         onGridChange = shell::setServicesGrid,
                                         onClearRecents = dashboard::clearRecents,
                                         onOpen = { service ->
-                                            dashboard.markOpened(service.id)
-                                            browserId = service.id
+                                            if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(service.id, settings.demoMode)) {
+                                                dashboard.markOpened(service.id)
+                                                browserId = service.id
+                                            }
                                         },
                                         onEdit = { editorId = it },
                                         onToggleFavorite = { dashboard.setFavorite(it, !it.favorite) },
                                         onMoveFavorite = { from, to -> dashboard.moveFavorite(services, from, to) },
-                                        onHistory = { historyId = it.id },
+                                        onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it.id, settings.demoMode)) historyId = it.id },
                                         samples = samples,
                                         onAdd = { editorId = "new" },
                                     )
@@ -355,10 +363,12 @@ fun LabDeckRoot(
                                         onAdd = { editorId = "new" },
                                         onEdit = { editorId = it },
                                         onOpen = {
-                                            dashboard.markOpened(it)
-                                            browserId = it
+                                            if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) {
+                                                dashboard.markOpened(it)
+                                                browserId = it
+                                            }
                                         },
-                                        onHistory = { historyId = it },
+                                        onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) historyId = it },
                                         samples = samples,
                                     )
                                 }
@@ -367,8 +377,8 @@ fun LabDeckRoot(
                             Box(Modifier.weight(1f).fillMaxHeight()) {
                                 when {
                                     certHost != null -> CertificatesScreen(certHost, onClose = { certHost = null })
-                                    browserId != null -> {
-                                        val service = services.firstOrNull { it.id == browserId }
+                                    liveBrowserId != null -> {
+                                        val service = services.firstOrNull { it.id == liveBrowserId }
                                         if (service == null) Text("That service is gone") else BrowserScreen(
                                             service = service,
                                             gate = container.gate,
@@ -387,8 +397,8 @@ fun LabDeckRoot(
                                 sessions = sessions,
                                         )
                                     }
-                                    historyId != null -> {
-                                        val service = services.firstOrNull { it.id == historyId }
+                                    liveHistoryId != null -> {
+                                        val service = services.firstOrNull { it.id == liveHistoryId }
                                         if (service == null) Text("That service is gone") else HistoryScreen(service, historySamples, historyHours, historyDays, { historyId = null })
                                     }
                                     editorId != null -> ServiceEditorScreen(services.firstOrNull { it.id == editorId }, dashboard, { editorId = null })
@@ -408,20 +418,22 @@ fun LabDeckRoot(
                             onGridChange = shell::setServicesGrid,
                             onClearRecents = dashboard::clearRecents,
                             onOpen = { service ->
-                                dashboard.markOpened(service.id)
-                                scope.launch {
-                                    val decision = withContext(Dispatchers.IO) { launchDecision(container.gate, service.url) }
-                                    if (!decision.allowed) {
-                                        val key = dev.heems.labdeck.net.tls.HostKey.from(service.url)
-                                        container.recordBlocked(key?.host ?: decision.host, key?.port ?: 0, decision.reason, "webview")
+                                if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(service.id, settings.demoMode)) {
+                                    dashboard.markOpened(service.id)
+                                    scope.launch {
+                                        val decision = withContext(Dispatchers.IO) { launchDecision(container.gate, service.url) }
+                                        if (!decision.allowed) {
+                                            val key = dev.heems.labdeck.net.tls.HostKey.from(service.url)
+                                            container.recordBlocked(key?.host ?: decision.host, key?.port ?: 0, decision.reason, "webview")
+                                        }
+                                        browserId = service.id
                                     }
-                                    browserId = service.id
                                 }
                             },
                             onEdit = { editorId = it },
                             onToggleFavorite = { dashboard.setFavorite(it, !it.favorite) },
                             onMoveFavorite = { from, to -> dashboard.moveFavorite(services, from, to) },
-                            onHistory = { historyId = it.id },
+                            onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it.id, settings.demoMode)) historyId = it.id },
                             samples = samples,
                             onAdd = { editorId = "new" },
                             modifier = Modifier.fillMaxWidth(),
@@ -430,10 +442,12 @@ fun LabDeckRoot(
                             onAdd = { editorId = "new" },
                             onEdit = { editorId = it },
                             onOpen = {
-                                dashboard.markOpened(it)
-                                browserId = it
+                                if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) {
+                                    dashboard.markOpened(it)
+                                    browserId = it
+                                }
                             },
-                            onHistory = { historyId = it },
+                            onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) historyId = it },
                             samples = samples,
                             modifier = Modifier.fillMaxWidth(),
                         )
