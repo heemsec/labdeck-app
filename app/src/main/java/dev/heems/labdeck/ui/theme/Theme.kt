@@ -4,10 +4,13 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -57,8 +60,16 @@ fun LabDeckTheme(
             colorScheme = colorScheme,
             typography = LabDeckTypography,
             shapes = LabDeckShapes,
-            content = content,
-        )
+        ) {
+            // MaterialTheme does not set LocalContentColor. Without this Surface,
+            // Text defaults to black and disappears on the dark lock screen.
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = colorScheme.background,
+                contentColor = colorScheme.onBackground,
+                content = content,
+            )
+        }
     }
 }
 

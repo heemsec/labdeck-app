@@ -269,6 +269,14 @@ Build: `./gradlew assembleDebug assembleRelease bundleRelease lint testDebugUnit
 
 Local verification: 474 debug tests and 471 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. Throwaway-key signing checks: 12 passed, including a v3-only APK success and rejections for unsigned, tampered, wrong-key, v1-only, unsigned AAB entries, and an AAB signed with the app-signing key.
 
+## 2026-12-27 — Lock screen and dashboard display fixes
+
+The lock screen title and body used Compose's default black content color, so they disappeared on the dark background. `LabDeckTheme` now wraps content in a `Surface` with the background and on-background colors, and the lock screen adds safe-drawing padding. The dashboard header no longer repeats Away, and status chips summarize each status with a count. Service cards top-align the icon, keep the full name, and fill the list pane. The phone Dashboard label stays on one line, including at a larger font scale. The sample banner and the list sit in one column, so the tagline is not covered. App lock still hides the rest of the UI, and `FLAG_SECURE` stays on.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 490 debug tests and 487 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. Robolectric native-graphics screenshots of the lock screen and sample dashboard were checked at phone, unfolded, and tablet sizes in dark and light themes, plus the phone dashboard at font scale 1.3.
+
 ## 2026-12-27 — Phase 7: tools and security
 
 Tools vet a target through LanGate and connect only to the addresses it already approved. The blocked-request log stores host, port, reason, and source, keeps 5,000 rows or 30 days, and can be cleared. App lock uses a strong biometric or the device credential, starts locked, and locks again after five minutes in the background. Screenshots are blocked by default. Export containers use Argon2id and AES-256-GCM. Crash reports use the Sentry Android SDK, stay off by default, and a debug build has no DSN. Nick approved the crash-reporting defaults on 2026-12-12. The approved wording is in `SPEC.md`.
@@ -318,3 +326,27 @@ Profiles that are still loaded are recorded and deleted on the next cold start, 
 ### Verification
 
 `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`.
+
+## 2026-12-27 — Display fixes before release
+
+Navigation labels follow the system font scale. Each label is measured against its slot. If any destination would clip or break, the bar or rail hides the text and the icon keeps the TalkBack name. The lock screen scrolls, so Unlock stays reachable on a short window and at font scale 2.0. Services grid tiles are at least 136 dp wide, and names wrap to two lines. List and Clear recents share one toolbar row. Two panes still start at 800 dp by 480 dp. With no hinge, the list and detail panes split the remaining width evenly. List and detail panes clip to their bounds. The 1280x800 tablet captures do not show a second "Select a service" title at the top edge. Sample mode, the session lock, and `FLAG_SECURE` are unchanged.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 501 debug tests and 498 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. `DisplayLayoutTest` rendered phone, 320 dp, short, unfolded, and tablet sizes, including font scale 2.0.
+
+## 2026-12-27 — Navigation labels and lock screen centering
+
+Destination names stay visible on 320 dp, 360 dp, and 411 dp phones, and on the tablet rail, including font scales 1.3 and 2.0. The bar uses the width left after horizontal system insets. If a label does not fit an equal slot, the item keeps the full name and the bar wraps to another row. The rail grows past 80 dp when the longest label needs it. Labels use `labelLarge` and follow the system font scale. The lock screen centers its content on windows 600 dp and wider. Sample mode, the session lock, and `FLAG_SECURE` are unchanged.
+
+Build: `./gradlew testDebugUnitTest testReleaseUnitTest lintDebug`.
+
+Local verification: 511 debug tests and 508 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. `DisplayLayoutTest` checks that each destination label is painted and unclipped at 320 dp, 360 dp, and 411 dp, and on the tablet rail, at font scales 1.0, 1.3, and 2.0.
+
+## 2026-12-27 — Custom rail hide and scroll
+
+The custom rail hides while a single-pane browser is open. It scrolls vertically on a short window, and each destination keeps its full size. Bottom-bar row packing counts the icon pill width. Custom navigation groups are selectable so TalkBack can announce position. Labels stay visible and follow the system font scale. App lock, `FLAG_SECURE`, sample mode, and the two-pane rule are unchanged.
+
+Build: `./gradlew testDebugUnitTest testReleaseUnitTest lintDebug`.
+
+Local verification: 514 debug tests and 511 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints.

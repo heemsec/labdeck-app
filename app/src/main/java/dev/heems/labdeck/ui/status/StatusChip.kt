@@ -26,7 +26,7 @@ import dev.heems.labdeck.ui.theme.LabDeckDesign
 import dev.heems.labdeck.ui.theme.LabDeckStatusColors
 
 @Composable
-fun StatusChip(status: Status, modifier: Modifier = Modifier) {
+fun StatusChip(status: Status, modifier: Modifier = Modifier, count: Int? = null) {
     val palette = LabDeckDesign.status
     val colors = colorsFor(status, palette)
     val shape = when (status) {
@@ -77,9 +77,11 @@ fun StatusChip(status: Status, modifier: Modifier = Modifier) {
             modifier = Modifier.size(14.dp),
         )
         Text(
-            text = word,
+            text = if (count == null) word else "$count $word",
             color = colors.foreground,
             style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

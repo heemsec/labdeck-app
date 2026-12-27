@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -34,10 +35,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -83,103 +86,107 @@ fun DashboardScreen(
             delay(30_000)
         }
     }
-    if (demo) {
-        Text(
-            stringResource(R.string.sample_banner),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(16.dp),
-        )
-    }
     val shown = if (demo) {
         dev.heems.labdeck.data.SampleCatalog.services(container.applicationContext)
     } else {
         services
     }
-    if (shown.isEmpty()) {
-        Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            SectionMessage(
-                title = stringResource(R.string.nav_dashboard),
-                body = stringResource(R.string.dashboard_empty),
-                icon = painterResource(R.drawable.ic_dashboard),
-                modifier = Modifier.weight(1f),
+    Column(modifier.fillMaxSize()) {
+        if (demo) {
+            Text(
+                stringResource(R.string.sample_banner),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             )
-            TextButton(onClick = onAdd, modifier = Modifier.padding(bottom = 24.dp)) {
-                Text(stringResource(R.string.dashboard_add))
-            }
         }
-        return
-    }
-    val latest = if (demo) {
-        dev.heems.labdeck.data.SampleCatalog.results(shown)
-    } else {
-        results.associateBy { it.targetId }
-    }
-    var sampleDetail by rememberSaveable { mutableStateOf<String?>(null) }
-    val sampleService = shown.firstOrNull { it.id == sampleDetail }
-    PullToRefreshBox(
-        isRefreshing = phase.checking,
-        onRefresh = { if (!demo) model.refresh() },
-        modifier = modifier.fillMaxSize(),
-    ) {
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-                val resumeTick = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-                androidx.compose.runtime.DisposableEffect(owner) {
-                    val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-                        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick.intValue++
+        if (shown.isEmpty()) {
+            Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                SectionMessage(
+                    title = stringResource(R.string.nav_dashboard),
+                    body = stringResource(R.string.dashboard_empty),
+                    icon = painterResource(R.drawable.ic_dashboard),
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onAdd, modifier = Modifier.padding(bottom = 24.dp)) {
+                    Text(stringResource(R.string.dashboard_add))
+                }
+            }
+        } else {
+            val latest = if (demo) {
+                dev.heems.labdeck.data.SampleCatalog.results(shown)
+            } else {
+                results.associateBy { it.targetId }
+            }
+            var sampleDetail by rememberSaveable { mutableStateOf<String?>(null) }
+            val sampleService = shown.firstOrNull { it.id == sampleDetail }
+            PullToRefreshBox(
+                isRefreshing = phase.checking,
+                onRefresh = { if (!demo) model.refresh() },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    item {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                        val resumeTick = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                        androidx.compose.runtime.DisposableEffect(owner) {
+                            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick.intValue++
+                            }
+                            owner.lifecycle.addObserver(observer)
+                            onDispose { owner.lifecycle.removeObserver(observer) }
+                        }
+                        val alertsOn = androidx.compose.runtime.remember(resumeTick.intValue) {
+                            dev.heems.labdeck.checks.alertsEnabled(context)
+                        }
+                        if (!alertsOn) {
+                            TextButton(onClick = {
+                                context.startActivity(
+                                    android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+                                )
+                            }) { Text("Alerts are off") }
+                        }
                     }
-                    owner.lifecycle.addObserver(observer)
-                    onDispose { owner.lifecycle.removeObserver(observer) }
-                }
-                val alertsOn = androidx.compose.runtime.remember(resumeTick.intValue) {
-                    dev.heems.labdeck.checks.alertsEnabled(context)
-                }
-                if (!alertsOn) {
-                    TextButton(onClick = {
-                        context.startActivity(
-                            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+                    renewal?.let { notice ->
+                        item { Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth()) }
+                    }
+                    item { HealthHeader(shown, latest, phase, onAdd, Modifier.fillMaxWidth()) }
+                    val groups = shown.groupBy { it.groupName }.toSortedMap()
+                    items(groups.keys.toList(), key = { it }) { group ->
+                        GroupSection(
+                            name = group,
+                            services = groups.getValue(group).sortedWith(compareBy<ServiceEntity> { statusOf(latest[it.id]) != Status.DOWN }.thenBy { it.sortOrder }),
+                            latest = latest,
+                            onEdit = onEdit,
+                            onOpen = { id ->
+                                if (dev.heems.labdeck.data.SampleCatalog.isSample(id)) sampleDetail = id else onOpen(id)
+                            },
+                            onHistory = onHistory,
+                            samples = samples,
+                            onRecheck = model::recheck,
+                            onDelete = model::delete,
+                            sample = demo,
                         )
-                    }) { Text("Alerts are off") }
+                    }
                 }
             }
-            renewal?.let { notice ->
-                item { Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth()) }
-            }
-            item { HealthHeader(shown, latest, phase, onAdd, Modifier.fillMaxWidth()) }
-            val groups = shown.groupBy { it.groupName }.toSortedMap()
-            items(groups.keys.toList(), key = { it }) { group ->
-                GroupSection(
-                    name = group,
-                    services = groups.getValue(group).sortedWith(compareBy<ServiceEntity> { statusOf(latest[it.id]) != Status.DOWN }.thenBy { it.sortOrder }),
-                    latest = latest,
-                    onEdit = onEdit,
-                    onOpen = { id ->
-                        if (dev.heems.labdeck.data.SampleCatalog.isSample(id)) sampleDetail = id else onOpen(id)
+            sampleService?.let { service ->
+                AlertDialog(
+                    onDismissRequest = { sampleDetail = null },
+                    title = { Text(service.name) },
+                    text = {
+                        Text("${service.url}\n${stringResource(R.string.sample_detail)}")
                     },
-                    onHistory = onHistory,
-                    samples = samples,
-                    onRecheck = model::recheck,
-                    onDelete = model::delete,
-                    sample = demo,
+                    confirmButton = { TextButton(onClick = { sampleDetail = null }) { Text("OK") } },
                 )
             }
         }
-    }
-    sampleService?.let { service ->
-        AlertDialog(
-            onDismissRequest = { sampleDetail = null },
-            title = { Text(service.name) },
-            text = {
-                Text("${service.url}\n${stringResource(R.string.sample_detail)}")
-            },
-            confirmButton = { TextButton(onClick = { sampleDetail = null }) { Text("OK") } },
-        )
     }
 }
 
@@ -193,34 +200,59 @@ private fun HealthHeader(
     modifier: Modifier = Modifier,
 ) {
     val up = services.count { statusOf(latest[it.id]).let { status -> status == Status.UP || status == Status.SLOW } }
+    val summary = dashboardStatusSummary(services.map { statusOf(latest[it.id]) })
+    val stacked = LocalDensity.current.fontScale > 1.3f
     Surface(shape = LabDeckLargeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (showsTagline(Brand.TAGLINE)) {
-                Text(Brand.TAGLINE, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    Brand.TAGLINE,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("$up / ${services.size}", style = LabDeckType.dataLarge, color = MaterialTheme.colorScheme.onSurface)
-                Column(Modifier.weight(1f)) {
-                    Text(verdict(up, services.size, phase), style = MaterialTheme.typography.titleSmall)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (phase.permitted && !phase.home) {
-                            Icon(painterResource(R.drawable.ic_wifi_off), contentDescription = null, modifier = Modifier.size(14.dp))
-                        }
-                        Text(when {
-                            !phase.permitted -> stringResource(R.string.dashboard_permission)
-                            phase.home -> stringResource(R.string.dashboard_home)
-                            else -> stringResource(R.string.dashboard_away)
-                        }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("$up / ${services.size}", style = LabDeckType.dataLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(verdict(up, services.size), style = MaterialTheme.typography.titleSmall)
+                    LocationLine(phase)
+                    TextButton(onClick = onAdd) { Text(stringResource(R.string.dashboard_add)) }
                 }
-                TextButton(onClick = onAdd) { Text(stringResource(R.string.dashboard_add)) }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("$up / ${services.size}", style = LabDeckType.dataLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Column(Modifier.weight(1f)) {
+                        Text(verdict(up, services.size), style = MaterialTheme.typography.titleSmall)
+                        LocationLine(phase)
+                    }
+                    TextButton(onClick = onAdd) { Text(stringResource(R.string.dashboard_add)) }
+                }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                services.forEach { service ->
-                    StatusChip(statusOf(latest[service.id]))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                summary.forEach { (status, count) ->
+                    StatusChip(status, count = count)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LocationLine(phase: CheckPhase) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (phase.permitted && !phase.home) {
+            Icon(painterResource(R.drawable.ic_wifi_off), contentDescription = null, modifier = Modifier.size(14.dp))
+        }
+        Text(
+            when {
+                !phase.permitted -> stringResource(R.string.dashboard_permission)
+                phase.home -> stringResource(R.string.dashboard_home)
+                else -> stringResource(R.string.dashboard_away)
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -238,7 +270,7 @@ private fun GroupSection(
     sample: Boolean = false,
 ) {
     var open by rememberSaveable(name) { mutableStateOf(true) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Icon(painterResource(groupIcon(name)), null, Modifier.size(20.dp))
             Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 8.dp).weight(1f))
@@ -278,32 +310,51 @@ private fun ServiceCard(
     ) {
         val attention = if (service.needsAttention) ", needs attention" else ""
         val spoken = "${service.name}$attention, status ${status.name.lowercase().replaceFirstChar { it.uppercase() }}, ${latency(result)}"
-        Row(
-            Modifier
-                .combinedClickable(onClick = { onOpen(service.id) }, onLongClick = { menu = true })
-                .semantics(mergeDescendants = true) { contentDescription = spoken }
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            ServiceMark(service.iconKey, service.name, serviceId = service.id, serviceUrl = service.url)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(service.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                if (service.needsAttention) Text(stringResource(R.string.needs_attention), style = MaterialTheme.typography.bodySmall)
-                Text(latency(result), style = LabDeckType.dataMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                Sparkline(samples, status, onClick = if (sample) null else ({ onHistory(service.id) }))
-            }
-            StatusChip(status)
-            IconButton(onClick = { menu = true }) {
-                Icon(painterResource(R.drawable.ic_settings), contentDescription = "Service actions")
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Open") }, onClick = { menu = false; onOpen(service.id) })
-                    if (!sample) {
-                        DropdownMenuItem(text = { Text("History") }, onClick = { menu = false; onHistory(service.id) })
-                        DropdownMenuItem(text = { Text("Recheck") }, onClick = { menu = false; onRecheck(service.id) })
-                        DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit(service.id) })
-                        DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete(service.id) })
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val compact = maxWidth < 360.dp || LocalDensity.current.fontScale >= 1.3f
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(onClick = { onOpen(service.id) }, onLongClick = { menu = true })
+                    .semantics(mergeDescendants = true) { contentDescription = spoken }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ServiceMark(service.iconKey, service.name, serviceId = service.id, serviceUrl = service.url)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            service.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (!compact) StatusChip(status)
+                    }
+                    if (service.needsAttention) Text(stringResource(R.string.needs_attention), style = MaterialTheme.typography.bodySmall)
+                    Text(latency(result), style = LabDeckType.dataMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (compact) StatusChip(status)
+                    if (samples.count { it != null } >= 2) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        Sparkline(samples, status, onClick = if (sample) null else ({ onHistory(service.id) }))
+                    }
+                }
+                IconButton(onClick = { menu = true }) {
+                    Icon(painterResource(R.drawable.ic_settings), contentDescription = "Service actions")
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Open") }, onClick = { menu = false; onOpen(service.id) })
+                        if (!sample) {
+                            DropdownMenuItem(text = { Text("History") }, onClick = { menu = false; onHistory(service.id) })
+                            DropdownMenuItem(text = { Text("Recheck") }, onClick = { menu = false; onRecheck(service.id) })
+                            DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit(service.id) })
+                            DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete(service.id) })
+                        }
                     }
                 }
             }
@@ -311,16 +362,23 @@ private fun ServiceCard(
     }
 }
 
-private fun statusOf(result: CheckResultEntity?): Status =
+internal fun statusOf(result: CheckResultEntity?): Status =
     result?.status?.let { runCatching { Status.valueOf(it) }.getOrNull() } ?: Status.UNKNOWN
 
 private fun latency(result: CheckResultEntity?): String =
     result?.latencyMs?.let { "$it ms" } ?: "—"
 
-private fun verdict(up: Int, total: Int, phase: CheckPhase): String = when {
-    !phase.permitted || (!phase.home && !phase.vpn) -> "Away"
-    up == total -> "All systems up"
+internal fun verdict(up: Int, total: Int): String = when {
+    total > 0 && up == total -> "All systems up"
     else -> "${total - up} not up"
+}
+
+internal fun dashboardStatusSummary(statuses: List<Status>): List<Pair<Status, Int>> {
+    val order = listOf(Status.DOWN, Status.SLOW, Status.UNKNOWN, Status.UP)
+    return order.mapNotNull { status ->
+        val count = statuses.count { it == status }
+        if (count == 0) null else status to count
+    }
 }
 
 private fun groupIcon(name: String): Int = when (name.lowercase()) {

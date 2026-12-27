@@ -135,9 +135,9 @@
    },
    "expected": {
     "kind": "GRID",
-    "columns": 4,
-    "cellWidthDp": 101.9,
-    "tileHeightDp": 104,
+    "columns": 3,
+    "cellWidthDp": 139.8,
+    "tileHeightDp": 128,
     "padDp": 16,
     "gapDp": 12
    }
@@ -152,9 +152,9 @@
    },
    "expected": {
     "kind": "GRID",
-    "columns": 3,
-    "cellWidthDp": 101.3,
-    "tileHeightDp": 104,
+    "columns": 2,
+    "cellWidthDp": 158.0,
+    "tileHeightDp": 128,
     "padDp": 16,
     "gapDp": 12
    }
@@ -169,9 +169,9 @@
    },
    "expected": {
     "kind": "GRID",
-    "columns": 3,
-    "cellWidthDp": 114.7,
-    "tileHeightDp": 104,
+    "columns": 2,
+    "cellWidthDp": 178.0,
+    "tileHeightDp": 128,
     "padDp": 16,
     "gapDp": 12
    }
@@ -186,9 +186,9 @@
    },
    "expected": {
     "kind": "GRID",
-    "columns": 5,
-    "cellWidthDp": 107.2,
-    "tileHeightDp": 104,
+    "columns": 4,
+    "cellWidthDp": 137.0,
+    "tileHeightDp": 128,
     "padDp": 20,
     "gapDp": 12
    }
@@ -203,9 +203,9 @@
    },
    "expected": {
     "kind": "GRID",
-    "columns": 5,
-    "cellWidthDp": 116.8,
-    "tileHeightDp": 104,
+    "columns": 4,
+    "cellWidthDp": 149.0,
+    "tileHeightDp": 128,
     "padDp": 20,
     "gapDp": 12
    }
@@ -220,9 +220,9 @@
    },
    "expected": {
     "kind": "GRID",
-    "columns": 3,
-    "cellWidthDp": 98.3,
-    "tileHeightDp": 104,
+    "columns": 2,
+    "cellWidthDp": 153.5,
+    "tileHeightDp": 128,
     "padDp": 16,
     "gapDp": 12
    }
@@ -254,9 +254,9 @@
    },
    "expected": {
     "kind": "GRID",
-    "columns": 4,
-    "cellWidthDp": 101.9,
-    "tileHeightDp": 104,
+    "columns": 3,
+    "cellWidthDp": 139.8,
+    "tileHeightDp": 128,
     "padDp": 16,
     "gapDp": 12
    }
@@ -322,9 +322,9 @@
    },
    "expected": {
     "kind": "GRID",
-    "columns": 2,
-    "cellWidthDp": 128.0,
-    "tileHeightDp": 104,
+    "columns": 1,
+    "cellWidthDp": 268.0,
+    "tileHeightDp": 128,
     "padDp": 16,
     "gapDp": 12
    }
@@ -339,9 +339,9 @@
    },
    "expected": {
     "kind": "GRID",
-    "columns": 2,
-    "cellWidthDp": 98.0,
-    "tileHeightDp": 104,
+    "columns": 1,
+    "cellWidthDp": 208.0,
+    "tileHeightDp": 128,
     "padDp": 16,
     "gapDp": 12
    }
@@ -358,7 +358,7 @@
     "kind": "GRID",
     "columns": 1,
     "cellWidthDp": 168.0,
-    "tileHeightDp": 104,
+    "tileHeightDp": 128,
     "padDp": 16,
     "gapDp": 12
    }
@@ -438,8 +438,8 @@
    "expected": {
     "twoPane": true,
     "nav": "RAIL",
-    "launcherPaneDp": 392,
-    "detailPaneDp": 436.6
+    "launcherPaneDp": 414.3,
+    "detailPaneDp": 414.3
    }
   },
   {
@@ -498,8 +498,8 @@
    "expected": {
     "twoPane": true,
     "nav": "RAIL",
-    "launcherPaneDp": 351,
-    "detailPaneDp": 379.7
+    "launcherPaneDp": 365.3,
+    "detailPaneDp": 365.4
    }
   },
   {
@@ -558,8 +558,8 @@
    "expected": {
     "twoPane": true,
     "nav": "RAIL",
-    "launcherPaneDp": 336,
-    "detailPaneDp": 360.0
+    "launcherPaneDp": 348.0,
+    "detailPaneDp": 348.0
    }
   },
   {
@@ -759,7 +759,7 @@
    "id": "search-diacritics",
    "kind": "search",
    "input": {
-    "query": "jéllyfin"
+    "query": "j\u00e9llyfin"
    },
    "expected": [
     [
@@ -1065,9 +1065,9 @@
    "id": "mono-02",
    "kind": "monogram",
    "input": {
-    "name": "éclair"
+    "name": "\u00e9clair"
    },
-   "expected": "É"
+   "expected": "\u00c9"
   },
   {
    "id": "mono-03",
@@ -1089,7 +1089,7 @@
    "id": "mono-05",
    "kind": "monogram",
    "input": {
-    "name": "ß-box"
+    "name": "\u00df-box"
    },
    "expected": "S"
   },
@@ -1097,9 +1097,9 @@
    "id": "mono-06",
    "kind": "monogram",
    "input": {
-    "name": "•••"
+    "name": "\u2022\u2022\u2022"
    },
-   "expected": "•"
+   "expected": "\u2022"
   },
   {
    "id": "mono-07",
@@ -1107,13 +1107,13 @@
    "input": {
     "name": ""
    },
-   "expected": "•"
+   "expected": "\u2022"
   },
   {
    "id": "mono-08",
    "kind": "monogram",
    "input": {
-    "name": "🏠 Home"
+    "name": "\ud83c\udfe0 Home"
    },
    "expected": "H"
   },
@@ -1121,7 +1121,7 @@
    "id": "mono-09",
    "kind": "monogram",
    "input": {
-    "name": "²fa"
+    "name": "\u00b2fa"
    },
    "expected": "F"
   },
@@ -1129,17 +1129,17 @@
    "id": "mono-10",
    "kind": "monogram",
    "input": {
-    "name": "İstanbul"
+    "name": "\u0130stanbul"
    },
-   "expected": "İ"
+   "expected": "\u0130"
   },
   {
    "id": "mono-11",
    "kind": "monogram",
    "input": {
-    "name": "ホーム"
+    "name": "\u30db\u30fc\u30e0"
    },
-   "expected": "ホ"
+   "expected": "\u30db"
   },
   {
    "id": "fresh-none",

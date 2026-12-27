@@ -3,9 +3,13 @@ package dev.heems.labdeck.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.ui.certs.CertificatesScreen
 import dev.heems.labdeck.ui.panes.PaneChoice
@@ -17,7 +21,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -32,6 +39,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import dev.heems.labdeck.ui.navigation.LabDeckNavigationBar
+import dev.heems.labdeck.ui.navigation.LabDeckNavigationRail
+import dev.heems.labdeck.ui.navigation.rememberNavigationLayoutMetrics
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.heems.labdeck.ui.browser.BrowserSessionModel
 import androidx.compose.ui.Modifier
@@ -141,7 +151,9 @@ fun LabDeckRoot(
             null -> Unit
         }
     }
-    val pane = rememberLabDeckPane()
+    val navLabels = Destination.entries.associateWith { stringResource(it.titleRes()) }
+    val navMetrics = rememberNavigationLayoutMetrics(Destination.entries.map { navLabels.getValue(it) })
+    val pane = rememberLabDeckPane(navMetrics.railWidthDp)
     val paneDirective = rememberLabDeckPaneDirective(pane)
     val destination = Destination.valueOf(destinationName)
     val sessions = viewModel<BrowserSessionModel>().sessions
@@ -185,14 +197,42 @@ fun LabDeckRoot(
             dev.heems.labdeck.security.applySecureWindow(window, settings.flagSecure, secrets, settings.appLock)
         }
         if (locked) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.Center,
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding(),
             ) {
-                Text(stringResource(dev.heems.labdeck.R.string.lock_title), style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(dev.heems.labdeck.R.string.lock_body), style = MaterialTheme.typography.bodyLarge)
-                androidx.compose.material3.Button(onClick = onUnlock) {
-                    Text(stringResource(dev.heems.labdeck.R.string.lock_unlock))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = if (maxWidth >= 600.dp) {
+                        androidx.compose.ui.Alignment.CenterHorizontally
+                    } else {
+                        androidx.compose.ui.Alignment.Start
+                    },
+                ) {
+                    Column(
+                        modifier = Modifier.widthIn(max = 420.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            stringResource(dev.heems.labdeck.R.string.lock_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            stringResource(dev.heems.labdeck.R.string.lock_body),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        androidx.compose.material3.Button(onClick = onUnlock) {
+                            Text(stringResource(dev.heems.labdeck.R.string.lock_unlock))
+                        }
+                    }
                 }
             }
             return@LabDeckTheme
@@ -219,45 +259,8 @@ fun LabDeckRoot(
         androidx.compose.runtime.LaunchedEffect(hideBar) {
             if (hideBar) navState.hide() else navState.show()
         }
-        NavigationSuiteScaffold(
-            layoutType = labDeckNavigationSuiteType(pane),
-            state = navState,
-            containerColor = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            navigationSuiteColors = NavigationSuiteDefaults.colors(
-                navigationBarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                navigationRailContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-            navigationSuiteItems = {
-                Destination.entries.forEach { item ->
-                    val selected = destination == item
-                    item(
-                        selected = selected,
-                        onClick = { destinationName = item.name },
-                        icon = {
-                            Icon(
-                                painter = painterResource(
-                                    if (selected) item.filledIcon() else item.outlinedIcon(),
-                                ),
-                                contentDescription = null,
-                            )
-                        },
-                        label = {
-                            val label = stringResource(item.titleRes())
-                            Text(
-                                text = label,
-                                style = if (selected) {
-                                    MaterialTheme.typography.titleMedium
-                                } else {
-                                    MaterialTheme.typography.labelLarge
-                                },
-                            )
-                        },
-                        colors = itemColors,
-                    )
-                }
-            },
-        ) {
+        val useStandardNav = if (pane.nav == "BAR") navMetrics.barSlotsFit else navMetrics.railFits
+        val content: @Composable () -> Unit = {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -336,7 +339,7 @@ fun LabDeckRoot(
                     )
                     else -> if (splitDetail) {
                         Row(Modifier.fillMaxSize()) {
-                            Box(Modifier.width(pane.listDp.dp).fillMaxHeight()) {
+                            Box(Modifier.width(pane.listDp.dp).fillMaxHeight().clipToBounds()) {
                                 if (destination == Destination.Services) {
                                     ServicesScreen(
                                         services = services,
@@ -370,11 +373,12 @@ fun LabDeckRoot(
                                         },
                                         onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) historyId = it },
                                         samples = samples,
+                                        modifier = Modifier.fillMaxSize(),
                                     )
                                 }
                             }
                             Box(Modifier.width(pane.spacerDp.dp))
-                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
                                 when {
                                     certHost != null -> CertificatesScreen(certHost, onClose = { certHost = null })
                                     liveBrowserId != null -> {
@@ -449,7 +453,7 @@ fun LabDeckRoot(
                             },
                             onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) historyId = it },
                             samples = samples,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxSize(),
                         )
                         Destination.Devices -> DevicesScreen(onOpenUrl = { linkUrl = it }, modifier = Modifier.fillMaxWidth())
                         Destination.Tools -> ToolsScreen(Modifier.fillMaxWidth())
@@ -472,6 +476,71 @@ fun LabDeckRoot(
                         )
                     }
                 }
+            }
+        }
+        if (useStandardNav) {
+            NavigationSuiteScaffold(
+                layoutType = labDeckNavigationSuiteType(pane),
+                state = navState,
+                containerColor = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                navigationSuiteColors = NavigationSuiteDefaults.colors(
+                    navigationBarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    navigationRailContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+                navigationSuiteItems = {
+                    Destination.entries.forEach { item ->
+                        val selected = destination == item
+                        val label = navLabels.getValue(item)
+                        item(
+                            selected = selected,
+                            onClick = { destinationName = item.name },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(
+                                        if (selected) item.filledIcon() else item.outlinedIcon(),
+                                    ),
+                                    contentDescription = null,
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            },
+                            colors = itemColors,
+                        )
+                    }
+                },
+            ) {
+                content()
+            }
+        } else if (pane.nav == "BAR") {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+                if (!hideBar) {
+                    LabDeckNavigationBar(
+                        selected = destination,
+                        labels = navLabels,
+                        onSelect = { destinationName = it.name },
+                        metrics = navMetrics,
+                    )
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxSize()) {
+                if (!hideBar) {
+                    LabDeckNavigationRail(
+                        selected = destination,
+                        labels = navLabels,
+                        onSelect = { destinationName = it.name },
+                        railWidthDp = navMetrics.railWidthDp,
+                    )
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) { content() }
             }
         }
     }

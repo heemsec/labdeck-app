@@ -5,6 +5,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
@@ -96,17 +99,16 @@ fun ServicesScreen(
                 rankServices(services, query).firstOrNull()?.let { if (sample) sampleDetail = it else onOpen(it) }
             }),
         )
-        TextButton(onClick = { onGridChange(!grid) }, modifier = Modifier.padding(horizontal = 16.dp)) {
-            Text(if (grid) "List" else "Grid")
-        }
-        TextButton(onClick = onClearRecents, modifier = Modifier.padding(horizontal = 16.dp)) {
-            Text("Clear recents")
-        }
+        ServiceToolbar(
+            grid = grid,
+            onGridChange = onGridChange,
+            onClearRecents = onClearRecents,
+        )
         val font = androidx.compose.ui.platform.LocalDensity.current.fontScale
         val list = !grid || font >= 1.3f
         LazyVerticalGrid(
             modifier = Modifier.weight(1f),
-            columns = GridCells.Adaptive(if (list) 280.dp else 96.dp),
+            columns = GridCells.Adaptive(if (list) 280.dp else 136.dp),
                 contentPadding = PaddingValues(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -179,6 +181,27 @@ fun ServicesScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ServiceToolbar(
+    grid: Boolean,
+    onGridChange: (Boolean) -> Unit,
+    onClearRecents: () -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        TextButton(onClick = { onGridChange(!grid) }) {
+            Text(if (grid) "List" else "Grid")
+        }
+        TextButton(onClick = onClearRecents) {
+            Text("Clear recents")
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ServiceTile(
@@ -217,9 +240,20 @@ private fun ServiceTile(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ServiceMark(service.iconKey, service.name, serviceId = service.id, serviceUrl = service.url)
-            Text(service.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Text(
+                service.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (service.needsAttention) Text(stringResource(R.string.needs_attention), style = MaterialTheme.typography.bodySmall)
-            Text(serviceHost(service.url), style = LabDeckType.dataSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(
+                serviceHost(service.url),
+                style = LabDeckType.dataSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text("●", color = dot, style = MaterialTheme.typography.labelLarge)
             DropdownMenu(expanded = menuOpen, onDismissRequest = onDismiss) {
                 DropdownMenuItem(text = { Text("Copy URL") }, onClick = onCopy)

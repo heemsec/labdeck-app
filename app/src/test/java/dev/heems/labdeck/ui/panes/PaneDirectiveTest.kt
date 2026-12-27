@@ -36,7 +36,7 @@ class PaneDirectiveTest {
         val inner = labDeckPane(932.57, 704.0, false)
         assertTrue(inner.twoPane)
         assertEquals("RAIL", inner.nav)
-        assertEquals(392.0, inner.listDp, 0.1)
+        assertEquals(414.3, inner.listDp, 0.1)
         val cover = labDeckPane(475.43, 751.24, false)
         assertFalse(cover.twoPane)
         assertEquals("BAR", cover.nav)
@@ -91,7 +91,7 @@ class PaneDirectiveTest {
     @Test
     fun aSeparatingVerticalHingeMovesTheBoundaryAndAbsenceDoesNothing() {
         val plain = labDeckPane(1280.0, 800.0, tabletop = false, hinge = null)
-        assertEquals(400.0, plain.listDp, 0.1)
+        assertEquals(588.0, plain.listDp, 0.1)
         assertEquals(24, plain.spacerDp)
         val hinge = labDeckPane(1280.0, 800.0, tabletop = false, VerticalHinge(leftDp = 640.0, widthDp = 40.0))
         assertTrue(hinge.twoPane)
