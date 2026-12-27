@@ -105,11 +105,11 @@ fun gridLayout(paneWidthDp: Double, fontScale: Double = 1.0, mode: String = "AUT
     val kind = effectiveMode(mode, fontScale)
     val pad = if (paneWidthDp < 600) 16 else 20
     val gap = if (kind == "DENSE") 8 else 12
-    val min = when (kind) { "DENSE" -> 72; "LIST" -> 280; else -> 96 }
+    val min = when (kind) { "DENSE" -> 72; "LIST" -> 280; else -> 136 }
     val usable = paneWidthDp - 2 * pad
     val cols = max(1, ((usable + gap) / (min + gap)).toInt())
     val cell = (usable - gap * (cols - 1)) / cols
-    val height = when (kind) { "DENSE" -> 84; "LIST" -> 64; else -> 104 }
+    val height = when (kind) { "DENSE" -> 84; "LIST" -> 64; else -> 128 }
     return mapOf("kind" to kind, "columns" to cols, "cellWidthDp" to round1(cell), "tileHeightDp" to height, "padDp" to pad, "gapDp" to gap)
 }
 
@@ -118,7 +118,7 @@ fun paneLayout(width: Double, height: Double, tabletop: Boolean = false): Map<St
     val rail = if (bar) 0 else 80
     val two = width >= 800 && height >= 480 && !tabletop
     return if (two) {
-        val list = minOf(400.0, floor(0.42 * width + 0.5))
+        val list = dev.heems.labdeck.ui.panes.balancedListWidth(width, rail.toDouble(), 24.0)
         mapOf("twoPane" to true, "nav" to "RAIL", "launcherPaneDp" to list, "detailPaneDp" to round1(width - rail - 24 - list))
     } else {
         mapOf("twoPane" to false, "nav" to if (bar) "BAR" else "RAIL", "launcherPaneDp" to round1(width - rail), "detailPaneDp" to 0.0)

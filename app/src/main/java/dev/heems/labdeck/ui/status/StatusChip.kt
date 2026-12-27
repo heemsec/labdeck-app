@@ -81,6 +81,7 @@ fun StatusChip(status: Status, modifier: Modifier = Modifier, count: Int? = null
             color = colors.foreground,
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
+            softWrap = false,
         )
     }
 }

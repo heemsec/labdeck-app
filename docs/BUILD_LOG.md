@@ -326,3 +326,11 @@ Profiles that are still loaded are recorded and deleted on the next cold start, 
 ### Verification
 
 `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`.
+
+## 2026-12-27 — Display fixes before release
+
+Navigation labels follow the system font scale. Each label is measured against its slot. If any destination would clip or break, the bar or rail hides the text and the icon keeps the TalkBack name. The lock screen scrolls, so Unlock stays reachable on a short window and at font scale 2.0. Services grid tiles are at least 136 dp wide, and names wrap to two lines. List and Clear recents share one toolbar row. Two panes still start at 800 dp by 480 dp. With no hinge, the list and detail panes split the remaining width evenly. List and detail panes clip to their bounds. The 1280x800 tablet captures do not show a second "Select a service" title at the top edge. Sample mode, the session lock, and `FLAG_SECURE` are unchanged.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 501 debug tests and 498 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. `DisplayLayoutTest` rendered phone, 320 dp, short, unfolded, and tablet sizes, including font scale 2.0.

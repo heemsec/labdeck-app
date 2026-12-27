@@ -30,11 +30,11 @@ class PaneHingeUiTest {
     val rules: RuleChain = RuleChain.outerRule(publisher).around(compose)
 
     @Test
-    fun noFoldingFeatureKeepsTheListAtFortyTwoPercent() {
+    fun noFoldingFeatureKeepsABalancedListPane() {
         showSplit()
         publisher.overrideWindowLayoutInfo(TestFolds.empty())
         compose.waitForIdle()
-        compose.onNodeWithTag("list").assertWidthIsEqualTo(400.dp)
+        compose.onNodeWithTag("list").assertWidthIsEqualTo(588.dp)
         compose.onNodeWithTag("gap").assertWidthIsEqualTo(24.dp)
     }
 

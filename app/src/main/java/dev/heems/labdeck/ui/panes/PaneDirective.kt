@@ -21,7 +21,6 @@ import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowLayoutInfo
 import kotlin.math.floor
-import kotlin.math.min
 
 const val TWO_PANE_MIN_WIDTH_DP = 800.0
 const val TWO_PANE_MIN_HEIGHT_DP = 480.0
@@ -50,8 +49,8 @@ fun labDeckPane(
     val two = layoutKnown && widthDp >= TWO_PANE_MIN_WIDTH_DP && heightDp >= TWO_PANE_MIN_HEIGHT_DP && !tabletop
     return if (two) {
         val hinged = hinge?.let { listBesideHinge(widthDp, rail, it) }
-        val list = hinged ?: min(400.0, floor(widthDp * 0.42 + 0.5))
         val spacer = if (hinged != null) maxOf(24, floor(hinge.widthDp + 0.5).toInt()) else 24
+        val list = hinged ?: balancedListWidth(widthDp, rail, spacer.toDouble())
         PaneChoice(true, "RAIL", list, round1(widthDp - rail - spacer - list), spacer)
     } else {
         PaneChoice(false, if (bar) "BAR" else "RAIL", round1(widthDp - rail), 0.0, 0)
@@ -131,6 +130,18 @@ private fun Context.findActivity(): Activity? {
     return null
 }
 
-fun listPaneWidth(windowWidth: Dp): Dp = minOf(400.dp, windowWidth * 0.42f)
+/** Split the space after the rail and gap evenly, keeping each pane at least 320 dp when the window allows it. */
+fun balancedListWidth(widthDp: Double, railDp: Double, spacerDp: Double): Double {
+    val remaining = widthDp - railDp - spacerDp
+    val minPane = 320.0
+    val half = remaining / 2.0
+    val list = when {
+        remaining < minPane * 2 -> half
+        else -> half.coerceIn(minPane, remaining - minPane)
+    }
+    return round1(list)
+}
+
+fun listPaneWidth(windowWidth: Dp): Dp = balancedListWidth(windowWidth.value.toDouble(), 80.0, 24.0).dp
 
 private fun round1(value: Double) = floor(value * 10.0 + 0.5) / 10.0

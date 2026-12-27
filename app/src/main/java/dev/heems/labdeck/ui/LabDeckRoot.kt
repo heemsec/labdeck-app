@@ -3,9 +3,13 @@ package dev.heems.labdeck.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.ui.certs.CertificatesScreen
 import dev.heems.labdeck.ui.panes.PaneChoice
@@ -17,10 +21,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -30,14 +34,15 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaul
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.rememberTextMeasurer
+import dev.heems.labdeck.ui.navigation.navigationLabelsFit
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.heems.labdeck.ui.browser.BrowserSessionModel
 import androidx.compose.ui.Modifier
@@ -191,29 +196,36 @@ fun LabDeckRoot(
             dev.heems.labdeck.security.applySecureWindow(window, settings.flagSecure, secrets, settings.appLock)
         }
         if (locked) {
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .safeDrawingPadding()
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
-                verticalArrangement = Arrangement.Center,
+                    .safeDrawingPadding(),
             ) {
                 Column(
-                    modifier = Modifier.widthIn(max = 420.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(
-                        stringResource(dev.heems.labdeck.R.string.lock_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        stringResource(dev.heems.labdeck.R.string.lock_body),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    androidx.compose.material3.Button(onClick = onUnlock) {
-                        Text(stringResource(dev.heems.labdeck.R.string.lock_unlock))
+                    Column(
+                        modifier = Modifier.widthIn(max = 420.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            stringResource(dev.heems.labdeck.R.string.lock_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            stringResource(dev.heems.labdeck.R.string.lock_body),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        androidx.compose.material3.Button(onClick = onUnlock) {
+                            Text(stringResource(dev.heems.labdeck.R.string.lock_unlock))
+                        }
                     }
                 }
             }
@@ -235,6 +247,8 @@ fun LabDeckRoot(
                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
+        val navLabels = Destination.entries.associateWith { stringResource(it.titleRes()) }
+        val showNavLabels = rememberNavigationLabelsFit(bar = pane.nav == "BAR")
         val hideBar = paneDirective.maxHorizontalPartitions < 2 && liveBrowserId != null &&
             (destination == Destination.Dashboard || destination == Destination.Services)
         val navState = androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState()
@@ -253,6 +267,7 @@ fun LabDeckRoot(
             navigationSuiteItems = {
                 Destination.entries.forEach { item ->
                     val selected = destination == item
+                    val label = navLabels.getValue(item)
                     item(
                         selected = selected,
                         onClick = { destinationName = item.name },
@@ -261,26 +276,20 @@ fun LabDeckRoot(
                                 painter = painterResource(
                                     if (selected) item.filledIcon() else item.outlinedIcon(),
                                 ),
-                                contentDescription = null,
+                                contentDescription = if (showNavLabels) null else label,
                             )
                         },
-                        label = {
-                            val label = stringResource(item.titleRes())
-                            val density = LocalDensity.current
-                            CompositionLocalProvider(
-                                LocalDensity provides Density(
-                                    density = density.density,
-                                    fontScale = density.fontScale.coerceAtMost(1f),
-                                ),
-                            ) {
+                        label = if (showNavLabels) {
+                            {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1,
                                     softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                        } else {
+                            null
                         },
                         colors = itemColors,
                     )
@@ -365,7 +374,7 @@ fun LabDeckRoot(
                     )
                     else -> if (splitDetail) {
                         Row(Modifier.fillMaxSize()) {
-                            Box(Modifier.width(pane.listDp.dp).fillMaxHeight()) {
+                            Box(Modifier.width(pane.listDp.dp).fillMaxHeight().clipToBounds()) {
                                 if (destination == Destination.Services) {
                                     ServicesScreen(
                                         services = services,
@@ -404,7 +413,7 @@ fun LabDeckRoot(
                                 }
                             }
                             Box(Modifier.width(pane.spacerDp.dp))
-                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
                                 when {
                                     certHost != null -> CertificatesScreen(certHost, onClose = { certHost = null })
                                     liveBrowserId != null -> {
@@ -513,6 +522,29 @@ fun LabDeckRoot(
  */
 private fun labDeckNavigationSuiteType(pane: PaneChoice): NavigationSuiteType =
     if (pane.nav == "BAR") NavigationSuiteType.NavigationBar else NavigationSuiteType.NavigationRail
+
+/**
+ * Show destination labels only when each one fits in its slot at the current
+ * font scale. Otherwise the icon carries the TalkBack name.
+ */
+@Composable
+private fun rememberNavigationLabelsFit(bar: Boolean): Boolean {
+    val labels = Destination.entries.map { stringResource(it.titleRes()) }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    val windowWidthPx = LocalWindowInfo.current.containerSize.width
+    val slotWidthPx = if (bar) {
+        windowWidthPx / labels.size.coerceAtLeast(1)
+    } else {
+        with(density) { 80.dp.roundToPx() }
+    }
+    val paddingPx = with(density) { 4.dp.roundToPx() }
+    val widths = labels.map { label ->
+        measurer.measure(text = label, style = style, maxLines = 1, softWrap = false).size.width
+    }
+    return navigationLabelsFit(slotWidthPx, widths, paddingPx)
+}
 
 /** The browser is on screen only for Dashboard and Services. Other tabs must not keep it alive. */
 fun browserShownId(destination: String, browserId: String?, covered: Boolean = false): String? {
