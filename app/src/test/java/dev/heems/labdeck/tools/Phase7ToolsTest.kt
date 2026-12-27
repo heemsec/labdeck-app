@@ -90,7 +90,7 @@ class Phase7ToolsTest {
 
     @Test
     fun blockedLogDropsUrlsAndCapsTheList() {
-        assertNull(BlockedLog.hostOnly("https://user:secret@nas.lab/path?token=1"))
+        assertEquals("nas.lab", BlockedLog.hostOnly("https://user:secret@nas.lab/path?token=1"))
         assertEquals("nas.lab", BlockedLog.hostOnly("nas.lab"))
         val now = 1_000_000_000_000L
         val rows = (0 until 5_010).map {

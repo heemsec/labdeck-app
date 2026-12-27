@@ -7,10 +7,12 @@ object BlockedLog {
 
     fun hostOnly(raw: String): String? {
         val original = raw.trim()
-        if (original.isEmpty() || "://" in original || "@" in original || original.any { it.isWhitespace() }) return null
-        val trimmed = original.substringBefore('/').substringBefore('?').substringBefore('#')
-        val host = trimmed.substringBefore(':').trim('[', ']')
-        if (host.isEmpty() || host.length > 253) return null
+        if (original.isEmpty() || original.any { it.isWhitespace() }) return null
+        val withoutScheme = if ("://" in original) original.substringAfter("://") else original
+        val withoutUser = withoutScheme.substringAfter('@')
+        val trimmed = withoutUser.substringBefore('/').substringBefore('?').substringBefore('#')
+        val host = if (trimmed.startsWith("[")) trimmed.substringAfter('[').substringBefore(']') else trimmed.substringBefore(':')
+        if (host.isEmpty() || host.length > 253 || "@" in host) return null
         return host
     }
 

@@ -251,4 +251,4 @@ AndroidX Biometric 1.1.0 also merges `USE_FINGERPRINT`. WorkManager already merg
 
 Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`.
 
-Phone checks still open: biometric unlock, screenshot blocking, a real /24 scan, and an export opened on a second device. Known limits: import restores devices and custom CA certificates. The blocked log stores a count on each row. A separate first-seen column is not stored.
+Phone checks still open: biometric unlock, screenshot blocking, a real /24 scan, and an export opened on a second device. Known limits: import restores devices and custom CA certificates. An older export with empty device or CA lists leaves the current devices and CAs in place. The blocked log stores a count on each row. A separate first-seen column is not stored. The HTTP headers tool still uses the pinned client, which resolves the host again through LanGate.

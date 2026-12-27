@@ -28,6 +28,8 @@ class LocalDataEraseTest {
         icon.writeText("icon")
         context.getSharedPreferences("labdeck_secret_values", Context.MODE_PRIVATE)
             .edit().putString("adguard-credentials", "stored").commit()
+        context.getSharedPreferences("tools", Context.MODE_PRIVATE)
+            .edit().putString("tool_recent_targets", "nas.example.lab").commit()
         dev.heems.labdeck.widget.WidgetPicks(context).put(3, listOf("svc"))
         val sessions = dev.heems.labdeck.ui.browser.BrowserSessions()
         sessions.obtain("svc", context, "https://nas.example.lab/") { android.webkit.WebView(it) }
@@ -60,6 +62,7 @@ class LocalDataEraseTest {
         assertFalse(icon.exists())
         assertNull(sessions.slot("svc").webView)
         assertEquals(null, context.getSharedPreferences("labdeck_secret_values", Context.MODE_PRIVATE).getString("adguard-credentials", null))
+        assertEquals(null, context.getSharedPreferences("tools", Context.MODE_PRIVATE).getString("tool_recent_targets", null))
         assertTrue(dev.heems.labdeck.widget.WidgetPicks(context).get(3).isEmpty())
         assertTrue(PendingProfileWipe.read(context).contains("svc-open"))
         assertEquals(listOf("svc-open"), PendingProfileWipe.consume(context).filter { it == "svc-open" }.distinct())
