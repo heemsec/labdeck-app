@@ -8,6 +8,9 @@
         InsecureBaseConfiguration is ignored on purpose: this file cannot
         express a private CIDR, and the spec requires cleartext to be possible.
     -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">ingest.us.sentry.io</domain>
+    </domain-config>
     <base-config
         cleartextTrafficPermitted="true"
         tools:ignore="InsecureBaseConfiguration">

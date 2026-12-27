@@ -19,6 +19,7 @@ class LabDeckApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        dev.heems.labdeck.crash.CrashReporting.start(this)
         dev.heems.labdeck.data.consumePendingProfiles(this)
         container = AppContainer(this)
         ensureHomelabChannels(this)

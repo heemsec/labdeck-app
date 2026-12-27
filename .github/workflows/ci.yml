@@ -37,3 +37,6 @@ jobs:
 
       - name: OkHttp and WebView stay in the gated factories
         run: .github/scripts/check-gated-clients.sh
+
+      - name: No committed Sentry address or Gradle plugin
+        run: .github/scripts/check-no-sentry-config.sh
