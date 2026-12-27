@@ -41,6 +41,14 @@ object DnsCodec {
                 28 -> if (length == 16) ipv6(message, start) else null
                 5, 12 -> readName(message, start).first
                 16 -> message.copyOfRange(start + 1, start + length).decodeToString()
+                33 -> if (length >= 7) {
+                    val priority = ((message[start].toInt() and 0xff) shl 8) or (message[start + 1].toInt() and 0xff)
+                    val weight = ((message[start + 2].toInt() and 0xff) shl 8) or (message[start + 3].toInt() and 0xff)
+                    val port = ((message[start + 4].toInt() and 0xff) shl 8) or (message[start + 5].toInt() and 0xff)
+                    "$priority $weight $port ${readName(message, start + 6).first}"
+                } else {
+                    null
+                }
                 else -> null
             }
             if (text != null) found += text

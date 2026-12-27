@@ -41,7 +41,24 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         window.decorView.setBackgroundColor(if (dark) 0xFF0F1012.toInt() else 0xFFF6F6F7.toInt())
         val saved = container.settings.readNow()
-        appLock = AppLock(enabled = { container.settings.readNow().appLock })
+        appLock = AppLock(
+            enabled = { container.settings.readNow().appLock },
+            timeoutMs = { container.settings.readNow().lockTimeoutMs },
+        )
+        dev.heems.labdeck.security.SessionLock.enabled = container.settings.readNow().appLock
+        registerReceiver(
+            object : android.content.BroadcastReceiver() {
+                override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+                    if (intent?.action == android.content.Intent.ACTION_SCREEN_OFF && ::appLock.isInitialized) {
+                        appLock.onScreenOff()
+                        locked = appLock.locked
+                        dev.heems.labdeck.security.SessionLock.locked = locked
+                    }
+                }
+            },
+            android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF),
+            android.content.Context.RECEIVER_NOT_EXPORTED,
+        )
         applySecureWindow(window, saved.flagSecure, showingSecrets = false, lockOn = saved.appLock)
         accept(intent)
         setContent {
@@ -68,6 +85,7 @@ class MainActivity : FragmentActivity() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     appLock.unlock()
                     locked = false
+                    dev.heems.labdeck.security.SessionLock.locked = false
                 }
             },
         )
@@ -91,6 +109,9 @@ class MainActivity : FragmentActivity() {
         if (::appLock.isInitialized) {
             appLock.onStart(SystemClock.elapsedRealtime())
             locked = appLock.locked
+            val container = (application as LabDeckApplication).container
+            dev.heems.labdeck.security.SessionLock.enabled = container.settings.readNow().appLock
+            dev.heems.labdeck.security.SessionLock.locked = locked
         }
         dev.heems.labdeck.ui.browser.BrowserSessionRegistry.current?.resumeOpen()
     }

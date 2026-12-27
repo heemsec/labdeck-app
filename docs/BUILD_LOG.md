@@ -243,7 +243,15 @@ Local verification: 455 tests, 0 failures. Lint 0 errors, 38 warnings, 2 hints.
 
 Phone checks: unlock with a fingerprint or PIN, confirm a screenshot is blocked, run a port check against a LAN host, and export then import on a second device.
 
-Known limits: import restores services, pins, and settings flags. Devices and custom CA files are not in this import yet. The 64 MiB export vectors are in the fixture file; the default unit run covers the 19 MiB cases.
+Known limits: import restores services, pins, devices, and custom CA files. A separate first-seen column is not stored on blocked rows.
+
+## 2026-12-27 — Phase 7 review fixes
+
+The About footer is again "No ads. No tracking. Your data stays on this device." Crash `beforeSend` sends the allow-listed event. Widget setup and the Wake and Pause tiles stay behind the app lock. Screen-off locks the app. Export asks for the passphrase twice, reads the file back, and asks for authentication before tokens. Import is a transaction, validates suffixes, and can skip pins. Tools keep the last 10 targets, check the local-network permission, query DNS types, scan in parallel with a 90 second stop, and confirm Wake. The blocked log coalesces, caps floods, and can be filtered.
+
+Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`.
+
+Local verification: 457 tests, 0 failures. Lint 0 errors, 41 warnings, 2 hints.
 
 ## 2026-12-09 — Phase 6: integrations
 

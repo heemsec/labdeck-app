@@ -83,12 +83,25 @@ class AppContainer(context: Context) {
     fun recordBlocked(host: String, port: Int, reasonCode: String, source: String) {
         val cleanHost = dev.heems.labdeck.data.BlockedLog.hostOnly(host) ?: "redacted"
         scope.launch {
-            database.blocked().deleteOlderThan(System.currentTimeMillis() - dev.heems.labdeck.data.BlockedLog.RETAIN_MS)
+            val now = System.currentTimeMillis()
+            database.blocked().deleteOlderThan(now - dev.heems.labdeck.data.BlockedLog.RETAIN_MS)
             database.blocked().trimTo(dev.heems.labdeck.data.BlockedLog.MAX_ROWS)
+            val match = database.blocked().recentMatch(source, cleanHost, reasonCode, now - 10 * 60_000L)
+            if (match != null) {
+                database.blocked().bump(match.id, now)
+                return@launch
+            }
+            val flood = database.blocked().newRowsSince(now - 60_000L) >= 100
+            val storedHost = if (flood) "*" else cleanHost
+            val overflow = if (flood) database.blocked().recentMatch(source, "*", reasonCode, now - 10 * 60_000L) else null
+            if (overflow != null) {
+                database.blocked().bump(overflow.id, now)
+                return@launch
+            }
             database.blocked().insert(
                 dev.heems.labdeck.data.BlockedRequestEntity(
-                    timestamp = System.currentTimeMillis(),
-                    host = cleanHost,
+                    timestamp = now,
+                    host = storedHost,
                     port = port,
                     reasonCode = reasonCode,
                     source = source,
@@ -97,18 +110,18 @@ class AppContainer(context: Context) {
         }
     }
 
-    init {
-        scope.launch {
-            settings.flow.collect { value -> policy.set(value.toPolicy()) }
-        }
-    }
-
-    private fun localNetworkGranted(): Boolean {
+    fun localNetworkGranted(): Boolean {
         if (Build.VERSION.SDK_INT < 37) return true
         return ContextCompat.checkSelfPermission(
             applicationContext,
             android.Manifest.permission.ACCESS_LOCAL_NETWORK,
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
+
+    init {
+        scope.launch {
+            settings.flow.collect { value -> policy.set(value.toPolicy()) }
+        }
     }
 
     private fun vpnActive(): Boolean {

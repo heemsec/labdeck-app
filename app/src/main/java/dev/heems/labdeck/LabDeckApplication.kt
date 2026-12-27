@@ -22,6 +22,18 @@ class LabDeckApplication : Application() {
         dev.heems.labdeck.crash.CrashReporting.start(this)
         dev.heems.labdeck.data.consumePendingProfiles(this)
         container = AppContainer(this)
+        dev.heems.labdeck.security.SessionLock.enabled = container.settings.readNow().appLock
+        registerReceiver(
+            object : android.content.BroadcastReceiver() {
+                override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+                    if (intent?.action == android.content.Intent.ACTION_SCREEN_OFF) {
+                        dev.heems.labdeck.security.SessionLock.locked = true
+                    }
+                }
+            },
+            android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF),
+            android.content.Context.RECEIVER_NOT_EXPORTED,
+        )
         ensureHomelabChannels(this)
         val request = PeriodicWorkRequestBuilder<StatusWorker>(15, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
