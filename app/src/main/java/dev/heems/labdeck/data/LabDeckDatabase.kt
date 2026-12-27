@@ -153,7 +153,7 @@ abstract class LabDeckDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE services ADD COLUMN needsAttention INTEGER NOT NULL DEFAULT 0")
                 db.execSQL(
                     "UPDATE services SET needsAttention = 1, name = substr(name, 1, length(name) - 18) " +
-                        "WHERE name LIKE '% (Needs attention)'",
+                        "WHERE name LIKE '% (Needs attention)' AND length(name) > 18",
                 )
             }
         }

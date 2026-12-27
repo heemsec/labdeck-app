@@ -85,6 +85,26 @@ class SchemaMigrationTest {
     }
 
     @Test
+    fun aServiceNamedOnlyTheAttentionSuffixKeepsItsName() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.deleteDatabase("phase8-suffix.db")
+        writeBaseTables(context, "phase8-suffix.db", version = 1, withPhase2Tables = false)
+        SQLiteDatabase.openDatabase(context.getDatabasePath("phase8-suffix.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL(
+                "INSERT INTO services (id, name, groupName, url, iconKey, checkType, timeoutMs, slowThresholdMs, sortOrder, favorite, muted, integration, integrationSecretRef, failureStreak) " +
+                    "VALUES ('suffix', ' (Needs attention)', 'Server', 'https://nas.example.lab/', '', 'HTTP', 5000, 1000, 1, 0, 0, 'NONE', NULL, 0)",
+            )
+        }
+        val room = open(context, "phase8-suffix.db")
+        val row = room.openHelper.readableDatabase.query("SELECT name, needsAttention FROM services WHERE id = 'suffix'")
+        assertEquals(true, row.moveToFirst())
+        assertEquals(" (Needs attention)", row.getString(0))
+        assertEquals(0, row.getInt(1))
+        row.close()
+        room.close()
+    }
+
+    @Test
     fun phase3DatabaseDropsCertNotAfter() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         context.deleteDatabase("phase3.db")

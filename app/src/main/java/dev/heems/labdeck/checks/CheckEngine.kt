@@ -79,6 +79,7 @@ class CheckEngine(
     val phase: StateFlow<CheckPhase> = _phase
 
     suspend fun checkAll() {
+        if (settings.readNow().demoMode) return
         if (!mutex.tryLock()) return
         try {
             _phase.value = _phase.value.copy(checking = true)
@@ -94,6 +95,7 @@ class CheckEngine(
     }
 
     suspend fun recheck(id: String) {
+        if (settings.readNow().demoMode || id.startsWith("demo-")) return
         mutex.withLock { withContext(Dispatchers.IO) {
             val service = database.services().get(id) ?: return@withContext
             val snapshot = snapshot()

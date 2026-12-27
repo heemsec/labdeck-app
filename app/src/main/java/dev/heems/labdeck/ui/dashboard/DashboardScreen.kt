@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -73,7 +74,8 @@ fun DashboardScreen(
     val results by model.results.collectAsStateWithLifecycle()
     val phase by model.phase.collectAsStateWithLifecycle()
     val renewal by container.renewalNotice.collectAsStateWithLifecycle()
-    val demo = container.settings.readNow().demoMode
+    val savedSettings by container.settings.flow.collectAsStateWithLifecycle(container.settings.readNow())
+    val demo = savedSettings.demoMode
     LaunchedEffect(demo) {
         if (demo) return@LaunchedEffect
         while (true) {
@@ -83,22 +85,13 @@ fun DashboardScreen(
     }
     if (demo) {
         Text(
-            "Sample data. Nothing is checked on the network.",
+            stringResource(R.string.sample_banner),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(16.dp),
         )
     }
-    val shown = if (demo && services.isEmpty()) {
-        dev.heems.labdeck.data.loadTemplate(container.applicationContext).services.mapIndexed { index, item ->
-            dev.heems.labdeck.data.ServiceEntity(
-                id = "demo-$index",
-                name = item.name,
-                groupName = item.group,
-                url = item.url,
-                iconKey = item.iconKey,
-                checkType = item.checkType,
-            )
-        }
+    val shown = if (demo) {
+        dev.heems.labdeck.data.SampleCatalog.services(container.applicationContext)
     } else {
         services
     }
@@ -116,10 +109,16 @@ fun DashboardScreen(
         }
         return
     }
-    val latest = results.associateBy { it.targetId }
+    val latest = if (demo) {
+        dev.heems.labdeck.data.SampleCatalog.results(shown)
+    } else {
+        results.associateBy { it.targetId }
+    }
+    var sampleDetail by rememberSaveable { mutableStateOf<String?>(null) }
+    val sampleService = shown.firstOrNull { it.id == sampleDetail }
     PullToRefreshBox(
         isRefreshing = phase.checking,
-        onRefresh = { model.refresh() },
+        onRefresh = { if (!demo) model.refresh() },
         modifier = modifier.fillMaxSize(),
     ) {
         LazyColumn(
@@ -160,14 +159,27 @@ fun DashboardScreen(
                     services = groups.getValue(group).sortedWith(compareBy<ServiceEntity> { statusOf(latest[it.id]) != Status.DOWN }.thenBy { it.sortOrder }),
                     latest = latest,
                     onEdit = onEdit,
-                    onOpen = onOpen,
+                    onOpen = { id ->
+                        if (dev.heems.labdeck.data.SampleCatalog.isSample(id)) sampleDetail = id else onOpen(id)
+                    },
                     onHistory = onHistory,
                     samples = samples,
                     onRecheck = model::recheck,
                     onDelete = model::delete,
+                    sample = demo,
                 )
             }
         }
+    }
+    sampleService?.let { service ->
+        AlertDialog(
+            onDismissRequest = { sampleDetail = null },
+            title = { Text(service.name) },
+            text = {
+                Text("${service.url}\n${stringResource(R.string.sample_detail)}")
+            },
+            confirmButton = { TextButton(onClick = { sampleDetail = null }) { Text("OK") } },
+        )
     }
 }
 
@@ -223,6 +235,7 @@ private fun GroupSection(
     onHistory: (String) -> Unit,
     onRecheck: (String) -> Unit,
     onDelete: (String) -> Unit,
+    sample: Boolean = false,
 ) {
     var open by rememberSaveable(name) { mutableStateOf(true) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -236,7 +249,7 @@ private fun GroupSection(
         }
         if (open) {
             services.forEach { service ->
-                ServiceCard(service, latest[service.id], samples[service.id].orEmpty(), onEdit, onOpen, onHistory, onRecheck, onDelete)
+                ServiceCard(service, latest[service.id], samples[service.id].orEmpty(), onEdit, onOpen, onHistory, onRecheck, onDelete, sample)
             }
         }
     }
@@ -253,6 +266,7 @@ private fun ServiceCard(
     onHistory: (String) -> Unit,
     onRecheck: (String) -> Unit,
     onDelete: (String) -> Unit,
+    sample: Boolean = false,
 ) {
     val status = statusOf(result)
     var menu by rememberSaveable { mutableStateOf(false) }
@@ -275,7 +289,7 @@ private fun ServiceCard(
             ServiceMark(service.iconKey, service.name, serviceId = service.id, serviceUrl = service.url)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(service.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                if (service.needsAttention) Text("Needs attention", style = MaterialTheme.typography.bodySmall)
+                if (service.needsAttention) Text(stringResource(R.string.needs_attention), style = MaterialTheme.typography.bodySmall)
                 Text(latency(result), style = LabDeckType.dataMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 Sparkline(samples, status, onClick = { onHistory(service.id) })
@@ -285,10 +299,12 @@ private fun ServiceCard(
                 Icon(painterResource(R.drawable.ic_settings), contentDescription = "Service actions")
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Open") }, onClick = { menu = false; onOpen(service.id) })
-                    DropdownMenuItem(text = { Text("History") }, onClick = { menu = false; onHistory(service.id) })
-                    DropdownMenuItem(text = { Text("Recheck") }, onClick = { menu = false; onRecheck(service.id) })
-                    DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit(service.id) })
-                    DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete(service.id) })
+                    if (!sample) {
+                        DropdownMenuItem(text = { Text("History") }, onClick = { menu = false; onHistory(service.id) })
+                        DropdownMenuItem(text = { Text("Recheck") }, onClick = { menu = false; onRecheck(service.id) })
+                        DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit(service.id) })
+                        DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete(service.id) })
+                    }
                 }
             }
         }

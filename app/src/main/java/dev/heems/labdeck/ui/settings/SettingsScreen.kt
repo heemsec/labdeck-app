@@ -33,9 +33,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -233,19 +235,25 @@ fun SettingsScreen(
                 )
             }
         }
-        var demoOn by remember { mutableStateOf(container.settings.readNow().demoMode) }
+        val demoSettings by container.settings.flow.collectAsStateWithLifecycle(container.settings.readNow())
         val demoScope = rememberCoroutineScope()
+        val demoContext = LocalContext.current
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Sample data for review")
-            Switch(checked = demoOn, onCheckedChange = {
-                demoOn = it
-                demoScope.launch { container.settings.setDemoMode(it) }
+            Text(stringResource(R.string.sample_switch))
+            Switch(checked = demoSettings.demoMode, onCheckedChange = { on ->
+                demoScope.launch {
+                    container.settings.setDemoMode(on)
+                    (demoContext.applicationContext as? dev.heems.labdeck.LabDeckApplication)?.let {
+                        dev.heems.labdeck.widget.pushWidgetFrom(it, force = true)
+                    }
+                }
             })
         }
-        Text("Shows the placeholder catalog. It does not contact a server.", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.sample_switch_hint), style = MaterialTheme.typography.bodyMedium)
         SectionLabel(text = "Privacy", modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2))
         val privacyScope = rememberCoroutineScope()
         val privacyContext = LocalContext.current
+        val privacyResources = LocalResources.current
         val activity = androidx.activity.compose.LocalActivity.current
         var screenshotsOff by remember { mutableStateOf(container.settings.readNow().flagSecure) }
         var appLockOn by remember { mutableStateOf(container.settings.readNow().appLock) }
@@ -309,7 +317,16 @@ fun SettingsScreen(
                         pendingImport = read.payload
                         val skipped = dev.heems.labdeck.export.ExportStore.skippedDeviceNotes(read.payload, container.gate)
                         exportNote = dev.heems.labdeck.export.ExportStore.summary(read.payload) +
-                            if (skipped.isEmpty()) "" else " ${skipped.size} device(s) will be skipped: ${skipped.joinToString(", ")}."
+                            if (skipped.isEmpty()) {
+                                ""
+                            } else {
+                                " " + privacyResources.getQuantityString(
+                                    R.plurals.import_skipped_devices,
+                                    skipped.size,
+                                    skipped.size,
+                                    skipped.joinToString(", "),
+                                )
+                            }
                     }
                 }
             }
@@ -442,9 +459,17 @@ fun SettingsScreen(
                         val skipped = dev.heems.labdeck.export.ExportStore.skippedDeviceNotes(payload, container.gate)
                         pendingImport = null
                         exportNote = if (skipped.isEmpty()) {
-                            "Import replaced the saved services, devices, pins, and certificate files."
+                            privacyResources.getString(R.string.import_replaced)
                         } else {
-                            "Import replaced the saved list. ${skipped.size} device(s) were skipped: ${skipped.joinToString(", ")}."
+                            privacyResources.getString(
+                                R.string.import_replaced_skipped,
+                                privacyResources.getQuantityString(
+                                    R.plurals.import_skipped_devices_done,
+                                    skipped.size,
+                                    skipped.size,
+                                    skipped.joinToString(", "),
+                                ),
+                            )
                         }
                     }
                     Unit

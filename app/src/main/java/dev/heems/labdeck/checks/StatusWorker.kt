@@ -12,7 +12,11 @@ import kotlinx.coroutines.withTimeout
 class StatusWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as LabDeckApplication
-        if (!app.container.settings.readNow().onboardingDone) return Result.success()
+        val saved = app.container.settings.readNow()
+        if (!saved.onboardingDone || saved.demoMode) {
+            if (saved.demoMode) dev.heems.labdeck.widget.pushWidgetFrom(app, force = true)
+            return Result.success()
+        }
         val power = applicationContext.getSystemService(PowerManager::class.java)
         if (power?.isPowerSaveMode == true) {
             dev.heems.labdeck.widget.pushWidgetFrom(app, force = true)
