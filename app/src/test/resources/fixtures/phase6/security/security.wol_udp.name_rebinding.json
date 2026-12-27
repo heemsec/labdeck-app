@@ -1,0 +1,27 @@
+{
+  "name": "security.wol_udp.name_rebinding",
+  "integration": "wake-on-lan",
+  "category": "wol_udp_target",
+  "description": "Phone-side WoL sender (Tools tab): UDP unicast to a saved address. ",
+  "preconditions": {
+    "dns": {
+      "pc.example.lab": [
+        "203.0.113.66"
+      ]
+    }
+  },
+  "expect": {
+    "gate": "BLOCK",
+    "reason_code": "BLOCKED_RESOLVED_NOT_PRIVATE",
+    "basis": "repo GateEval @ d89922c",
+    "packets_sent": 0,
+    "error": {
+      "category": "NotOnLan",
+      "reason_code": "BLOCKED_RESOLVED_NOT_PRIVATE"
+    }
+  },
+  "secret_names": [],
+  "target": "pc.example.lab",
+  "port": 9,
+  "transport": "udp"
+}

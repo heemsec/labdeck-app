@@ -1,0 +1,63 @@
+{
+  "name": "ha.services.preflight.action_missing",
+  "integration": "home-assistant",
+  "category": "success",
+  "description": "Preflight: no wake_on_lan domain. Offer button mode or show the SETUP hint.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.10",
+      "port": 8123
+    },
+    "path": "/api/services",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "body_json": [
+      {
+        "domain": "button",
+        "services": {
+          "press": {
+            "name": "Press",
+            "description": "Press the button.",
+            "fields": {},
+            "target": {
+              "entity": [
+                {
+                  "domain": [
+                    "button"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "wake_on_lan.send_magic_packet": false,
+      "button.press": true
+    }
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "name": "kuma.heartbeat.redirect.scheme_downgrade",
+  "integration": "uptime-kuma",
+  "category": "redirect",
+  "description": "301 from https to http on the same host. Not followed, so credentials are never replayed in cleartext.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/heartbeat/lab",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 301,
+    "headers": {
+      "Location": "http://192.168.1.13:3001/api/status-page/heartbeat/lab"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Redirect",
+      "detail": "SchemeDowngrade"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "followup_requests": 0,
+    "auth_header_resent": false
+  },
+  "secret_names": [],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ]
+}

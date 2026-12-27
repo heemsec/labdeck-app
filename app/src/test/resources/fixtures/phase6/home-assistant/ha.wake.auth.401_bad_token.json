@@ -1,0 +1,53 @@
+{
+  "name": "ha.wake.auth.401_bad_token",
+  "integration": "home-assistant",
+  "category": "auth",
+  "description": "Revoked or wrong long-lived token: 401 text/plain with an OAuth resource_metadata challenge (2026.x).",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.10",
+      "port": 8123
+    },
+    "path": "/api/services/wake_on_lan/send_magic_packet",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "mac": "00:00:5e:00:53:01",
+        "broadcast_address": "192.168.1.255",
+        "broadcast_port": 9
+      }
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8",
+      "WWW-Authenticate": "Bearer resource_metadata=\"https://192.168.1.10:8123/.well-known/oauth-protected-resource/api/\""
+    },
+    "body_text": "401: Unauthorized"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Auth",
+      "detail": "Rejected"
+    },
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fix": "token"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

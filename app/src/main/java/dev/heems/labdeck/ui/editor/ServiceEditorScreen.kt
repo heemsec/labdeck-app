@@ -108,7 +108,7 @@ fun ServiceEditorScreen(
                 if (uri == null) return@rememberLauncherForActivityResult
                 scope.launch(Dispatchers.IO) {
                     val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
-                        dev.heems.labdeck.ui.icons.readCapped(-1, stream, 2 * 1024 * 1024)
+                        dev.heems.labdeck.net.readCapped(-1, stream, 2 * 1024 * 1024)
                     }
                     val bitmap = bytes?.let { dev.heems.labdeck.ui.icons.decodeUserImage(it) }
                     if (bitmap == null) {

@@ -1,0 +1,30 @@
+{
+  "name": "ha.action.tv_domain_path_injection",
+  "integration": "home-assistant",
+  "category": "security",
+  "description": "The TV action domain is free text in the PR (DevicesScreen) and is interpolated into the path. '../..' or '?x=' must be rejected or percent-encoded; no request with an altered path may be sent.",
+  "preconditions": {
+    "domain_input": "../../states",
+    "allowed_domains": [
+      "media_player",
+      "switch",
+      "button"
+    ]
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Validation",
+      "detail": "BadDomain"
+    },
+    "requests_sent": 0,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

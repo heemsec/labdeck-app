@@ -1,0 +1,43 @@
+{
+  "name": "agh.stats.http.502_html",
+  "integration": "adguard",
+  "category": "http_error",
+  "description": "502 HTML from a reverse proxy in front of the service. Body is not parsed.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/stats",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 502,
+    "headers": {
+      "Content-Type": "text/html"
+    },
+    "body_text": "<html><head><title>502 Bad Gateway</title></head><body><center><h1>502 Bad Gateway</h1></center><hr><center>nginx</center></body></html>"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Http",
+      "detail": "Unavailable"
+    },
+    "requests_sent": 1,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

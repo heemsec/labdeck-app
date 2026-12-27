@@ -1,0 +1,49 @@
+{
+  "name": "pve.qemu_list.timeout.no_response",
+  "integration": "proxmox",
+  "category": "timeout",
+  "description": "Server accepts the request and never answers.",
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/qemu",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {},
+    "behavior": {
+      "type": "no_response"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Network",
+      "detail": "Timeout"
+    },
+    "requests_sent": 1,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "name": "ha.wake.modeA.network.connect_refused",
+  "integration": "home-assistant",
+  "category": "network",
+  "description": "Nothing is listening (RST). A refused connect is a network error, not Auth.",
+  "client": {
+    "call_timeout_ms": 1000,
+    "read_timeout_ms": 1000,
+    "connect_timeout_ms": 1000
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.10",
+      "port": 8123
+    },
+    "path": "/api/services/wake_on_lan/send_magic_packet",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "mac": "00:00:5e:00:53:01",
+        "broadcast_address": "192.168.1.255",
+        "broadcast_port": 9
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {},
+    "behavior": {
+      "type": "connect_refused"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Network",
+      "detail": "ConnectFailed"
+    },
+    "requests_sent": 0,
+    "basis": "recommended"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/"
+  ]
+}

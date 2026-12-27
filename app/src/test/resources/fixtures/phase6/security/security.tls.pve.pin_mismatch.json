@@ -1,0 +1,38 @@
+{
+  "name": "security.tls.pve.pin_mismatch",
+  "integration": "proxmox",
+  "category": "tls",
+  "description": "Stored pin differs from the presented leaf.",
+  "preconditions": {
+    "pin": "selfsigned_a",
+    "server_cert": "selfsigned_b_rekeyed"
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Tls",
+      "detail": "PinMismatch"
+    },
+    "credential_sent": false,
+    "next": "show old vs new fingerprint with Re-pin",
+    "basis": "SPEC section 2 rule 4 / repo PinnedClientFactory"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "tls_fixture_dir": "app/src/test/resources/fixtures/tls (repo, read-only); certificates are not copied here"
+}

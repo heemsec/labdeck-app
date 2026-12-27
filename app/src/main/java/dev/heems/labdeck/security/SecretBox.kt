@@ -65,6 +65,10 @@ class SecretBox(context: Context) {
 
     companion object {
         const val ADGUARD = "adguard-credentials"
+        const val HOME_ASSISTANT = "home-assistant-token"
+        const val PROXMOX = "proxmox-token"
+        const val PROXMOX_POWER = "proxmox-power-token"
+        const val NPM = "npm-login"
         private const val PREFS = "labdeck_secret_values"
         private const val KEYSET_PREFS = "labdeck_secrets"
         private const val KEYSET_NAME = "labdeck_keyset"

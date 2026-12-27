@@ -1,0 +1,33 @@
+{
+  "name": "security.tls.pve.pin_match",
+  "integration": "proxmox",
+  "category": "tls",
+  "description": "Exact fingerprint match.",
+  "preconditions": {
+    "pin": "selfsigned_a",
+    "server_cert": "selfsigned_a"
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": true,
+    "basis": "SPEC section 2 rule 4 / repo PinnedClientFactory"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "tls_fixture_dir": "app/src/test/resources/fixtures/tls (repo, read-only); certificates are not copied here"
+}

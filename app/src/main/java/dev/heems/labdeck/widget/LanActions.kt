@@ -1,12 +1,26 @@
 package dev.heems.labdeck.widget
 
 fun parseMac(raw: String): ByteArray? {
-    val hex = raw.trim().lowercase().replace("-", ":").removePrefix("0x")
-    val parts = if (":" in hex) hex.split(":") else hex.chunked(2)
-    if (parts.size != 6) return null
-    if (parts.any { it.length != 2 }) return null
-    return parts.map { it.toIntOrNull(16) ?: return null }.map { it.toByte() }.toByteArray()
+    var text = raw.trim()
+    if (text.length >= 2 && (text.startsWith("0x") || text.startsWith("0X"))) {
+        if (':' in text || '-' in text) return null
+        text = text.substring(2)
+    }
+    if (text.isEmpty()) return null
+    val colon = ':' in text
+    val dash = '-' in text
+    if (colon && dash) return null
+    val parts = when {
+        colon -> text.split(':')
+        dash -> text.split('-')
+        else -> if (text.length == 12) text.chunked(2) else return null
+    }
+    if (parts.size != 6 || parts.any { part -> part.length != 2 || part.any { it !in "0123456789abcdefABCDEF" } }) return null
+    return parts.map { it.toInt(16).toByte() }.toByteArray()
 }
+
+fun normalizedMac(raw: String): String? =
+    parseMac(raw)?.joinToString(":") { "%02x".format(it.toInt() and 0xff) }
 
 fun magicPacket(mac: ByteArray): ByteArray {
     require(mac.size == 6)
@@ -100,6 +114,16 @@ fun loginOrigin(url: String): String? {
 
 fun encodeAdGuardLogin(origin: String, user: String, pass: String): String = "$origin\n$user\n$pass"
 
+/** A secret that may be sent only to the origin it was saved for. */
+fun encodeOriginSecret(origin: String, secret: String): String = "$origin\n$secret"
+
+fun originSecretFor(stored: String, url: String): String? {
+    val origin = loginOrigin(url) ?: return null
+    val split = stored.indexOf('\n')
+    if (split <= 0 || stored.substring(0, split) != origin) return null
+    return stored.substring(split + 1).ifBlank { null }
+}
+
 /** Null when the saved login may be sent. Otherwise the tile message, and nothing is sent. */
 fun savedLoginDecision(stored: String, url: String, allowlist: Set<String>, lanAllowed: Boolean): String? {
     if (adGuardLoginFor(stored, url) == null) return "Check the saved login"
@@ -130,6 +154,9 @@ fun cleartextLogin(url: String, allowlist: Set<String>, lanAllowed: Boolean): Cl
     }
 }
 
+fun protectionJson(enabled: Boolean, durationMs: Long): String =
+    if (enabled) """{"enabled":true}""" else """{"enabled":false,"duration":$durationMs}"""
+
 data class PauseOutcome(val blocked: Boolean, val called: Boolean, val message: String)
 
 /**
@@ -141,6 +168,6 @@ fun pauseAdGuard(
     durationMs: Long,
 ): PauseOutcome {
     if (!allowed) return PauseOutcome(blocked = true, called = false, message = "That address is not on the LAN.")
-    val message = call("/control/protection", """{"enabled":false,"duration":$durationMs}""")
+    val message = call("/control/protection", protectionJson(enabled = false, durationMs))
     return PauseOutcome(blocked = false, called = message == "Paused", message = message)
 }

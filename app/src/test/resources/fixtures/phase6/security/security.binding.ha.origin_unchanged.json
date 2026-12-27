@@ -1,0 +1,30 @@
+{
+  "name": "security.binding.ha.origin_unchanged",
+  "integration": "home-assistant",
+  "category": "origin_binding",
+  "description": "Stored secret is bound to the origin it was saved for; same origin -> sent.",
+  "preconditions": {
+    "secret_bound_origin": "https://192.168.1.10:8123",
+    "current_url_origin": "https://192.168.1.10:8123"
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.10",
+      "port": 8123
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "expect": {
+    "outcome": "Proceed",
+    "credential_sent": true,
+    "basis": "recommended (phase6-findings B1)"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ]
+}

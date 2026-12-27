@@ -1,0 +1,68 @@
+{
+  "name": "pve.nodes.success",
+  "integration": "proxmox",
+  "category": "success",
+  "description": "GET /api2/json/nodes: node list.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "body_json": {
+      "data": [
+        {
+          "node": "pve1",
+          "status": "online",
+          "cpu": 0.12,
+          "maxcpu": 16,
+          "mem": 17179869184,
+          "maxmem": 68719476736,
+          "uptime": 864000,
+          "level": "",
+          "disk": 1,
+          "maxdisk": 2,
+          "id": "node/pve1",
+          "type": "node"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "nodes": [
+        {
+          "name": "pve1",
+          "status": "online",
+          "cpu_percent": 12,
+          "mem_percent": 25,
+          "uptime_seconds": 864000
+        }
+      ]
+    }
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

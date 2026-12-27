@@ -1,0 +1,43 @@
+{
+  "name": "security.cleartext.agh.pause_tile_public_even_if_opted_in",
+  "integration": "adguard",
+  "category": "cleartext",
+  "description": "A public address is refused even when its http origin is on the opt-in list.",
+  "preconditions": {
+    "cleartext_allowlist": [
+      "http://203.0.113.10:80"
+    ],
+    "lan_allowed": false
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "http",
+      "host": "203.0.113.10",
+      "port": 80
+    },
+    "path": "/control/protection",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    },
+    "body": {
+      "json": {
+        "enabled": false,
+        "duration": 600000
+      }
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "NotOnLan"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo cleartextLogin"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ]
+}

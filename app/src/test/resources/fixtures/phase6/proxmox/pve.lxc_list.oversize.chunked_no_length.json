@@ -1,0 +1,51 @@
+{
+  "name": "pve.lxc_list.oversize.chunked_no_length",
+  "integration": "proxmox",
+  "category": "oversize",
+  "description": "Chunked, no Content-Length, CAP+1 bytes of valid JSON. The cap has to be enforced while streaming.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/lxc",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "chunked": true,
+    "body_generated": {
+      "kind": "string_pad",
+      "prefix": "{\"data\":[{\"vmid\":201,\"name\":\"adguard\",\"status\":\"running\",\"cpus\":2,\"maxmem\":536870912,\"mem\":268435456,\"uptime\":7200,\"x_pad\":\"",
+      "suffix": "\"}]}",
+      "filler": "a",
+      "size_expr": "CAP+1"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "TooLarge"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "max_bytes_read_expr": "CAP+8192"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

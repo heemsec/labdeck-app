@@ -1,0 +1,48 @@
+{
+  "name": "kuma.badge.oversize.svg_cap_plus_1",
+  "integration": "uptime-kuma",
+  "category": "oversize",
+  "description": "SVG badge larger than the cap, chunked.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.13",
+      "port": 3001
+    },
+    "path": "/api/status-page/lab/badge",
+    "headers": {
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "image/svg+xml"
+    },
+    "chunked": true,
+    "body_generated": {
+      "kind": "string_pad",
+      "prefix": "<svg xmlns=\"http://www.w3.org/2000/svg\"><desc>",
+      "suffix": "</desc></svg>",
+      "filler": "a",
+      "size_expr": "CAP+1"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "TooLarge"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "max_bytes_read_expr": "CAP+8192"
+  },
+  "secret_names": [],
+  "sources": [
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/status-page-router.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/status_page.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/heartbeat.js",
+    "https://github.com/louislam/uptime-kuma/blob/2.5.13/server/util-server.js"
+  ]
+}

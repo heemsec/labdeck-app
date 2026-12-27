@@ -1,0 +1,51 @@
+{
+  "name": "agh.login.optional.429_rate_limited",
+  "integration": "adguard",
+  "category": "optional",
+  "description": "Too many attempts: 429 with Retry-After. Never retry automatically.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/login",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "name": "${AGH_USER}",
+        "password": "${AGH_PASS}"
+      }
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Retry-After": "60"
+    },
+    "body_text": "Too Many Requests\n"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Auth",
+      "detail": "RateLimited"
+    },
+    "requests_sent": 1,
+    "basis": "upstream",
+    "retry": "never_automatic",
+    "retry_after_s": 60
+  },
+  "secret_names": [
+    "AGH_PASS"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

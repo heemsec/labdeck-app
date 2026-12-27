@@ -1,0 +1,49 @@
+{
+  "name": "ha.wake.error.500_invalid_mac_in_ha",
+  "integration": "home-assistant",
+  "category": "http_error",
+  "description": "A MAC that passes the schema (any string) but fails inside wakeonlan.send_magic_packet raises ValueError. HA answers 500. LabDeck must validate the MAC itself first so this is never the first signal.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.10",
+      "port": 8123
+    },
+    "path": "/api/services/wake_on_lan/send_magic_packet",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "mac": "not-a-mac"
+      }
+    }
+  },
+  "response": {
+    "status": 500,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8"
+    },
+    "body_text": "500 Internal Server Error\n\nServer got itself in trouble"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Http",
+      "detail": "ActionFailed"
+    },
+    "requests_sent": 1,
+    "basis": "upstream"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "agh.status.auth.401_locked_out",
+  "integration": "adguard",
+  "category": "auth",
+  "description": "After repeated failures the auth middleware rate-limits the client IP and keeps answering 401 (even for a correct password) until the block expires. Do not retry or auto-poll after a 401: every retry extends the lockout. Only POST /control/login answers 429.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "Content-Length": "0"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Auth",
+      "detail": "Rejected"
+    },
+    "requests_sent": 1,
+    "basis": "upstream",
+    "retry": "never_automatic",
+    "stop_polling": true
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

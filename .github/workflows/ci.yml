@@ -34,3 +34,6 @@ jobs:
 
       - name: No foreground service in the merged manifest
         run: .github/scripts/check-no-foreground-service.sh
+
+      - name: OkHttp and WebView stay in the gated factories
+        run: .github/scripts/check-gated-clients.sh

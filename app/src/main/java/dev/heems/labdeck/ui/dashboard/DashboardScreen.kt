@@ -49,6 +49,8 @@ import dev.heems.labdeck.ui.SectionMessage
 import dev.heems.labdeck.ui.charts.Sparkline
 import dev.heems.labdeck.ui.icons.ServiceMark
 import dev.heems.labdeck.ui.status.StatusChip
+import dev.heems.labdeck.ui.brand.Brand
+import dev.heems.labdeck.ui.brand.showsTagline
 import dev.heems.labdeck.ui.theme.LabDeckLargeIncreased
 import dev.heems.labdeck.ui.theme.LabDeckType
 import kotlinx.coroutines.delay
@@ -156,6 +158,9 @@ private fun HealthHeader(
     val up = services.count { statusOf(latest[it.id]).let { status -> status == Status.UP || status == Status.SLOW } }
     Surface(shape = LabDeckLargeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (showsTagline(Brand.TAGLINE)) {
+                Text(Brand.TAGLINE, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("$up / ${services.size}", style = LabDeckType.dataLarge, color = MaterialTheme.colorScheme.onSurface)
                 Column(Modifier.weight(1f)) {

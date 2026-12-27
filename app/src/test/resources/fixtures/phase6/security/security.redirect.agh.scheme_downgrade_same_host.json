@@ -1,0 +1,40 @@
+{
+  "name": "security.redirect.agh.scheme_downgrade_same_host",
+  "integration": "adguard",
+  "category": "redirect_after_auth",
+  "description": "Authenticated request answered with a redirect. https -> http on the same host. Not followed, so no cleartext replay.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 301,
+    "headers": {
+      "Location": "http://192.168.1.2:443/control/status"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Redirect",
+      "detail": "SchemeDowngrade"
+    },
+    "followup_requests": 0,
+    "auth_header_resent": false,
+    "request_body_replayed": false,
+    "requests_sent": 1,
+    "basis": "repo PinnedClientFactory followRedirects(false) + BoundHostInterceptor"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "security.scrub.ha.token_with_trailing_newline",
+  "integration": "home-assistant",
+  "category": "scrubbing",
+  "description": "A token pasted with a trailing newline. OkHttp Request.Builder.header throws IllegalArgumentException on control characters (finding S1). Must be a typed failure, no crash, and the value must not appear in the exception text that reaches logs.",
+  "preconditions": {
+    "stored_secret_raw": "${HA_TOKEN}\\n"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Validation",
+      "detail": "SecretHasControlCharacter"
+    },
+    "requests_sent": 0,
+    "crash": false,
+    "secrets_in_logs": [],
+    "basis": "phase6-findings S1"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ]
+}

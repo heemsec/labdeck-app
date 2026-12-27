@@ -34,7 +34,7 @@ class WidgetSnapshotTest {
     @Test
     fun tileAndCollapseBranch() {
         assertEquals("Permission needed", tileLabel(false, true).second)
-        assertEquals("Open LabDeck", tileLabel(true, false).second)
+        assertEquals("Open HomeLab Deck", tileLabel(true, false).second)
         assertFalse(collapseUsesPendingIntent(33))
         assertTrue(collapseUsesPendingIntent(34))
     }

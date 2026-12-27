@@ -1,0 +1,51 @@
+{
+  "name": "pve.nodes.oversize.chunked_no_length",
+  "integration": "proxmox",
+  "category": "oversize",
+  "description": "Chunked, no Content-Length, CAP+1 bytes of valid JSON. The cap has to be enforced while streaming.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "chunked": true,
+    "body_generated": {
+      "kind": "string_pad",
+      "prefix": "{\"data\":[{\"node\":\"pve1\",\"status\":\"online\",\"cpu\":0.12,\"maxcpu\":16,\"mem\":17179869184,\"maxmem\":68719476736,\"uptime\":864000,\"level\":\"\",\"disk\":1,\"maxdisk\":2,\"id\":\"node/pve1\",\"type\":\"node\",\"x_pad\":\"",
+      "suffix": "\"}]}",
+      "filler": "a",
+      "size_expr": "CAP+1"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "TooLarge"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "max_bytes_read_expr": "CAP+8192"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

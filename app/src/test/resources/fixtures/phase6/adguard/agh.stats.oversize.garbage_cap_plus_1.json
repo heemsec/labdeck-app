@@ -1,0 +1,47 @@
+{
+  "name": "agh.stats.oversize.garbage_cap_plus_1",
+  "integration": "adguard",
+  "category": "oversize",
+  "description": "CAP+1 bytes of non-JSON with a Content-Length. Must stop reading at the cap.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/stats",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body_generated": {
+      "kind": "repeat",
+      "size_expr": "CAP+1",
+      "unit": "x"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "TooLarge"
+    },
+    "requests_sent": 1,
+    "basis": "recommended",
+    "max_bytes_read_expr": "CAP+8192"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

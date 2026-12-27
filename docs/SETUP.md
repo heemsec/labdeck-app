@@ -2,11 +2,11 @@
 
 ## Install with Obtainium
 
-Obtainium can track the GitHub Release asset `labdeck-<version>.apk` published by the `v*` workflow. Point it at this repository and select that asset name.
+Obtainium can track the GitHub Release asset `homelabdeck-<version>.apk` published by the `v*` workflow. Point it at this repository and select that asset name.
 
 ## First run
 
-The first launch asks for local-network access on Android 17, then a host that answers at home (a router or NAS), then an optional service. Skip leaves the dashboard empty. LabDeck adapts to any phone or tablet, with extra hinge handling on foldables. A narrow, short, or tabletop window shows a bottom bar. A wide, tall window shows a navigation rail. Settings can choose Dark (the default), Light, or System, and can turn on Material You. Those choices are stored.
+The first launch asks for local-network access on Android 17, then a host that answers at home (a router or NAS), then an optional service. Skip leaves the dashboard empty. HomeLab Deck adapts to any phone or tablet, with extra hinge handling on foldables. A narrow, short, or tabletop window shows a bottom bar. A wide, tall window shows a navigation rail. Settings can choose Dark (the default), Light, or System, and can turn on Material You. Those choices are stored.
 
 Add a service with a real LAN URL. A public URL is refused and listed under Settings → Blocked. A public VPN range is saved only after the confirm control in Settings.
 
@@ -20,4 +20,4 @@ Integration tokens are not stored yet. When they are, they belong in the Android
 
 ## Build from source
 
-See the README. JDK 17 and Android SDK platform 37.2 are required. `./gradlew assembleDebug` writes `app/build/outputs/apk/debug/labdeck-debug.apk`.
+See the README. JDK 17 and Android SDK platform 37.2 are required. `./gradlew assembleDebug` writes `app/build/outputs/apk/debug/homelabdeck-debug.apk`.

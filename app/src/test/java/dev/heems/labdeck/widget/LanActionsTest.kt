@@ -24,6 +24,16 @@ class LanActionsTest {
     @Test
     fun macAcceptsColonDashAndPlainHex() {
         assertNull(parseMac("not-a-mac"))
+        assertNull(parseMac("+f:00:5e:00:53:01"))
+        assertNull(parseMac("+f+f+f+f+f+f"))
+        assertNull(parseMac("００:00:5e:00:53:01"))
+        assertNull(parseMac("٠٠:00:5e:00:53:01"))
+        assertNull(parseMac("00:00-5e:00-53:01"))
+        assertEquals("00:00:5e:00:53:03", normalizedMac("00-00-5E-00-53-03"))
+        assertEquals("00:00:5e:00:53:07", normalizedMac("0x00005e005307"))
+        val manifest = java.io.File("src/main/AndroidManifest.xml").takeIf { it.exists() }
+            ?: java.io.File("app/src/main/AndroidManifest.xml")
+        assertTrue(manifest.readText().contains("""<package android:name="com.limelight" />"""))
         assertTrue(parseMac("02:00:00:00:00:01")!!.contentEquals(parseMac("020000000001")))
         assertTrue(parseMac("02-00-00-00-00-01")!!.contentEquals(parseMac("02:00:00:00:00:01")))
     }

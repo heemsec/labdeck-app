@@ -1,0 +1,172 @@
+{
+  "name": "ha.wake.flow.poll_backoff_then_up",
+  "integration": "home-assistant",
+  "category": "scenario",
+  "description": "Polls fail 503, 503, 503 (back off 3 -> 6 -> 12 s), then 'on' arrives.",
+  "preconditions": {
+    "clock_start": "2026-12-09T09:34:00Z",
+    "wake_started_at": "2026-12-09T09:34:00Z",
+    "config": {
+      "mode": "A",
+      "mac": "00:00:5e:00:53:01",
+      "broadcast_address": "192.168.1.255",
+      "confirm_entity": "binary_sensor.office_pc_ping",
+      "poll_interval_ms": 3000,
+      "deadline_ms": 90000,
+      "trigger_timeout_ms": 10000,
+      "state_poll_timeout_ms": 3000,
+      "auto_retry_trigger": false
+    }
+  },
+  "steps": [
+    {
+      "t_ms": 0,
+      "request": {
+        "method": "POST",
+        "base": {
+          "scheme": "https",
+          "host": "192.168.1.10",
+          "port": 8123
+        },
+        "path": "/api/services/wake_on_lan/send_magic_packet",
+        "headers": {
+          "Authorization": "Bearer ${HA_TOKEN}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "json": {
+            "mac": "00:00:5e:00:53:01",
+            "broadcast_address": "192.168.1.255",
+            "broadcast_port": 9
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body_json": []
+      }
+    },
+    {
+      "t_ms": 3000,
+      "request": {
+        "method": "GET",
+        "base": {
+          "scheme": "https",
+          "host": "192.168.1.10",
+          "port": 8123
+        },
+        "path": "/api/states/binary_sensor.office_pc_ping",
+        "headers": {
+          "Authorization": "Bearer ${HA_TOKEN}"
+        }
+      },
+      "response": {
+        "status": 503,
+        "headers": {}
+      }
+    },
+    {
+      "t_ms": 9000,
+      "request": {
+        "method": "GET",
+        "base": {
+          "scheme": "https",
+          "host": "192.168.1.10",
+          "port": 8123
+        },
+        "path": "/api/states/binary_sensor.office_pc_ping",
+        "headers": {
+          "Authorization": "Bearer ${HA_TOKEN}"
+        }
+      },
+      "response": {
+        "status": 503,
+        "headers": {}
+      }
+    },
+    {
+      "t_ms": 21000,
+      "request": {
+        "method": "GET",
+        "base": {
+          "scheme": "https",
+          "host": "192.168.1.10",
+          "port": 8123
+        },
+        "path": "/api/states/binary_sensor.office_pc_ping",
+        "headers": {
+          "Authorization": "Bearer ${HA_TOKEN}"
+        }
+      },
+      "response": {
+        "status": 503,
+        "headers": {}
+      }
+    },
+    {
+      "t_ms": 33000,
+      "request": {
+        "method": "GET",
+        "base": {
+          "scheme": "https",
+          "host": "192.168.1.10",
+          "port": 8123
+        },
+        "path": "/api/states/binary_sensor.office_pc_ping",
+        "headers": {
+          "Authorization": "Bearer ${HA_TOKEN}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body_json": {
+          "entity_id": "binary_sensor.office_pc_ping",
+          "state": "on",
+          "attributes": {
+            "friendly_name": "Office PC ping",
+            "device_class": "connectivity"
+          },
+          "last_changed": "2026-12-09T09:34:30.000000+00:00",
+          "last_reported": "2026-12-09T09:34:30.000000+00:00",
+          "last_updated": "2026-12-09T09:34:30.000000+00:00",
+          "context": {
+            "id": "01J9Z7K1M3S8TQ0Y6E4H2B5N7C",
+            "parent_id": null,
+            "user_id": null
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "Ok",
+    "state_sequence": [
+      "Sending",
+      "Waking",
+      "Awake"
+    ],
+    "poll_gaps_ms": [
+      3000,
+      6000,
+      12000,
+      12000
+    ],
+    "poll_requests": 4,
+    "basis": "api-notes 1.1 (3/6/12 s cap)"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ],
+  "sources": [
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/wake_on_lan/services.py",
+    "https://www.home-assistant.io/integrations/wake_on_lan/",
+    "https://developers.home-assistant.io/docs/api/rest/",
+    "https://github.com/home-assistant/core/blob/dev/homeassistant/components/api/__init__.py"
+  ]
+}

@@ -149,7 +149,7 @@ fun ServicesScreen(
                 }
             }
         confirmExternal?.let { service ->
-            Text("Open ${service.name} outside LabDeck?", modifier = Modifier.padding(horizontal = 16.dp))
+            Text("Open ${service.name} outside HomeLab Deck?", modifier = Modifier.padding(horizontal = 16.dp))
             TextButton(onClick = {
                 if (dev.heems.labdeck.net.externalOpenAllowed(service.url)) {
                     runCatching {

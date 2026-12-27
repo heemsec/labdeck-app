@@ -79,6 +79,16 @@ class BrowserSessionsTest {
     }
 
     @Test
+    fun aCertificateScreenInFrontDestroysTheHiddenBrowser() {
+        val sessions = BrowserSessions()
+        val activity = RuntimeEnvironment.getApplication()
+        sessions.obtain("nas", activity, "https://nas.example.lab/") { WebView(it) }
+        sessions.visibleId = dev.heems.labdeck.ui.browserShownId("Dashboard", "nas", covered = true)
+        sessions.screenGone("nas")
+        assertTrue(sessions.webViews().isEmpty())
+    }
+
+    @Test
     fun aNewWebViewResumesTimers() {
         val sessions = BrowserSessions()
         val activity = RuntimeEnvironment.getApplication()

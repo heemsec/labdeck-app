@@ -1,0 +1,49 @@
+{
+  "name": "agh.protection.reenable.success",
+  "integration": "adguard",
+  "category": "success",
+  "description": "Re-enable: omit duration.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/protection",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "json": {
+        "enabled": true
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8"
+    },
+    "body_text": "OK\n"
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "paused": false,
+      "body_ignored": true
+    }
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ]
+}

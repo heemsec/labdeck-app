@@ -1,0 +1,31 @@
+{
+  "name": "security.scrub.agh.request_headers_in_log",
+  "integration": "adguard",
+  "category": "scrubbing",
+  "description": "Debug/HTTP logging of the outgoing request must redact Authorization (Basic and Bearer and PVEAPIToken).",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "secrets_in_logs": [],
+    "redacted_headers": [
+      "Authorization",
+      "Cookie"
+    ],
+    "basis": "SPEC section 2 rule 5"
+  },
+  "secret_names": [
+    "AGH_BASIC_B64",
+    "AGH_PASS"
+  ]
+}

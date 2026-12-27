@@ -1,0 +1,16 @@
+{
+  "name": "security.wol_udp.private_unicast",
+  "integration": "wake-on-lan",
+  "category": "wol_udp_target",
+  "description": "Phone-side WoL sender (Tools tab): UDP unicast to a saved address. the PC's own address (spec: unicast)",
+  "expect": {
+    "gate": "ALLOW",
+    "reason_code": "ALLOWED_PRIVATE_IPV4",
+    "basis": "repo GateEval @ d89922c",
+    "packets_sent": 1
+  },
+  "secret_names": [],
+  "target": "192.168.1.20",
+  "port": 9,
+  "transport": "udp"
+}

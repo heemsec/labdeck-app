@@ -72,6 +72,7 @@ suspend fun eraseAllLocalData(
         app.cacheDir.listFiles()?.forEach { deleteTree(it) }
         deleteKeystoreAliases()
         dev.heems.labdeck.security.SecretBox(app).clear()
+        dev.heems.labdeck.integrations.IntegrationFields(app).clear()
         hooks.clearSecrets()
         runCatching { app.getSystemService(NotificationManager::class.java)?.cancelAll() }
         runCatching { ShortcutManagerCompat.removeAllDynamicShortcuts(app) }

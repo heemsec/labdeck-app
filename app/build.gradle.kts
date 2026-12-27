@@ -8,7 +8,7 @@ plugins {
 }
 
 base {
-    archivesName.set("labdeck")
+    archivesName.set("homelabdeck")
 }
 
 // Release signing is optional. Debug builds, lint, and unit tests never read these.
@@ -30,7 +30,7 @@ android {
     compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
-        applicationId = "dev.heems.labdeck"
+        applicationId = "io.github.heemsec.homelabdeck"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 2

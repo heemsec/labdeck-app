@@ -1,0 +1,31 @@
+{
+  "name": "security.gate.ha.name_not_allowlisted",
+  "integration": "home-assistant",
+  "category": "langate",
+  "description": "LanGate decides before any socket opens: name_not_allowlisted. Blocked: nothing is sent, including the credential.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "ha.example.com",
+      "port": 443
+    },
+    "path": "/api/states/binary_sensor.office_pc_ping",
+    "headers": {
+      "Authorization": "Bearer ${HA_TOKEN}"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "NotOnLan",
+      "reason_code": "BLOCKED_NAME_NOT_ALLOWLISTED"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo GateEval @ d89922c"
+  },
+  "secret_names": [
+    "HA_TOKEN"
+  ]
+}

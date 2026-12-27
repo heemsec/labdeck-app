@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- HomeLab Deck monochrome layer for Android 13+ themed icons. Single colour; the system tints it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#00000000"
-        android:pathData="M35,32V70H48L53,58L59,79L64,70H70"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="6.4" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M70,64.8a5.2,5.2 0,1 1,0 10.4a5.2,5.2 0,1 1,0 -10.4z" />
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M33.508,28.712H43.972V79.288H33.508ZM64.028,28.712H74.492V79.288H64.028ZM36.342,33.508H41.138V38.304H36.342ZM36.342,69.696H41.138V74.492H36.342ZM66.862,33.508H71.658V38.304H66.862ZM66.862,69.696H71.658V74.492H66.862ZM43.972,28.712H64.028V38.304H43.972ZM45.934,31.328H49.858V35.252H45.934ZM52.038,31.328H55.962V35.252H52.038ZM58.142,31.328H62.066V35.252H58.142ZM43.972,44.408H64.028V63.592H43.972ZM46.806,47.46H53.128V60.54H46.806ZM54.872,47.46H61.194V60.54H54.872ZM43.972,69.696H64.028V79.288H43.972ZM47.024,72.312H60.976V76.672H47.024Z" />
 </vector>

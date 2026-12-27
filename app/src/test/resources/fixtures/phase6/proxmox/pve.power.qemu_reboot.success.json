@@ -1,0 +1,57 @@
+{
+  "name": "pve.power.qemu_reboot.success",
+  "integration": "proxmox",
+  "category": "success",
+  "description": "POST .../qemu/101/status/reboot with the separate power token and an empty form body. 200 {data: UPID} means the task was queued, not finished.",
+  "preconditions": {
+    "power_enabled": true,
+    "power_token_present": true,
+    "confirmed": true
+  },
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.11",
+      "port": 8006
+    },
+    "path": "/api2/json/nodes/pve1/qemu/101/status/reboot",
+    "headers": {
+      "Authorization": "${PVE_AUTH_POWER}",
+      "Accept": "application/json",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    "body": {
+      "text": ""
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    "body_json": {
+      "data": "UPID:pve1:00002F9D:000DC5EA:57500527:qmreboot:101:labdeck@pve:"
+    }
+  },
+  "expect": {
+    "outcome": "Ok",
+    "requests_sent": 1,
+    "basis": "upstream",
+    "fields": {
+      "task_upid": "UPID:pve1:00002F9D:000DC5EA:57500527:qmreboot:101:labdeck@pve:",
+      "task_finished": false,
+      "guest_state_changed": false
+    },
+    "next": "poll tasks/{upid}/status or re-read cluster/resources"
+  },
+  "secret_names": [
+    "PVE_AUTH_POWER",
+    "PVE_SECRET_POWER"
+  ],
+  "sources": [
+    "https://pve.proxmox.com/wiki/Proxmox_VE_API",
+    "https://pve.proxmox.com/pve-docs/api-viewer/index.html",
+    "https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm"
+  ]
+}

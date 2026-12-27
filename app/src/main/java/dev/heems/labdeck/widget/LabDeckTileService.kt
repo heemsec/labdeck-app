@@ -14,7 +14,7 @@ class LabDeckTileService : TileService() {
         val (state, subtitle) = tileLabel(permissionGranted = true, configured = true)
         tile.state = state
         tile.subtitle = subtitle
-        tile.contentDescription = "LabDeck, $subtitle"
+        tile.contentDescription = "HomeLab Deck, $subtitle"
         tile.updateTile()
     }
 

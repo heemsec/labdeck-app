@@ -1,0 +1,48 @@
+{
+  "name": "agh.protection.error.415_wrong_content_type",
+  "integration": "adguard",
+  "category": "http_error",
+  "description": "Mutating routes reject non-JSON content types (CSRF defence): always send Content-Type: application/json.",
+  "request": {
+    "method": "POST",
+    "base": {
+      "scheme": "https",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/protection",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}",
+      "Content-Type": "text/plain"
+    },
+    "body": {
+      "text": "{\"enabled\":false}"
+    }
+  },
+  "response": {
+    "status": 415,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8"
+    },
+    "body_text": "unsupported media type\n"
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "Http",
+      "detail": "BadRequest"
+    },
+    "requests_sent": 1,
+    "basis": "upstream"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ],
+  "sources": [
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/authhttp.go",
+    "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/dnsforward/http.go"
+  ],
+  "basis_note": "behaviour described in api-notes; confirm status code"
+}

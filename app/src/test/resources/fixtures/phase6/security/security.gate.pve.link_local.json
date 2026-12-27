@@ -1,0 +1,33 @@
+{
+  "name": "security.gate.pve.link_local",
+  "integration": "proxmox",
+  "category": "langate",
+  "description": "LanGate decides before any socket opens: link_local. Blocked: nothing is sent, including the credential.",
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "https",
+      "host": "169.254.1.1",
+      "port": 8123
+    },
+    "path": "/api2/json/cluster/resources",
+    "headers": {
+      "Authorization": "${PVE_AUTH_READ}",
+      "Accept": "application/json"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "NotOnLan",
+      "reason_code": "BLOCKED_LINK_LOCAL_V4"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo GateEval @ d89922c"
+  },
+  "secret_names": [
+    "PVE_AUTH_READ",
+    "PVE_SECRET_READ"
+  ]
+}

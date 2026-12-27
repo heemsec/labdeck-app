@@ -1,0 +1,37 @@
+{
+  "name": "security.cleartext.agh.optin_other_port",
+  "integration": "adguard",
+  "category": "cleartext",
+  "description": "Opt-in is per origin: another port on the same host does not count.",
+  "preconditions": {
+    "cleartext_allowlist": [
+      "http://192.168.1.2:444"
+    ],
+    "lan_allowed": true
+  },
+  "request": {
+    "method": "GET",
+    "base": {
+      "scheme": "http",
+      "host": "192.168.1.2",
+      "port": 443
+    },
+    "path": "/control/status",
+    "headers": {
+      "Authorization": "Basic ${AGH_BASIC_B64}"
+    }
+  },
+  "expect": {
+    "outcome": "Error",
+    "error": {
+      "category": "CleartextRefused"
+    },
+    "requests_sent": 0,
+    "credential_sent": false,
+    "basis": "repo cleartextLogin @ d89922c (widget/LanActions.kt)"
+  },
+  "secret_names": [
+    "AGH_PASS",
+    "AGH_BASIC_B64"
+  ]
+}

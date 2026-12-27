@@ -39,8 +39,10 @@ import dev.heems.labdeck.net.LanGate
 import dev.heems.labdeck.net.tls.CertProbe
 import dev.heems.labdeck.net.tls.HostKey
 import dev.heems.labdeck.net.tls.ObservedCert
+import dev.heems.labdeck.net.tls.MismatchReason
 import dev.heems.labdeck.net.tls.PinMode
 import dev.heems.labdeck.net.tls.TrustDecision
+import dev.heems.labdeck.security.pin.PinApproval
 import dev.heems.labdeck.net.tls.TrustEvaluator
 import dev.heems.labdeck.net.tls.digestsEqual
 import dev.heems.labdeck.net.tls.toObserved
@@ -125,7 +127,7 @@ fun BrowserScreen(
     }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
-        BrowserBar(title = service.name, lock = phase.lockText(), onClose = onClose)
+        BrowserBar(title = service.name, lock = phase.lockText(service.url), onClose = onClose)
         when (val current = phase) {
             BrowserPhase.Checking -> {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -180,8 +182,23 @@ fun BrowserScreen(
                 expired = current.decision.expired,
                 onTrust = { mode, allowExpired ->
                     scope.launch {
-                        if (key != null) pins.approve(key, current.decision.observed, mode, allowExpired)
-                        phase = BrowserPhase.Page
+                        if (key == null) {
+                            phase = BrowserPhase.Page
+                            return@launch
+                        }
+                        when (val result = pins.approve(key, current.decision.observed, mode, allowExpired)) {
+                            is PinApproval.Saved -> phase = BrowserPhase.Page
+                            is PinApproval.NeedsRepin -> phase = BrowserPhase.Mismatch(
+                                key,
+                                TrustDecision.Mismatch(
+                                    result.existing,
+                                    current.decision.observed,
+                                    sameKey = false,
+                                    reason = MismatchReason.DIFFERENT_CERT,
+                                ),
+                            )
+                            is PinApproval.Refused -> phase = BrowserPhase.Failed(result.reason)
+                        }
                     }
                 },
                 onCancel = onClose,
@@ -205,8 +222,11 @@ fun BrowserScreen(
                             )
                             return@launch
                         }
-                        pins.repin(current.host, observed)
-                        phase = BrowserPhase.Page
+                        when (val result = pins.repin(current.host, observed)) {
+                            is PinApproval.Saved -> phase = BrowserPhase.Page
+                            is PinApproval.Refused -> phase = BrowserPhase.Failed(result.reason)
+                            is PinApproval.NeedsRepin -> phase = BrowserPhase.Failed("The saved certificate changed again. Nothing was pinned.")
+                        }
                     }
                 },
             )
@@ -275,10 +295,11 @@ sealed interface BrowserPhase {
     data class Review(val host: HostKey, val decision: TrustDecision) : BrowserPhase
     data class Blocked(val url: String, val reason: String) : BrowserPhase
     data class Failed(val message: String) : BrowserPhase
-    fun lockText(): String = when (this) {
-        is Mismatch -> "Certificate changed"
-        is Blocked -> "Blocked"
-        is Page -> "Locked"
+    fun lockText(url: String = ""): String = when {
+        this is Page && url.trim().startsWith("http://") -> "Unencrypted"
+        this is Mismatch -> "Certificate changed"
+        this is Blocked -> "Blocked"
+        this is Page -> "Locked"
         else -> "Checking"
     }
 }
@@ -363,7 +384,7 @@ fun BlockedLinkPane(url: String, reason: String, modifier: Modifier = Modifier) 
         if (web && !confirm) {
             TextButton(onClick = { confirm = true }) { Text("Open in system browser") }
         } else if (web) {
-            Text("Open this link outside LabDeck?")
+            Text("Open this link outside HomeLab Deck?")
             Button(onClick = {
                 runCatching {
                     context.startActivity(
