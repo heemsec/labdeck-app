@@ -269,6 +269,14 @@ Build: `./gradlew assembleDebug assembleRelease bundleRelease lint testDebugUnit
 
 Local verification: 474 debug tests and 471 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. Throwaway-key signing checks: 12 passed, including a v3-only APK success and rejections for unsigned, tampered, wrong-key, v1-only, unsigned AAB entries, and an AAB signed with the app-signing key.
 
+## 2026-12-27 — Lock screen and dashboard display fixes
+
+The lock screen title and body used Compose's default black content color, so they disappeared on the dark background. `LabDeckTheme` now wraps content in a `Surface` with the background and on-background colors, and the lock screen adds safe-drawing padding. The dashboard header no longer repeats Away, and status chips summarize each status with a count. Service cards top-align the icon, keep the full name, and fill the list pane. The phone Dashboard label stays on one line, including at a larger font scale. The sample banner and the list sit in one column, so the tagline is not covered. App lock still hides the rest of the UI, and `FLAG_SECURE` stays on.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 490 debug tests and 487 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. Robolectric native-graphics screenshots of the lock screen and sample dashboard were checked at phone, unfolded, and tablet sizes in dark and light themes, plus the phone dashboard at font scale 1.3.
+
 ## 2026-12-27 — Phase 7: tools and security
 
 Tools vet a target through LanGate and connect only to the addresses it already approved. The blocked-request log stores host, port, reason, and source, keeps 5,000 rows or 30 days, and can be cleared. App lock uses a strong biometric or the device credential, starts locked, and locks again after five minutes in the background. Screenshots are blocked by default. Export containers use Argon2id and AES-256-GCM. Crash reports use the Sentry Android SDK, stay off by default, and a debug build has no DSN. Nick approved the crash-reporting defaults on 2026-12-12. The approved wording is in `SPEC.md`.
