@@ -334,3 +334,11 @@ Navigation labels follow the system font scale. Each label is measured against i
 Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
 
 Local verification: 501 debug tests and 498 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. `DisplayLayoutTest` rendered phone, 320 dp, short, unfolded, and tablet sizes, including font scale 2.0.
+
+## 2026-12-27 — Navigation labels and lock screen centering
+
+Destination names stay visible on 320 dp, 360 dp, and 411 dp phones, and on the tablet rail, including font scales 1.3 and 2.0. The bar uses the width left after horizontal system insets. If a label does not fit an equal slot, the item keeps the full name and the bar wraps to another row. The rail grows past 80 dp when the longest label needs it. Labels use `labelLarge` and follow the system font scale. The lock screen centers its content on windows 600 dp and wider. Sample mode, the session lock, and `FLAG_SECURE` are unchanged.
+
+Build: `./gradlew testDebugUnitTest testReleaseUnitTest lintDebug`.
+
+Local verification: 511 debug tests and 508 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. `DisplayLayoutTest` checks that each destination label is painted and unclipped at 320 dp, 360 dp, and 411 dp, and on the tablet rail, at font scales 1.0, 1.3, and 2.0.

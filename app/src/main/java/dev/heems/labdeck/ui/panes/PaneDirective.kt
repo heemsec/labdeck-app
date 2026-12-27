@@ -43,9 +43,10 @@ fun labDeckPane(
     tabletop: Boolean,
     hinge: VerticalHinge? = null,
     layoutKnown: Boolean = true,
+    railDp: Double = 80.0,
 ): PaneChoice {
     val bar = widthDp < 600.0 || heightDp < TWO_PANE_MIN_HEIGHT_DP || tabletop
-    val rail = if (bar) 0.0 else 80.0
+    val rail = if (bar) 0.0 else railDp.coerceAtLeast(80.0)
     val two = layoutKnown && widthDp >= TWO_PANE_MIN_WIDTH_DP && heightDp >= TWO_PANE_MIN_HEIGHT_DP && !tabletop
     return if (two) {
         val hinged = hinge?.let { listBesideHinge(widthDp, rail, it) }
@@ -88,7 +89,7 @@ fun windowIsTabletop(info: WindowLayoutInfo): Boolean =
     }
 
 @Composable
-fun rememberLabDeckPane(): PaneChoice {
+fun rememberLabDeckPane(railDp: Double = 80.0): PaneChoice {
     val context = LocalContext.current
     val density = LocalDensity.current
     val container = LocalWindowInfo.current.containerSize
@@ -105,6 +106,7 @@ fun rememberLabDeckPane(): PaneChoice {
         info?.let(::windowIsTabletop) == true,
         info?.let { verticalHingeOf(it, density) },
         layoutKnown = info != null,
+        railDp = railDp,
     )
 }
 

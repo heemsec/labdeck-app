@@ -127,6 +127,71 @@ class DisplayLayoutTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun dashboardPhone360DarkKeepsNavigationLabels() {
+        val shot = launch(lock = false, demo = true, theme = LabDeckThemeMode.Dark, twoPane = false)
+        shot.save("dashboard-phone-360-dark")
+        shot.assertDashboard(twoPane = false)
+        shot.assertNavigationLabelsVisible()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xxhdpi", fontScale = 1.3f)
+    fun dashboardPhone360Font13KeepsNavigationLabels() {
+        val shot = launch(lock = false, demo = true, theme = LabDeckThemeMode.Dark, twoPane = false)
+        shot.save("dashboard-phone-360-dark-font-1.3")
+        shot.assertDashboard(twoPane = false)
+        shot.assertNavigationLabelsVisible()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xxhdpi", fontScale = 2.0f)
+    fun dashboardPhone360Font20KeepsNavigationLabels() {
+        val shot = launch(lock = false, demo = true, theme = LabDeckThemeMode.Dark, twoPane = false)
+        shot.save("dashboard-phone-360-dark-font-2.0")
+        shot.assertDashboard(twoPane = false)
+        shot.assertNavigationLabelsVisible()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-night-xxhdpi", fontScale = 1.3f)
+    fun dashboardPhone411Font13KeepsNavigationLabels() {
+        val shot = launch(lock = false, demo = true, theme = LabDeckThemeMode.Dark, twoPane = false)
+        shot.save("dashboard-phone-411-dark-font-1.3")
+        shot.assertDashboard(twoPane = false)
+        shot.assertNavigationLabelsVisible()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h640dp-night-xxhdpi", fontScale = 1.3f)
+    fun dashboardNarrowPhoneFont13KeepsNavigationLabels() {
+        val shot = launch(lock = false, demo = true, theme = LabDeckThemeMode.Dark, twoPane = false)
+        shot.save("dashboard-narrow-dark-font-1.3")
+        shot.assertDashboard(twoPane = false)
+        shot.assertNavigationLabelsVisible()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w1280dp-h800dp-night-mdpi", fontScale = 1.3f)
+    fun dashboardTabletRailFont13KeepsNavigationLabels() {
+        val shot = launch(lock = false, demo = true, theme = LabDeckThemeMode.Dark, twoPane = true)
+        shot.save("dashboard-tablet-dark-font-1.3")
+        shot.assertDashboard(twoPane = true)
+        shot.assertNavigationLabelsVisible()
+        shot.assertBalancedSplit()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w1280dp-h800dp-night-mdpi", fontScale = 2.0f)
+    fun dashboardTabletRailFont20KeepsNavigationLabels() {
+        val shot = launch(lock = false, demo = true, theme = LabDeckThemeMode.Dark, twoPane = true)
+        shot.save("dashboard-tablet-dark-font-2.0")
+        shot.assertDashboard(twoPane = true)
+        shot.assertNavigationLabelsVisible()
+        shot.assertBalancedSplit()
+    }
+
+    @Test
     @Config(sdk = [34], qualifiers = "w841dp-h701dp-night-mdpi")
     fun dashboardUnfoldedDark() {
         val shot = launch(lock = false, demo = true, theme = LabDeckThemeMode.Dark, twoPane = true)
@@ -246,6 +311,7 @@ class DisplayLayoutTest {
         shot.assertLocked()
         shot.assertTitleContrast(dark = true)
         shot.assertUnlockReachable()
+        shot.assertLockContentCentered()
     }
 
     @Test
@@ -256,6 +322,7 @@ class DisplayLayoutTest {
         shot.assertLocked()
         shot.assertTitleContrast(dark = false)
         shot.assertUnlockReachable()
+        shot.assertLockContentCentered()
     }
 
     private fun launch(
@@ -567,40 +634,47 @@ class DisplayLayoutTest {
         }
 
         fun assertNavigationIdentifiable() {
+            assertNavigationLabelsVisible()
+        }
+
+        fun assertNavigationLabelsVisible() {
             val names = listOf("Dashboard", "Services", "Devices", "Tools", "Settings")
             names.forEach { name ->
-                val maxLabelHeight = if (bitmap.width >= 1000) 120 else 40
+                val maxLabelHeight = (bitmap.height / 6).coerceAtLeast(48)
                 val labels = nodes.filter {
                     it.texts == listOf(name) &&
                         it.layoutWidth != null &&
                         it.bounds.height() in 1..maxLabelHeight
                 }
                 val visible = labels.filter { label ->
+                    val layoutWidth = label.layoutWidth ?: 0
+                    val span = paintedSpan(bitmap, label.bounds)
                     label.bounds.width() > 0 &&
                         label.bounds.height() > 0 &&
                         label.bounds.left >= 0 &&
                         label.bounds.top >= 0 &&
                         label.bounds.right <= bitmap.width &&
                         label.bounds.bottom <= bitmap.height &&
-                        label.overflow != true &&
-                        label.bounds.width() + 2 >= (label.layoutWidth ?: 0) &&
-                        painted(bitmap, label.bounds)
+                        label.bounds.width() + 4 >= layoutWidth &&
+                        painted(bitmap, label.bounds) &&
+                        span + maxOf(16, layoutWidth / 12) >= layoutWidth
                 }
-                val named = nodes.any { name in it.descriptions } || texts.any { it == name }
                 assertTrue(
-                    "destination $name is not identifiable without clipping, labels=$labels bitmap=${bitmap.width}x${bitmap.height} descriptions=${nodes.flatMap { it.descriptions }}",
-                    visible.isNotEmpty() || named,
+                    "destination $name label is missing or clipped, labels=$labels bitmap=${bitmap.width}x${bitmap.height}",
+                    visible.isNotEmpty(),
                 )
-                labels.forEach { label ->
-                    if (label.bounds.width() > 0 && label.bounds.bottom <= bitmap.height && label.bounds.top >= 0) {
-                        val span = paintedSpan(bitmap, label.bounds)
-                        assertTrue(
-                            "destination $name label overflowed: $label span=$span",
-                            label.overflow != true || span + 6 >= (label.layoutWidth ?: span),
-                        )
-                    }
-                }
             }
+        }
+
+        fun assertLockContentCentered() {
+            val title = header.nodesTitle()
+            assertTrue("lock title node missing, texts=$headerTexts", title != null)
+            val center = (title!!.bounds.left + title.bounds.right) / 2
+            val screenCenter = bitmap.width / 2
+            assertTrue(
+                "lock content is not centered, titleCenter=$center screenCenter=$screenCenter bounds=${title.bounds}",
+                kotlin.math.abs(center - screenCenter) <= bitmap.width / 8,
+            )
         }
 
         fun assertBalancedSplit() {

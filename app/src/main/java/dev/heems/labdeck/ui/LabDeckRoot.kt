@@ -39,10 +39,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.text.rememberTextMeasurer
-import dev.heems.labdeck.ui.navigation.navigationLabelsFit
+import dev.heems.labdeck.ui.navigation.LabDeckNavigationBar
+import dev.heems.labdeck.ui.navigation.LabDeckNavigationRail
+import dev.heems.labdeck.ui.navigation.rememberNavigationLayoutMetrics
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.heems.labdeck.ui.browser.BrowserSessionModel
 import androidx.compose.ui.Modifier
@@ -152,7 +151,9 @@ fun LabDeckRoot(
             null -> Unit
         }
     }
-    val pane = rememberLabDeckPane()
+    val navLabels = Destination.entries.associateWith { stringResource(it.titleRes()) }
+    val navMetrics = rememberNavigationLayoutMetrics(Destination.entries.map { navLabels.getValue(it) })
+    val pane = rememberLabDeckPane(navMetrics.railWidthDp)
     val paneDirective = rememberLabDeckPaneDirective(pane)
     val destination = Destination.valueOf(destinationName)
     val sessions = viewModel<BrowserSessionModel>().sessions
@@ -208,6 +209,11 @@ fun LabDeckRoot(
                         .heightIn(min = maxHeight)
                         .padding(horizontal = 24.dp, vertical = 32.dp),
                     verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = if (maxWidth >= 600.dp) {
+                        androidx.compose.ui.Alignment.CenterHorizontally
+                    } else {
+                        androidx.compose.ui.Alignment.Start
+                    },
                 ) {
                     Column(
                         modifier = Modifier.widthIn(max = 420.dp),
@@ -247,55 +253,14 @@ fun LabDeckRoot(
                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
-        val navLabels = Destination.entries.associateWith { stringResource(it.titleRes()) }
-        val showNavLabels = rememberNavigationLabelsFit(bar = pane.nav == "BAR")
         val hideBar = paneDirective.maxHorizontalPartitions < 2 && liveBrowserId != null &&
             (destination == Destination.Dashboard || destination == Destination.Services)
         val navState = androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState()
         androidx.compose.runtime.LaunchedEffect(hideBar) {
             if (hideBar) navState.hide() else navState.show()
         }
-        NavigationSuiteScaffold(
-            layoutType = labDeckNavigationSuiteType(pane),
-            state = navState,
-            containerColor = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            navigationSuiteColors = NavigationSuiteDefaults.colors(
-                navigationBarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                navigationRailContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-            navigationSuiteItems = {
-                Destination.entries.forEach { item ->
-                    val selected = destination == item
-                    val label = navLabels.getValue(item)
-                    item(
-                        selected = selected,
-                        onClick = { destinationName = item.name },
-                        icon = {
-                            Icon(
-                                painter = painterResource(
-                                    if (selected) item.filledIcon() else item.outlinedIcon(),
-                                ),
-                                contentDescription = if (showNavLabels) null else label,
-                            )
-                        },
-                        label = if (showNavLabels) {
-                            {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                        colors = itemColors,
-                    )
-                }
-            },
-        ) {
+        val useStandardNav = if (pane.nav == "BAR") navMetrics.barSlotsFit else navMetrics.railFits
+        val content: @Composable () -> Unit = {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -513,6 +478,69 @@ fun LabDeckRoot(
                 }
             }
         }
+        if (useStandardNav) {
+            NavigationSuiteScaffold(
+                layoutType = labDeckNavigationSuiteType(pane),
+                state = navState,
+                containerColor = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                navigationSuiteColors = NavigationSuiteDefaults.colors(
+                    navigationBarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    navigationRailContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+                navigationSuiteItems = {
+                    Destination.entries.forEach { item ->
+                        val selected = destination == item
+                        val label = navLabels.getValue(item)
+                        item(
+                            selected = selected,
+                            onClick = { destinationName = item.name },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(
+                                        if (selected) item.filledIcon() else item.outlinedIcon(),
+                                    ),
+                                    contentDescription = null,
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            },
+                            colors = itemColors,
+                        )
+                    }
+                },
+            ) {
+                content()
+            }
+        } else if (pane.nav == "BAR") {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+                if (!hideBar) {
+                    LabDeckNavigationBar(
+                        selected = destination,
+                        labels = navLabels,
+                        onSelect = { destinationName = it.name },
+                        metrics = navMetrics,
+                    )
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxSize()) {
+                LabDeckNavigationRail(
+                    selected = destination,
+                    labels = navLabels,
+                    onSelect = { destinationName = it.name },
+                    railWidthDp = navMetrics.railWidthDp,
+                )
+                Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+            }
+        }
     }
 }
 
@@ -522,29 +550,6 @@ fun LabDeckRoot(
  */
 private fun labDeckNavigationSuiteType(pane: PaneChoice): NavigationSuiteType =
     if (pane.nav == "BAR") NavigationSuiteType.NavigationBar else NavigationSuiteType.NavigationRail
-
-/**
- * Show destination labels only when each one fits in its slot at the current
- * font scale. Otherwise the icon carries the TalkBack name.
- */
-@Composable
-private fun rememberNavigationLabelsFit(bar: Boolean): Boolean {
-    val labels = Destination.entries.map { stringResource(it.titleRes()) }
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelLarge
-    val density = LocalDensity.current
-    val windowWidthPx = LocalWindowInfo.current.containerSize.width
-    val slotWidthPx = if (bar) {
-        windowWidthPx / labels.size.coerceAtLeast(1)
-    } else {
-        with(density) { 80.dp.roundToPx() }
-    }
-    val paddingPx = with(density) { 4.dp.roundToPx() }
-    val widths = labels.map { label ->
-        measurer.measure(text = label, style = style, maxLines = 1, softWrap = false).size.width
-    }
-    return navigationLabelsFit(slotWidthPx, widths, paddingPx)
-}
 
 /** The browser is on screen only for Dashboard and Services. Other tabs must not keep it alive. */
 fun browserShownId(destination: String, browserId: String?, covered: Boolean = false): String? {
