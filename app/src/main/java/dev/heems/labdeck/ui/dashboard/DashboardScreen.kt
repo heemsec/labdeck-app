@@ -71,13 +71,36 @@ fun DashboardScreen(
     val results by model.results.collectAsStateWithLifecycle()
     val phase by model.phase.collectAsStateWithLifecycle()
     val renewal by container.renewalNotice.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) {
+    val demo = container.settings.readNow().demoMode
+    LaunchedEffect(demo) {
+        if (demo) return@LaunchedEffect
         while (true) {
             model.refresh()
             delay(30_000)
         }
     }
-    if (services.isEmpty()) {
+    if (demo) {
+        Text(
+            "Sample data. Nothing is checked on the network.",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+    val shown = if (demo && services.isEmpty()) {
+        dev.heems.labdeck.data.loadTemplate(container.applicationContext).services.mapIndexed { index, item ->
+            dev.heems.labdeck.data.ServiceEntity(
+                id = "demo-$index",
+                name = item.name,
+                groupName = item.group,
+                url = item.url,
+                iconKey = item.iconKey,
+                checkType = item.checkType,
+            )
+        }
+    } else {
+        services
+    }
+    if (shown.isEmpty()) {
         Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             SectionMessage(
                 title = stringResource(R.string.nav_dashboard),
@@ -127,8 +150,8 @@ fun DashboardScreen(
             renewal?.let { notice ->
                 item { Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth()) }
             }
-            item { HealthHeader(services, latest, phase, onAdd, Modifier.fillMaxWidth()) }
-            val groups = services.groupBy { it.groupName }.toSortedMap()
+            item { HealthHeader(shown, latest, phase, onAdd, Modifier.fillMaxWidth()) }
+            val groups = shown.groupBy { it.groupName }.toSortedMap()
             items(groups.keys.toList(), key = { it }) { group ->
                 GroupSection(
                     name = group,
@@ -253,7 +276,7 @@ private fun ServiceCard(
             }
             StatusChip(status)
             IconButton(onClick = { menu = true }) {
-                Icon(painterResource(R.drawable.ic_settings), contentDescription = null)
+                Icon(painterResource(R.drawable.ic_settings), contentDescription = "Service actions")
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Open") }, onClick = { menu = false; onOpen(service.id) })
                     DropdownMenuItem(text = { Text("History") }, onClick = { menu = false; onHistory(service.id) })

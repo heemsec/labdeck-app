@@ -24,6 +24,7 @@ enum class WakeWatch { Waiting, Up, TimedOut }
 
 class HomeAssistant(private val wire: Wire) {
     fun state(base: String, token: String, entityId: String): CallResult<HaState> {
+        if (token.any { it.isISOControl() }) return CallResult.Failed(CallFailure.MALFORMED)
         val reply = wire.exchange(
             WireRequest(joinUrl(base, "/api/states/${encodePath(entityId)}"), "GET", headers = bearer(token)),
         )

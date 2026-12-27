@@ -426,3 +426,5 @@ private fun normalizeHttp(raw: String): String {
     val trimmed = raw.trim()
     return if ("://" in trimmed) trimmed else "http://$trimmed"
 }
+
+fun localChecksAllowed(permitted: Boolean, vpn: Boolean): Boolean = permitted || vpn

@@ -95,6 +95,9 @@ class GatedWire(
         if (cleartextLogin(request.url, cleartextAllowlist, lanAllowed = true) is CleartextLogin.Refuse) {
             return CallResult.Failed(CallFailure.CLEARTEXT)
         }
+        if (request.headers.values.any { value -> value.any { it.isISOControl() } }) {
+            return CallResult.Failed(CallFailure.MALFORMED)
+        }
         return try {
             val call = Request.Builder().url(request.url)
             request.headers.forEach { (name, value) -> call.header(name, value) }
@@ -128,7 +131,9 @@ internal fun failureFor(error: Throwable): CallFailure {
     }
     if (error is SocketTimeoutException) return CallFailure.TIMEOUT
     if (error is ConnectException) return CallFailure.REFUSED
-    if (error is UnknownHostException) return CallFailure.DNS
+    if (error is UnknownHostException) {
+        return if (error.message?.startsWith("Blocked") == true) CallFailure.BLOCKED else CallFailure.DNS
+    }
     if (error is SSLException) return CallFailure.TLS
     if (error is IllegalArgumentException) return CallFailure.MALFORMED
     if (error is IOException && error.message?.contains("timeout", ignoreCase = true) == true) return CallFailure.TIMEOUT
