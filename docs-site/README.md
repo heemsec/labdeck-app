@@ -10,7 +10,7 @@ Pages:
 - `privacy.html`: privacy policy, including optional crash reports
 - `terms.html`: terms
 
-The site is static. It loads no scripts, cookies, analytics, or third-party fonts. See the draft `PAGES.md` next to the public README for the workflow and why this folder is not named `docs/` or edited directly on a `gh-pages` branch.
+The site is static. It loads no scripts, cookies, analytics, or third-party fonts. The Pages workflow is `.github/workflows/pages.yml`. It runs only when started by hand after the first signed release. This folder is not named `docs/` and is not edited on a `gh-pages` branch.
 
 ## Icons
 

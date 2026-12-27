@@ -10,6 +10,9 @@ object SampleCatalog {
 
     fun isSample(id: String): Boolean = id.startsWith("demo-")
 
+    /** Sample ids and sample mode never open the in-app browser, History, or a network check. */
+    fun allowsLiveOpen(id: String, demoMode: Boolean): Boolean = !demoMode && !isSample(id)
+
     fun services(context: Context): List<ServiceEntity> =
         loadTemplate(context).services.mapIndexed { index, item ->
             ServiceEntity(

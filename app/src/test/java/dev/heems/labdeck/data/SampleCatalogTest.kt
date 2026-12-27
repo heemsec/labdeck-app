@@ -27,6 +27,9 @@ class SampleCatalogTest {
         assertTrue(shown.contains(Status.SLOW.name))
         assertTrue(shown.contains(Status.DOWN.name))
         assertFalse(SampleCatalog.isSample("nas"))
+        assertFalse(SampleCatalog.allowsLiveOpen("demo-0", demoMode = false))
+        assertFalse(SampleCatalog.allowsLiveOpen("nas", demoMode = true))
+        assertTrue(SampleCatalog.allowsLiveOpen("nas", demoMode = false))
     }
 
     @Test
@@ -35,9 +38,12 @@ class SampleCatalogTest {
             ServiceEntity(id = "nas", name = "NAS", groupName = "Server", url = "https://nas.example.lab", iconKey = "", checkType = "HTTP"),
         )
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val shown = if (true) SampleCatalog.services(context) else saved
+        val demoMode = true
+        val shown = if (demoMode) SampleCatalog.services(context) else saved
         assertEquals("nas", saved.single().id)
         assertTrue(shown.none { it.id == "nas" })
         assertTrue(shown.isNotEmpty())
+        val live = if (!demoMode) SampleCatalog.services(context) else saved
+        assertEquals(saved, live)
     }
 }

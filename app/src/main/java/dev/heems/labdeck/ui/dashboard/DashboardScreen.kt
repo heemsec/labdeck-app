@@ -292,7 +292,7 @@ private fun ServiceCard(
                 if (service.needsAttention) Text(stringResource(R.string.needs_attention), style = MaterialTheme.typography.bodySmall)
                 Text(latency(result), style = LabDeckType.dataMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                Sparkline(samples, status, onClick = { onHistory(service.id) })
+                Sparkline(samples, status, onClick = if (sample) null else ({ onHistory(service.id) }))
             }
             StatusChip(status)
             IconButton(onClick = { menu = true }) {

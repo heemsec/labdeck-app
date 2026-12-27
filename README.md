@@ -28,7 +28,7 @@ Colors, type, spacing, and shapes live in `app/src/main/java/dev/heems/labdeck/u
 
 The debug APK is `app/build/outputs/apk/debug/homelabdeck-debug.apk`.
 
-`assembleRelease` writes an unsigned APK. GitHub release signing happens outside Gradle, in a separate job that reads the `release` environment secrets and creates a draft release. See `docs/SETUP.md` and `docs/PLAY.md`.
+`assembleRelease` writes an unsigned APK. `bundleRelease` writes an unsigned Play bundle. GitHub release signing happens outside Gradle, in a separate job that reads the `release` environment secrets, creates a draft release with the APK, and stores the signed Play bundle as a workflow artifact. See `docs/SETUP.md` and `docs/PLAY.md`.
 
 The public site drafts live in `docs-site/`. They stay unpublished until the Pages workflow is started by hand after the first signed release. The privacy policy URL is `https://heemsec.github.io/labdeck-app/privacy.html`.
 

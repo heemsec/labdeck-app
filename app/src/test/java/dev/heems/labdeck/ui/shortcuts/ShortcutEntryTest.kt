@@ -4,6 +4,7 @@ import android.content.Intent
 import dev.heems.labdeck.MainActivity
 import dev.heems.labdeck.ShortcutEntryActivity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,6 +26,8 @@ class ShortcutEntryTest {
         assertNull(EntryParser.parse(history))
         assertEquals(Entry.Recheck, EntryParser.parse(Intent(ACTION_RECHECK)))
         assertEquals(Entry.OpenService("svc-1"), EntryParser.parse(Intent(ACTION_OPEN_SERVICE).putExtra(EXTRA_SERVICE_ID, "svc-1")))
+        assertEquals(Entry.OpenService("demo-0"), EntryParser.parse(Intent(ACTION_OPEN_SERVICE).putExtra(EXTRA_SERVICE_ID, "demo-0")))
+        assertFalse(dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen("demo-0", demoMode = true))
     }
 
     @Test
