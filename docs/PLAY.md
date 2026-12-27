@@ -2,27 +2,29 @@
 
 Nick runs this on his own CachyOS machine, in Fish. This repository never creates, stores, or uploads a signing key. Do not paste a keystore, password, or PEPK zip into chat, a commit, or a CI log.
 
-The GitHub release key and the Play app-signing key should be the same RSA-4096 key if Play installs and Obtainium installs must update each other. Play still needs a separate upload key for the AAB. Decide this before the first open or production rollout.
+Recommended setup: Play uses the same app-signing key as GitHub releases, imported with PEPK, and a separate upload key for the AAB. Then a Play install and an Obtainium install can update each other. Decide this before the first open or production rollout.
 
 ## 1. Create the keys offline
 
-Run these yourself. Use a password manager. The certificate name is only `CN=LabDeck`.
+Run these yourself. Use a password manager. The certificate names are `CN=HomeLab Deck` and `CN=HomeLab Deck Upload`.
 
 ```fish
-keytool -genkeypair -keystore labdeck-release.p12 -storetype PKCS12 -alias labdeck -keyalg RSA -keysize 4096 -validity 11000 -dname "CN=LabDeck"
-keytool -genkeypair -keystore labdeck-upload.p12 -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 11000 -dname "CN=LabDeck Upload"
+keytool -genkeypair -keystore labdeck-release.p12 -storetype PKCS12 -alias labdeck -keyalg RSA -keysize 4096 -validity 11000 -dname "CN=HomeLab Deck"
+keytool -genkeypair -keystore labdeck-upload.p12 -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 11000 -dname "CN=HomeLab Deck Upload"
 ```
 
 Keep two encrypted offline copies of `labdeck-release.p12`. Losing it means users must uninstall before they can install a build signed with a new key.
 
 ## 2. Put the GitHub release secrets in the `release` environment
 
-In the repository settings, create an environment named `release` with yourself as the required reviewer. Add these environment secrets. Do not add them as repository secrets that a pull request can read.
+In the repository settings, create an environment named `release` with yourself as the required reviewer. Limit deployments to tags matching `v*`. Add these environment secrets. Do not add them as repository secrets that a pull request can read. After the signing job creates a draft, publish that draft yourself. The workflow does not publish it.
 
 - `KEYSTORE_BASE64`: `base64 -w 0 labdeck-release.p12`
 - `KEYSTORE_PASSWORD`
 - `KEY_ALIAS`: `labdeck`
 - `KEY_PASSWORD`: the same password as the store for a PKCS12 file
+
+Optional environment variable `EXPECTED_CERT_SHA256`: the signing-certificate SHA-256. When it is set, the signing job fails if the signed APK does not match.
 
 The release workflow builds without secrets, then signs only after the environment is approved. Nobody should tag a release until those secrets exist.
 

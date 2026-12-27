@@ -28,6 +28,33 @@ Colors, type, spacing, and shapes live in `app/src/main/java/dev/heems/labdeck/u
 
 The debug APK is `app/build/outputs/apk/debug/homelabdeck-debug.apk`.
 
-Release signing reads `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` from the environment. When they are absent, debug builds still succeed and `assembleRelease` produces an unsigned APK.
+`assembleRelease` writes an unsigned APK. GitHub release signing happens outside Gradle, in a separate job that reads the `release` environment secrets and creates a draft release. See `docs/SETUP.md` and `docs/PLAY.md`.
 
-A signed release is published on each `v*` tag as `homelabdeck-<version>.apk`. See `docs/SETUP.md`.
+The public site drafts live in `docs-site/`. They stay unpublished until the Pages workflow is started by hand after the first signed release. The privacy policy URL is `https://heemsec.github.io/labdeck-app/privacy.html`.
+
+## What stays private
+
+- Checks, the in-app browser, integrations, and tools only reach private addresses, allowed name suffixes, and VPN ranges you add. A public result is blocked and recorded on the device.
+- There is no account and no HomeLab Deck server for your lab.
+- No ads, analytics, or tracking. Crash reports are optional and off by default.
+- Tokens and passwords are encrypted on the device. Android backup is turned off.
+
+## Features
+
+- Live status cards, history, and an in-app browser limited to the allowed network.
+- Trust-on-first-use certificate pinning, and an option to import a local CA.
+- Optional integrations: Home Assistant, Proxmox VE, AdGuard Home, Nginx Proxy Manager, Uptime Kuma, and saved Grafana dashboards.
+- Tools that stay on the allowed network: ping, port checks, DNS, HTTP headers, TLS inspection, Wake-on-LAN, and a subnet scan.
+- App lock, screenshot blocking, passphrase-encrypted export and import, a blocked-request log, a home-screen widget, Quick Settings tiles, and shortcuts.
+
+## Install with Obtainium
+
+Obtainium can track the GitHub Release asset `homelabdeck-<version>.apk` once a signed release exists. Filter links with `homelabdeck-\d+\.\d+\.\d+(-(beta|rc)\.\d+)?\.apk$`. After the first signed release, set the expected signing certificate hash to the value published in that release. The hash is still a placeholder until then:
+
+```
+SHA-256: [PLACEHOLDER: fill in from the first signed release. Do not publish a guessed value.]
+```
+
+## License
+
+HomeLab Deck is licensed under the MIT License. Service icons are from selfh.st/icons, licensed under CC BY 4.0.

@@ -46,3 +46,16 @@ jobs:
 
       - name: No updater and no permission drift
         run: .github/scripts/check-release-hygiene.sh
+
+      - name: Version tags stay strict
+        run: |
+          python3 tools/versioncode.py --self-test
+          python3 tools/check_gradle_version.py
+
+      - name: Signing tool is the pinned build-tools apksigner
+        run: |
+          test -x "${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" --version
+
+      - name: Pages stays manual until the first signed release
+        run: .github/scripts/check-pages-manual.sh

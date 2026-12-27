@@ -7,7 +7,7 @@ Reference only (box-side). The app's Gradle script and release.yml must agree wi
   versionName    tag without the leading "v"
   versionCode    MAJOR*1_000_000 + MINOR*10_000 + PATCH*100 + S
                  S = 10+N for beta.N (N 1..39), 50+N for rc.N (N 1..48), 99 for a final release
-  asset          labdeck-<versionName>.apk
+  asset          homelabdeck-<versionName>.apk
 
 Usage:  versioncode.py v1.0.0          -> prints JSON
         versioncode.py --self-test
@@ -18,8 +18,8 @@ TAG_RE = re.compile(r'^v(0|[1-9]\d{0,3})\.(0|[1-9]\d?)\.(0|[1-9]\d?)(?:-(beta|rc
 MAX_VERSION_CODE = 2_100_000_000  # developer.android.com/studio/publish/versioning
 # Obtainium "Filter links by regex" (apkFilterRegEx). Unanchored at the start so it works on a bare
 # asset name or a full download URL; anchored at the end so .sha256/.idsig never match.
-OBTAINIUM_APK_REGEX = r'labdeck-\d+\.\d+\.\d+(-(beta|rc)\.\d+)?\.apk$'
-OBTAINIUM_STABLE_ONLY_REGEX = r'labdeck-\d+\.\d+\.\d+\.apk$'
+OBTAINIUM_APK_REGEX = r'homelabdeck-\d+\.\d+\.\d+(-(beta|rc)\.\d+)?\.apk$'
+OBTAINIUM_STABLE_ONLY_REGEX = r'homelabdeck-\d+\.\d+\.\d+\.apk$'
 
 def parse(tag: str) -> dict:
     m = TAG_RE.match(tag)
@@ -42,7 +42,7 @@ def parse(tag: str) -> dict:
         raise ValueError(f'versionCode {code} exceeds {MAX_VERSION_CODE}')
     name = tag[1:]
     return dict(tag=tag, versionName=name, versionCode=code, prerelease=stage is not None,
-                asset=f'labdeck-{name}.apk', sha256Asset=f'labdeck-{name}.apk.sha256')
+                asset=f'homelabdeck-{name}.apk', sha256Asset=f'homelabdeck-{name}.apk.sha256')
 
 def self_test() -> int:
     ok = 0
@@ -58,10 +58,10 @@ def self_test() -> int:
         try: parse(bad); raise AssertionError(f'accepted {bad}')
         except ValueError: ok += 1
     rx, stable = re.compile(OBTAINIUM_APK_REGEX), re.compile(OBTAINIUM_STABLE_ONLY_REGEX)
-    url = 'https://github.com/OWNER/labdeck-app/releases/download/v1.0.0/labdeck-1.0.0.apk'
-    for s, want_all, want_stable in [('labdeck-1.0.0.apk', 1, 1), (url, 1, 1), ('labdeck-1.1.0-rc.2.apk', 1, 0),
-                                     ('labdeck-1.0.0.apk.sha256', 0, 0), ('labdeck-1.0.0.apk.idsig', 0, 0),
-                                     ('labdeck-debug.apk', 0, 0), ('other-1.0.0.apk', 0, 0)]:
+    url = 'https://github.com/OWNER/labdeck-app/releases/download/v1.0.0/homelabdeck-1.0.0.apk'
+    for s, want_all, want_stable in [('homelabdeck-1.0.0.apk', 1, 1), (url, 1, 1), ('homelabdeck-1.1.0-rc.2.apk', 1, 0),
+                                     ('homelabdeck-1.0.0.apk.sha256', 0, 0), ('homelabdeck-1.0.0.apk.idsig', 0, 0),
+                                     ('homelabdeck-debug.apk', 0, 0), ('other-1.0.0.apk', 0, 0)]:
         assert bool(rx.search(s)) == bool(want_all), s; assert bool(stable.search(s)) == bool(want_stable), s; ok += 1
     print(f'self-test: {ok} checks passed'); return 0
 
