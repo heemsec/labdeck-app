@@ -17,7 +17,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -27,11 +30,14 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaul
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.heems.labdeck.ui.browser.BrowserSessionModel
 import androidx.compose.ui.Modifier
@@ -186,13 +192,29 @@ fun LabDeckRoot(
         }
         if (locked) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(24.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(stringResource(dev.heems.labdeck.R.string.lock_title), style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(dev.heems.labdeck.R.string.lock_body), style = MaterialTheme.typography.bodyLarge)
-                androidx.compose.material3.Button(onClick = onUnlock) {
-                    Text(stringResource(dev.heems.labdeck.R.string.lock_unlock))
+                Column(
+                    modifier = Modifier.widthIn(max = 420.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        stringResource(dev.heems.labdeck.R.string.lock_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        stringResource(dev.heems.labdeck.R.string.lock_body),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    androidx.compose.material3.Button(onClick = onUnlock) {
+                        Text(stringResource(dev.heems.labdeck.R.string.lock_unlock))
+                    }
                 }
             }
             return@LabDeckTheme
@@ -244,14 +266,21 @@ fun LabDeckRoot(
                         },
                         label = {
                             val label = stringResource(item.titleRes())
-                            Text(
-                                text = label,
-                                style = if (selected) {
-                                    MaterialTheme.typography.titleMedium
-                                } else {
-                                    MaterialTheme.typography.labelLarge
-                                },
-                            )
+                            val density = LocalDensity.current
+                            CompositionLocalProvider(
+                                LocalDensity provides Density(
+                                    density = density.density,
+                                    fontScale = density.fontScale.coerceAtMost(1f),
+                                ),
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         },
                         colors = itemColors,
                     )
@@ -370,6 +399,7 @@ fun LabDeckRoot(
                                         },
                                         onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) historyId = it },
                                         samples = samples,
+                                        modifier = Modifier.fillMaxSize(),
                                     )
                                 }
                             }
@@ -449,7 +479,7 @@ fun LabDeckRoot(
                             },
                             onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) historyId = it },
                             samples = samples,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxSize(),
                         )
                         Destination.Devices -> DevicesScreen(onOpenUrl = { linkUrl = it }, modifier = Modifier.fillMaxWidth())
                         Destination.Tools -> ToolsScreen(Modifier.fillMaxWidth())
