@@ -69,7 +69,7 @@ object ExportStore {
             })
             put("services", buildJsonArray { services.forEach { add(serviceJson(it)) } })
             put("devices", buildJsonArray { devices.forEach { add(deviceJson(it)) } })
-            put("pins", buildJsonArray { pins.forEach { add(pinJson(it)) } })
+            put("pins", buildJsonArray { pins.forEach { add(pinJson(it, cas)) } })
             put("caCerts", buildJsonArray { cas.forEach { add(caJson(it)) } })
             if (includeSecrets) {
                 put("secrets", buildJsonObject {
@@ -87,7 +87,12 @@ object ExportStore {
         val pins = obj["pins"]?.jsonArray?.size ?: 0
         val cas = obj["caCerts"]?.jsonArray?.size ?: 0
         val secrets = obj["secrets"]?.jsonObject?.size ?: 0
-        return "$services services, $devices devices, $pins pins, $cas certificate files, $secrets secrets. This replaces the current list."
+        val suffixChecks = obj["lanGate"]?.jsonObject?.get("suffixes")?.jsonArray.orEmpty().map {
+            dev.heems.labdeck.net.LanConfig.suffix(it.jsonPrimitive.content)
+        }
+        val warnings = suffixChecks.flatMap { it.warnings }.distinct()
+        val warnText = if (warnings.isEmpty()) "" else " LAN suffix warnings: ${warnings.joinToString(", ")}."
+        return "$services services, $devices devices, $pins pins, $cas certificate files, $secrets secrets, ${suffixChecks.size} LAN suffixes. This replaces the current list and the saved integration secrets.$warnText"
     }
 
     suspend fun replace(
@@ -97,20 +102,37 @@ object ExportStore {
         payload: ByteArray,
         gate: LanGate,
         importPins: Boolean = true,
+        boundOrigins: Set<String> = emptySet(),
     ) {
         val obj = json.parseToJsonElement(payload.decodeToString()).jsonObject
         val services = obj.getValue("services").jsonArray.map { readService(it.jsonObject, gate) }
         database.withTransaction {
             database.services().deleteAll()
             services.forEach { database.services().upsert(it) }
+            val devices = obj["devices"]?.jsonArray
+            if (devices != null && devices.isNotEmpty()) {
+                database.devices().deleteAll()
+                devices.forEach { device -> readDevice(device.jsonObject, gate)?.let { database.devices().upsert(it) } }
+            }
+            val cas = obj["caCerts"]?.jsonArray
+            val caIds = mutableMapOf<String, Long>()
+            if (cas != null && cas.isNotEmpty()) {
+                database.trustedCas().deleteAll()
+                cas.forEach { ca ->
+                    readCa(ca.jsonObject)?.let { entity ->
+                        val id = database.trustedCas().upsert(entity)
+                        caIds[entity.sha256] = id
+                    }
+                }
+            } else {
+                database.trustedCas().list().forEach { caIds[it.sha256] = it.id }
+            }
             database.pins().deleteAll()
             if (importPins) {
-                obj["pins"]?.jsonArray?.forEach { pin -> readPin(pin.jsonObject)?.let { database.pins().upsert(it) } }
+                obj["pins"]?.jsonArray?.forEach { pin ->
+                    readPin(pin.jsonObject, caIds)?.let { database.pins().upsert(it) }
+                }
             }
-            database.devices().deleteAll()
-            obj["devices"]?.jsonArray?.forEach { device -> readDevice(device.jsonObject)?.let { database.devices().upsert(it) } }
-            database.trustedCas().deleteAll()
-            obj["caCerts"]?.jsonArray?.forEach { ca -> readCa(ca.jsonObject)?.let { database.trustedCas().upsert(it) } }
         }
         obj["settings"]?.jsonObject?.let { saved ->
             if (saved["flagSecure"]?.jsonPrimitive?.content == "true") settings.setFlagSecure(true)
@@ -121,9 +143,14 @@ object ExportStore {
             check.canonical?.takeIf { check.result == dev.heems.labdeck.net.ConfigResult.VALID }
         }
         if (suffixes.isNotEmpty()) settings.setSuffixes(suffixes.joinToString(", "))
+        secretNames.forEach { secrets.remove(it) }
+        val origins = (boundOrigins + services.mapNotNull { dev.heems.labdeck.widget.loginOrigin(it.url) })
+            .mapNotNull { dev.heems.labdeck.widget.loginOrigin(it) ?: it }
+            .toSet()
         obj["secrets"]?.jsonObject?.forEach { (ref, value) ->
             val stored = value.jsonPrimitive.content
-            if (ref in secretNames && '\n' in stored) secrets.put(ref, stored)
+            val origin = dev.heems.labdeck.widget.loginOrigin(stored.substringBefore('\n'))
+            if (ref in secretNames && origin != null && origin in origins) secrets.put(ref, stored)
         }
     }
 
@@ -149,7 +176,7 @@ object ExportStore {
         service.integrationSecretRef?.let { put("integrationSecretRef", it) }
     }
 
-    private fun pinJson(pin: CertPinEntity) = buildJsonObject {
+    private fun pinJson(pin: CertPinEntity, cas: List<TrustedCaEntity>) = buildJsonObject {
         put("host", pin.host)
         put("port", pin.port)
         put("mode", pin.mode)
@@ -161,7 +188,7 @@ object ExportStore {
         put("notAfter", pin.notAfter)
         put("allowExpired", pin.allowExpired)
         put("approvedAt", pin.approvedAt)
-        pin.caId?.let { put("caId", it) }
+        pin.caId?.let { id -> cas.firstOrNull { it.id == id }?.sha256?.let { put("caSha256", it) } }
         pin.observedNotAfter?.let { put("observedNotAfter", it) }
     }
 
@@ -191,6 +218,7 @@ object ExportStore {
         return ServiceEntity(
         id = obj.getValue("id").jsonPrimitive.content,
         name = if (allowed) name else "$name (Needs attention)",
+        muted = !allowed || obj["muted"]?.jsonPrimitive?.content == "true",
         groupName = obj["group"]?.jsonPrimitive?.content ?: obj["groupName"]?.jsonPrimitive?.content ?: "Server",
         url = url,
         iconKey = obj["iconKey"]?.jsonPrimitive?.content.orEmpty(),
@@ -199,15 +227,15 @@ object ExportStore {
         slowThresholdMs = obj["slowThresholdMs"]?.jsonPrimitive?.content?.toLongOrNull() ?: 1_000,
         sortOrder = obj["sortOrder"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
         favorite = obj["favorite"]?.jsonPrimitive?.content == "true",
-        muted = obj["muted"]?.jsonPrimitive?.content == "true",
         integration = obj["integration"]?.jsonPrimitive?.content ?: "NONE",
         integrationSecretRef = obj["integrationSecretRef"]?.jsonPrimitive?.content,
         )
     }
 
-    private fun readPin(obj: JsonObject): CertPinEntity? {
+    private fun readPin(obj: JsonObject, caIds: Map<String, Long>): CertPinEntity? {
         val host = obj["host"]?.jsonPrimitive?.content ?: return null
         val port = obj["port"]?.jsonPrimitive?.content?.toIntOrNull() ?: return null
+        val caSha = obj["caSha256"]?.jsonPrimitive?.content
         return CertPinEntity(
             host = host,
             port = port,
@@ -220,17 +248,19 @@ object ExportStore {
             notAfter = obj["notAfter"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L,
             allowExpired = obj["allowExpired"]?.jsonPrimitive?.content == "true",
             approvedAt = obj["approvedAt"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L,
-            caId = obj["caId"]?.jsonPrimitive?.content?.toLongOrNull(),
+            caId = caSha?.let { caIds[it] },
             observedNotAfter = obj["observedNotAfter"]?.jsonPrimitive?.content?.toLongOrNull(),
         )
     }
 
-    private fun readDevice(obj: JsonObject): DeviceEntity? {
+    private fun readDevice(obj: JsonObject, gate: LanGate): DeviceEntity? {
         val id = obj["id"]?.jsonPrimitive?.content ?: return null
+        val host = obj["host"]?.jsonPrimitive?.content.orEmpty()
+        if (host.isNotBlank() && !gate.decide(host).allowed) return null
         return DeviceEntity(
             id = id,
             name = obj["name"]?.jsonPrimitive?.content.orEmpty(),
-            host = obj["host"]?.jsonPrimitive?.content.orEmpty(),
+            host = host,
             checkType = obj["checkType"]?.jsonPrimitive?.content ?: "TCP",
             haEntityId = obj["haEntityId"]?.jsonPrimitive?.content,
             actions = obj["actions"]?.jsonPrimitive?.content.orEmpty(),
@@ -238,15 +268,18 @@ object ExportStore {
     }
 
     private fun readCa(obj: JsonObject): TrustedCaEntity? {
-        val der = obj["der"]?.jsonPrimitive?.content ?: return null
+        val encoded = obj["der"]?.jsonPrimitive?.content ?: return null
+        val der = runCatching { Base64.decode(encoded, Base64.NO_WRAP) }.getOrNull() ?: return null
+        val cert = runCatching { dev.heems.labdeck.net.tls.loadCertificate(der) }.getOrNull() ?: return null
+        if (!dev.heems.labdeck.security.pin.TrustedCaRepository.isCertificateAuthority(cert)) return null
         return TrustedCaEntity(
-            label = obj["label"]?.jsonPrimitive?.content.orEmpty(),
-            subject = obj["subject"]?.jsonPrimitive?.content.orEmpty(),
-            sha256 = obj["sha256"]?.jsonPrimitive?.content.orEmpty(),
-            isRoot = obj["isRoot"]?.jsonPrimitive?.content == "true",
-            der = Base64.decode(der, Base64.NO_WRAP),
-            notAfter = obj["notAfter"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L,
-            addedAt = obj["addedAt"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L,
+            label = obj["label"]?.jsonPrimitive?.content.orEmpty().ifBlank { cert.subjectX500Principal.name },
+            subject = cert.subjectX500Principal.name,
+            sha256 = dev.heems.labdeck.net.tls.sha256Hex(cert.encoded),
+            isRoot = cert.subjectX500Principal == cert.issuerX500Principal,
+            der = cert.encoded,
+            notAfter = cert.notAfter.time,
+            addedAt = obj["addedAt"]?.jsonPrimitive?.content?.toLongOrNull() ?: System.currentTimeMillis(),
         )
     }
 }

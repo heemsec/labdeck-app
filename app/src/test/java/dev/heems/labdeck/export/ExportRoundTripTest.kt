@@ -31,9 +31,18 @@ class ExportRoundTripTest {
         val payload = ExportStore.snapshot(database, settings, secrets, includeSecrets = true)
         database.services().deleteAll()
         settings.setSuffixes("lab")
-        ExportStore.replace(database, settings, secrets, payload, LanGate(resolver = { listOf("192.168.1.20") }))
+        secrets.put(SecretBox.PROXMOX, "https://old.example.lab\nOLD-TOKEN")
+        ExportStore.replace(
+            database,
+            settings,
+            secrets,
+            payload,
+            LanGate(resolver = { listOf("192.168.1.20") }),
+            boundOrigins = setOf("https://ha.example.lab:443"),
+        )
         assertEquals("NAS", database.services().list().single().name)
         assertEquals("https://ha.example.lab\nTEST-TOKEN-NOT-REAL", secrets.get(SecretBox.HOME_ASSISTANT))
+        assertEquals(null, secrets.get(SecretBox.PROXMOX))
         assertEquals("example.lab, lab", settings.readNow().suffixes)
         database.close()
     }
