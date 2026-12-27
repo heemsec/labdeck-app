@@ -37,6 +37,7 @@ fun LegalDocument(page: LegalPage, onBack: () -> Unit, modifier: Modifier = Modi
 fun legalBody(page: LegalPage): String = when (page) {
     LegalPage.Privacy ->
         "HomeLab Deck does not use ads or tracking. Hosts, tokens, and check history stay on this device. " +
+            "Crash reports stay off unless you turn them on, and a build without a Sentry address cannot send one. " +
             "Questions about this policy: ${Brand.SUPPORT_EMAIL}"
     LegalPage.Terms ->
         "HomeLab Deck is provided as-is for use on your own network. " +

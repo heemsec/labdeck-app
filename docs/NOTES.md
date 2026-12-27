@@ -241,4 +241,14 @@ WorkManager stays for the 15-minute checker. Its foreground-service permission a
 
 `versionCode` stays 2 until Phase 8. The offline Robolectric jar name is read from the Robolectric 4.16 `DefaultSdkProvider` constants, and tests stay on SDK 34.
 
-Device checks still open: rotate and resize on any phone or tablet, a non-exported shortcut on One UI, and the tile subtitle on a real quick-settings panel. The biometric lock stays in Phase 7. The two-pane layout is still a row driven by the pane directive, not `NavigableListDetailPaneScaffold`.
+Device checks still open: rotate and resize on any phone or tablet, a non-exported shortcut on One UI, and the tile subtitle on a real quick-settings panel. The two-pane layout is still a row driven by the pane directive, not `NavigableListDetailPaneScaffold`.
+
+## Phase 7 — tools and security
+
+Nick approved the crash-reporting defaults on 2026-12-12: the official Sentry SDK, ANR reports on, device manufacturer and model kept, exception messages scrubbed rather than dropped, and the US ingest host on HTTPS without a pin. Reporting stays off unless the person turns it on. A debug build's `SENTRY_DSN` is empty. A release build reads `LABDECK_SENTRY_DSN` or `labdeck.sentryDsn` and fails if the value is set but is not the US ingest form. The approved SPEC wording is in `SPEC.md`.
+
+Tools normalize a target, ask LanGate, and connect only to `connectIps`. Default ports live in `assets/tools-defaults.json`. The blocked log stores host, port, reason, and source, drops a full URL, and keeps at most 5,000 rows or 30 days. App lock uses AndroidX Biometric 1.1.0 with `BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`. The app starts locked and locks after five minutes in the background. `FLAG_SECURE` is on by default and stays on while an export passphrase is on screen. Export uses Argon2id and AES-256-GCM. The unit suite checks reader vectors at or below 19 MiB, the matching writer vectors, the KDF vectors at or below 19 MiB, and all 37 scrub vectors. The 64 MiB vectors stay in the fixture file. `versionCode` stays 2.
+
+Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`.
+
+Phone checks still open: biometric unlock, screenshot blocking, a real /24 scan, and an export opened on a second device. Known limits: import replaces services and pins, and does not yet restore devices or custom CA certificates. The blocked-log table keeps the Phase 3 columns rather than the coalesced schema in the design note.

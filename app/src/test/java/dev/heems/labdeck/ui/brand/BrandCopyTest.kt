@@ -34,7 +34,7 @@ class BrandCopyTest {
     fun theAboutFooterIsTheConfirmedLine() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertEquals(
-            "No ads. No tracking. Your data stays on this device.",
+            "No ads. No tracking. Crash reports stay off unless you turn them on.",
             context.getString(R.string.settings_footer),
         )
     }

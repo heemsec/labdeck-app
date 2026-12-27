@@ -227,6 +227,16 @@ On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Das
 
 `./gradlew testDebugUnitTest lintDebug processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`. 396 tests, 0 failures. Lint 0 errors. No new `uses-permission`. `versionCode` is still 2.
 
+## 2026-12-27 — Phase 7: tools and security
+
+Tools vet a target through LanGate and connect only to the addresses it already approved. The blocked-request log stores host, port, reason, and source, keeps 5,000 rows or 30 days, and can be cleared. App lock uses a strong biometric or the device credential, starts locked, and locks again after five minutes in the background. Screenshots are blocked by default. Export containers use Argon2id and AES-256-GCM. Crash reports use the Sentry Android SDK, stay off by default, and a debug build has no DSN. Nick approved the crash-reporting defaults on 2026-12-12. The approved wording is in `SPEC.md`.
+
+Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`.
+
+Phone checks: unlock with a fingerprint or PIN, confirm a screenshot is blocked, run a port check against a LAN host, and export then import on a second device.
+
+Known limits: import restores services, pins, and settings flags. Devices and custom CA files are not in this import yet. The 64 MiB export vectors are in the fixture file; the default unit run covers the 19 MiB cases.
+
 ## 2026-12-09 — Phase 6: integrations
 
 Home Assistant, AdGuard Home, Proxmox, Nginx Proxy Manager, Uptime Kuma, and saved Grafana URLs. Each client returns a typed result. Requests go through `GatedWire`. The Devices screen stores tokens in the secret box and masks them. An http service shows Unencrypted in the browser bar. Opening Certificates, history, or the editor in a single pane drops the hidden WebView. CI runs `check-gated-clients.sh`. SPEC rule 8 is recorded as a permissive network security config with enforcement in code.

@@ -1,10 +1,13 @@
 package dev.heems.labdeck.ui.settings
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -42,6 +45,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.net.toUri
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.BuildConfig
 import dev.heems.labdeck.ui.brand.LegalDocument
@@ -227,6 +231,95 @@ fun SettingsScreen(
                 )
             }
         }
+        SectionLabel(text = "Privacy", modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2))
+        val privacyScope = rememberCoroutineScope()
+        val privacyContext = LocalContext.current
+        var screenshotsOff by remember { mutableStateOf(container.settings.readNow().flagSecure) }
+        var appLockOn by remember { mutableStateOf(container.settings.readNow().appLock) }
+        var crashOn by remember { mutableStateOf(dev.heems.labdeck.crash.CrashConsent(privacyContext).enabled()) }
+        var passphrase by remember { mutableStateOf("") }
+        var includeSecrets by remember { mutableStateOf(false) }
+        var exportNote by remember { mutableStateOf("") }
+        val createExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            privacyScope.launch {
+                val payload = dev.heems.labdeck.export.ExportStore.snapshot(container.database, container.settings, container.secrets, includeSecrets)
+                val bytes = withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    dev.heems.labdeck.export.ExportStore.seal(passphrase, payload, includeSecrets)
+                }
+                privacyContext.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+                exportNote = "Export saved."
+            }
+        }
+        val openImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            privacyScope.launch {
+                val bytes = privacyContext.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@launch
+                val read = withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    dev.heems.labdeck.export.ExportContainer.read(bytes, passphrase)
+                }
+                when (read) {
+                    is dev.heems.labdeck.export.ExportRead.Failed -> exportNote = when (read.code) {
+                        "DECRYPT_FAILED" -> "Wrong passphrase, or the file was changed or damaged."
+                        "BAD_MAGIC" -> "This isn't a HomeLab Deck export."
+                        else -> read.code
+                    }
+                    is dev.heems.labdeck.export.ExportRead.Ok -> {
+                        dev.heems.labdeck.export.ExportStore.replace(container.database, container.settings, container.secrets, read.payload)
+                        exportNote = "Import replaced the saved services."
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_flag_secure))
+            Switch(checked = screenshotsOff, onCheckedChange = {
+                screenshotsOff = it
+                privacyScope.launch { container.settings.setFlagSecure(it) }
+            })
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_app_lock))
+            Switch(checked = appLockOn, onCheckedChange = {
+                appLockOn = it
+                privacyScope.launch { container.settings.setAppLock(it) }
+            })
+        }
+        if (dev.heems.labdeck.crash.CrashReporting.available) {
+            Text(stringResource(R.string.settings_crash_hint), style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.settings_crash))
+                Switch(checked = crashOn, onCheckedChange = { enabled ->
+                    crashOn = enabled
+                    if (enabled) {
+                        dev.heems.labdeck.crash.CrashConsent(privacyContext).set(true)
+                        (privacyContext.applicationContext as? dev.heems.labdeck.LabDeckApplication)?.let {
+                            dev.heems.labdeck.crash.CrashReporting.start(it)
+                        }
+                    } else {
+                        dev.heems.labdeck.crash.CrashReporting.disable(privacyContext)
+                    }
+                })
+            }
+        } else {
+            Text(stringResource(R.string.settings_crash_hint), style = MaterialTheme.typography.bodyMedium)
+        }
+        val activity = androidx.activity.compose.LocalActivity.current
+        androidx.compose.runtime.LaunchedEffect(passphrase) {
+            val window = activity?.window ?: return@LaunchedEffect
+            dev.heems.labdeck.security.applySecureWindow(window, container.settings.readNow().flagSecure, passphrase.isNotEmpty())
+        }
+        OutlinedTextField(passphrase, { passphrase = it }, label = { Text("Export passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Include tokens and passwords")
+            Switch(checked = includeSecrets, onCheckedChange = { includeSecrets = it })
+        }
+        Button(onClick = {
+            if (passphrase.length < 12) exportNote = "Use at least 12 characters."
+            else createExport.launch("homelabdeck.labdeck")
+        }) { Text(stringResource(R.string.settings_export)) }
+        Button(onClick = { openImport.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.settings_import)) }
+        if (exportNote.isNotEmpty()) Text(exportNote)
         SectionLabel(
             text = stringResource(R.string.settings_section_blocked),
             modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2),
@@ -255,6 +348,9 @@ fun SettingsScreen(
                             Text("${item.host}:${item.port}", style = LabDeckType.dataMedium)
                         }
                     }
+                }
+                TextButton(onClick = { privacyScope.launch { container.repository.clearBlocked() } }) {
+                    Text(stringResource(R.string.settings_blocked_clear))
                 }
             }
         }
