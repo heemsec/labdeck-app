@@ -58,10 +58,10 @@ fun ServicesScreen(
     onToggleFavorite: (ServiceEntity) -> Unit,
     onMoveFavorite: (String, String) -> Unit,
     onHistory: (ServiceEntity) -> Unit,
-    onClearRecents: () -> Unit = {},
-    samples: Map<String, List<Long?>> = emptyMap(),
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    onClearRecents: () -> Unit = {},
+    samples: Map<String, List<Long?>> = emptyMap(),
 ) {
     var query by remember { mutableStateOf("") }
     var menuFor by remember { mutableStateOf<String?>(null) }
@@ -203,7 +203,7 @@ private fun ServiceTile(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ServiceMark(service.iconKey, service.name, service.id, service.url)
+            ServiceMark(service.iconKey, service.name, serviceId = service.id, serviceUrl = service.url)
             Text(service.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
             if (service.needsAttention) Text("Needs attention", style = MaterialTheme.typography.bodySmall)
             Text(serviceHost(service.url), style = LabDeckType.dataSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)

@@ -24,9 +24,9 @@ import dev.heems.labdeck.R
 fun ServiceMark(
     iconKey: String,
     name: String,
+    modifier: Modifier = Modifier,
     serviceId: String? = null,
     serviceUrl: String = "",
-    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val user = serviceId?.let { FaviconStore.userFile(context, it) }?.takeIf { it.exists() }

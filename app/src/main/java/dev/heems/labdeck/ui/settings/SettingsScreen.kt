@@ -80,8 +80,8 @@ fun SettingsScreen(
     suffixes: String,
     onSuffixesChange: (String) -> Unit,
     blocked: List<BlockedRequestEntity>,
-    onOpenCertificates: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onOpenCertificates: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val sessions = androidx.lifecycle.viewmodel.compose.viewModel<dev.heems.labdeck.ui.browser.BrowserSessionModel>().sessions

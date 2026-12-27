@@ -237,6 +237,14 @@ Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifes
 
 Phase 7 at `61d4ece` was merged into this branch. CI is pinned, the release stays a draft, service cards read as one TalkBack sentence, and SETUP records the Obtainium filter. Nick still creates the signing keys and publishes a release himself.
 
+## 2026-12-27 — Phase 8 review follow-ups
+
+Importing a file with secrets asks for authentication whenever the device can use a biometric or the device credential. Skipped devices are named with the LanGate reason. A service that fails the LAN check keeps its name and stores `needsAttention` separately, including a migration from the old name suffix. Pins remap a legacy CA id when the export includes that id. Crash reports keep scrubbed thread stacks. Release builds minify and shrink. The hinge Compose test runs on the debug unit-test variant, because the release unit-test manifest does not declare `ComponentActivity`.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 471 debug tests and 468 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints.
+
 ## 2026-12-27 — Phase 7: tools and security
 
 Tools vet a target through LanGate and connect only to the addresses it already approved. The blocked-request log stores host, port, reason, and source, keeps 5,000 rows or 30 days, and can be cleared. App lock uses a strong biometric or the device credential, starts locked, and locks again after five minutes in the background. Screenshots are blocked by default. Export containers use Argon2id and AES-256-GCM. Crash reports use the Sentry Android SDK, stay off by default, and a debug build has no DSN. Nick approved the crash-reporting defaults on 2026-12-12. The approved wording is in `SPEC.md`.

@@ -63,9 +63,9 @@ fun DashboardScreen(
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onHistory: (String) -> Unit = {},
     samples: Map<String, List<Long?>> = emptyMap(),
-    modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
     val model: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(container))
@@ -272,7 +272,7 @@ private fun ServiceCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ServiceMark(service.iconKey, service.name, service.id, service.url)
+            ServiceMark(service.iconKey, service.name, serviceId = service.id, serviceUrl = service.url)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(service.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 if (service.needsAttention) Text("Needs attention", style = MaterialTheme.typography.bodySmall)

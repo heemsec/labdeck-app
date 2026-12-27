@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import androidx.core.content.edit
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.webkit.WebViewFeature
 import androidx.work.WorkManager
@@ -103,7 +104,7 @@ fun androidProfileNames(): List<String> = runCatching {
 @SuppressLint("ApplySharedPref")
 private fun clearPrefsNow(app: Context, name: String) {
     // commit() so a process death during erase cannot leave this file behind.
-    app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+    app.getSharedPreferences(name, Context.MODE_PRIVATE).edit(commit = true) { clear() }
 }
 
 private fun deleteTree(file: File) {

@@ -22,7 +22,7 @@ if grep -q 'REQUEST_INSTALL_PACKAGES' "$manifest"; then
   fail=1
 fi
 
-mapfile -t actual < <(grep -oE 'android:name="[^"]+"' "$manifest" | sed 's/android:name="//;s/"$//' | grep '\.permission\.' | sort -u)
+mapfile -t actual < <(grep -oE 'uses-permission[^>]*android:name="[^"]+"' "$manifest" | sed 's/.*android:name="//;s/"$//' | sort -u)
 expected=(
   android.permission.ACCESS_LOCAL_NETWORK
   android.permission.ACCESS_NETWORK_STATE
