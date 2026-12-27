@@ -532,12 +532,14 @@ fun LabDeckRoot(
             }
         } else {
             Row(Modifier.fillMaxSize()) {
-                LabDeckNavigationRail(
-                    selected = destination,
-                    labels = navLabels,
-                    onSelect = { destinationName = it.name },
-                    railWidthDp = navMetrics.railWidthDp,
-                )
+                if (!hideBar) {
+                    LabDeckNavigationRail(
+                        selected = destination,
+                        labels = navLabels,
+                        onSelect = { destinationName = it.name },
+                        railWidthDp = navMetrics.railWidthDp,
+                    )
+                }
                 Box(Modifier.weight(1f).fillMaxHeight()) { content() }
             }
         }

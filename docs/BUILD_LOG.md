@@ -342,3 +342,11 @@ Destination names stay visible on 320 dp, 360 dp, and 411 dp phones, and on the 
 Build: `./gradlew testDebugUnitTest testReleaseUnitTest lintDebug`.
 
 Local verification: 511 debug tests and 508 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints. `DisplayLayoutTest` checks that each destination label is painted and unclipped at 320 dp, 360 dp, and 411 dp, and on the tablet rail, at font scales 1.0, 1.3, and 2.0.
+
+## 2026-12-27 — Custom rail hide and scroll
+
+The custom rail hides while a single-pane browser is open. It scrolls vertically on a short window, and each destination keeps its full size. Bottom-bar row packing counts the icon pill width. Custom navigation groups are selectable so TalkBack can announce position. Labels stay visible and follow the system font scale. App lock, `FLAG_SECURE`, sample mode, and the two-pane rule are unchanged.
+
+Build: `./gradlew testDebugUnitTest testReleaseUnitTest lintDebug`.
+
+Local verification: 514 debug tests and 511 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints.

@@ -19,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 import dev.heems.labdeck.LabDeckApplication
 import dev.heems.labdeck.MainActivity
+import dev.heems.labdeck.data.ServiceEntity
 import dev.heems.labdeck.security.SessionLock
 import dev.heems.labdeck.ui.panes.TestFolds
 import dev.heems.labdeck.ui.theme.LabDeckThemeMode
@@ -192,6 +193,71 @@ class DisplayLayoutTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "w800dp-h480dp-night-mdpi", fontScale = 2.0f)
+    fun shortRailFont20KeepsEveryDestinationReachable() {
+        val reached = linkedSetOf<String>()
+        withActivity(demo = true, twoPane = true) { view, activity ->
+            reached += visibleDestinations(view)
+            repeat(8) {
+                if (reached.containsAll(destinationNames)) return@repeat
+                if (!scrollRail(view)) return@repeat
+                reached += visibleDestinations(view)
+            }
+            scrollRailTo(view, "Settings")
+            tapLabel(view, "Settings")
+            repeat(8) { idle() }
+            val texts = readNodes(view).flatMap { it.texts + it.descriptions } + readAccessibilityTexts(view)
+            assertTrue("Settings was not reachable from the short rail, texts=$texts", texts.any { it.contains("Settings") })
+            assertTrue(activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        }
+        assertEquals("short rail destinations=$reached", destinationNames.toSet(), reached)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w700dp-h500dp-night-mdpi", fontScale = 2.0f)
+    fun customRailHidesWhenSinglePaneBrowserOpens() {
+        withActivity(demo = false, twoPane = false) { view, activity ->
+            val app = ApplicationProvider.getApplicationContext<LabDeckApplication>()
+            runBlocking {
+                app.container.database.services().upsert(
+                    ServiceEntity(
+                        id = "nas",
+                        name = "Nas",
+                        groupName = "Server",
+                        url = "https://example.lab/",
+                        iconKey = "",
+                        checkType = "HTTP",
+                    ),
+                )
+            }
+            val before = visibleDestinations(view)
+            assertEquals("custom rail labels missing before open, visible=$before", destinationNames.toSet(), before)
+            var seen = emptyList<String>()
+            repeat(30) {
+                idle()
+                draw(view)
+                seen = readNodes(view).flatMap { it.texts + it.descriptions } + readAccessibilityTexts(view)
+                if (seen.any { it.contains("Nas") }) return@repeat
+            }
+            assertTrue("service Nas never appeared on the dashboard, texts=$seen", seen.any { it.contains("Nas") })
+            tapLabel(view, "Nas")
+            var after = visibleDestinations(view)
+            repeat(20) {
+                idle()
+                draw(view)
+                after = visibleDestinations(view)
+                if (after.isEmpty()) return@repeat
+            }
+            val texts = readNodes(view).flatMap { it.texts + it.descriptions } + readAccessibilityTexts(view)
+            assertTrue(
+                "custom rail stayed visible with the browser open, visible=$after texts=$texts",
+                after.isEmpty(),
+            )
+            assertTrue(activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        }
+    }
+
+    @Test
     @Config(sdk = [34], qualifiers = "w841dp-h701dp-night-mdpi")
     fun dashboardUnfoldedDark() {
         val shot = launch(lock = false, demo = true, theme = LabDeckThemeMode.Dark, twoPane = true)
@@ -325,6 +391,81 @@ class DisplayLayoutTest {
         shot.assertLockContentCentered()
     }
 
+    private val destinationNames = listOf("Dashboard", "Services", "Devices", "Tools", "Settings")
+
+    private fun withActivity(
+        demo: Boolean,
+        twoPane: Boolean,
+        block: (View, MainActivity) -> Unit,
+    ) {
+        val app = ApplicationProvider.getApplicationContext<LabDeckApplication>()
+        runBlocking {
+            app.container.settings.clearAll()
+            app.container.settings.setOnboardingDone(true)
+            app.container.settings.setAppLock(false)
+            app.container.settings.setDemoMode(demo)
+            app.container.settings.setTheme(LabDeckThemeMode.Dark)
+            app.container.settings.setFlagSecure(true)
+        }
+        SessionLock.resetForTest()
+        SessionLock.enabledNow = { false }
+        SessionLock.unlock()
+        if (twoPane) publisher.overrideWindowLayoutInfo(TestFolds.empty())
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        if (twoPane) publisher.overrideWindowLayoutInfo(TestFolds.empty())
+        val activity = controller.get()
+        val view = activity.window.decorView
+        repeat(20) {
+            idle()
+            val texts = readNodes(view).flatMap { it.texts + it.descriptions } + readAccessibilityTexts(view)
+            if (texts.any { it.contains("Dashboard") } && texts.any { it.contains("Your homelab") || it.contains("Add service") || it.contains("Services you add") }) {
+                return@repeat
+            }
+        }
+        try {
+            block(view, activity)
+        } finally {
+            controller.pause().stop().destroy()
+            idle()
+        }
+    }
+
+    private fun visibleDestinations(view: View): Set<String> {
+        val bitmap = draw(view)
+        return readNodes(view).mapNotNull { node ->
+            val name = node.texts.singleOrNull() ?: return@mapNotNull null
+            if (name !in destinationNames) return@mapNotNull null
+            val onScreen = node.bounds.width() > 0 &&
+                node.bounds.height() > 0 &&
+                node.bounds.left >= 0 &&
+                node.bounds.top >= 0 &&
+                node.bounds.right <= bitmap.width &&
+                node.bounds.bottom <= bitmap.height
+            if (onScreen) name else null
+        }.toSet()
+    }
+
+    private fun contentScroll(nodes: List<NodeSnap>): NodeSnap? =
+        nodes.filter { it.scrollBy != null }.maxByOrNull { it.bounds.width() }
+
+    private fun scrollRail(view: View): Boolean {
+        val rail = readNodes(view)
+            .filter { it.scrollBy != null && it.bounds.left <= view.width / 4 }
+            .minByOrNull { it.bounds.left }
+            ?: return false
+        val moved = rail.scrollBy?.invoke(0f, (view.height / 3).toFloat()) == true
+        idle()
+        idle()
+        return moved
+    }
+
+    private fun scrollRailTo(view: View, label: String) {
+        repeat(8) {
+            if (label in visibleDestinations(view)) return
+            if (!scrollRail(view)) return
+        }
+    }
+
     private fun launch(
         lock: Boolean,
         demo: Boolean,
@@ -453,7 +594,7 @@ class DisplayLayoutTest {
     private fun scrollToTop(view: View) {
         repeat(8) {
             val nodes = readNodes(view)
-            val scroll = nodes.firstOrNull { it.scrollBy != null } ?: return
+            val scroll = contentScroll(nodes) ?: return
             val moved = scroll.scrollBy?.invoke(0f, -(view.height).toFloat()) == true
             idle()
             if (!moved) return
@@ -461,7 +602,7 @@ class DisplayLayoutTest {
     }
 
     private fun scrollDown(nodes: List<NodeSnap>, view: View): Boolean {
-        val scroll = nodes.firstOrNull { it.scrollBy != null } ?: return false
+        val scroll = contentScroll(nodes) ?: return false
         val moved = scroll.scrollBy?.invoke(0f, (view.height / 2).toFloat()) == true
         idle()
         idle()

@@ -3,6 +3,9 @@ package dev.heems.labdeck.ui.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -92,7 +95,8 @@ fun LabDeckNavigationBar(
     val density = LocalDensity.current
     val minTouchPx = with(density) { NAVIGATION_ITEM_MIN_DP.dp.roundToPx() }
     val paddingPx = with(density) { NAVIGATION_LABEL_PADDING_DP.dp.roundToPx() }
-    val itemMins = metrics.labelWidthsPx.map { navigationItemMinWidthPx(it, paddingPx * 2, minTouchPx) }
+    val iconPillPx = with(density) { NAVIGATION_ICON_PILL_MIN_DP.dp.roundToPx() }
+    val itemMins = metrics.labelWidthsPx.map { navigationItemMinWidthPx(it, paddingPx * 2, minTouchPx, iconPillPx) }
     val rows = navigationBarRowCount(metrics.availableWidthPx, itemMins)
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -108,7 +112,7 @@ fun LabDeckNavigationBar(
         ) {
             if (rows <= 1) {
                 Row(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().selectableGroup(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -125,7 +129,7 @@ fun LabDeckNavigationBar(
                 }
             } else {
                 FlowRow(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().selectableGroup(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -164,6 +168,8 @@ fun LabDeckNavigationRail(
             Modifier
                 .fillMaxHeight()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .selectableGroup()
                 .padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -34,4 +34,10 @@ class NavigationLabelsTest {
         assertEquals(80.0, navigationRailWidthDp(longestLabelPx = 60, density = 1f), 0.0)
         assertTrue(navigationRailWidthDp(longestLabelPx = 136, density = 1f) > 80.0)
     }
+
+    @Test
+    fun itemWidthIncludesTheIconPillWhenTheLabelIsShort() {
+        assertEquals(64, navigationItemMinWidthPx(labelWidthPx = 26, horizontalPaddingPx = 16, minTouchPx = 48, iconPillPx = 64))
+        assertEquals(96, navigationItemMinWidthPx(labelWidthPx = 80, horizontalPaddingPx = 16, minTouchPx = 48, iconPillPx = 64))
+    }
 }

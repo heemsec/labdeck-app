@@ -7,6 +7,8 @@ const val NAVIGATION_RAIL_MIN_DP = 80.0
 const val NAVIGATION_ITEM_MIN_DP = 48.0
 const val NAVIGATION_LABEL_PADDING_DP = 8.0
 const val NAVIGATION_RAIL_PADDING_DP = 16.0
+/** Icon 24 dp plus 16 dp pill padding on each side, plus 4 dp item padding on each side. */
+const val NAVIGATION_ICON_PILL_MIN_DP = 64.0
 
 /**
  * True when every destination label fits in an equal navigation slot.
@@ -21,12 +23,13 @@ internal fun navigationLabelsFit(
     return labelWidthsPx.all { width -> width + horizontalPaddingPx <= slotWidthPx }
 }
 
-/** Minimum width of one destination, in px, so the full label stays on one line. */
+/** Minimum width of one destination, in px, so the full label and icon pill stay on one line. */
 internal fun navigationItemMinWidthPx(
     labelWidthPx: Int,
     horizontalPaddingPx: Int,
     minTouchPx: Int,
-): Int = max(minTouchPx, labelWidthPx + horizontalPaddingPx)
+    iconPillPx: Int = 0,
+): Int = max(minTouchPx, max(iconPillPx, labelWidthPx + horizontalPaddingPx))
 
 /**
  * How many rows the bar needs when items keep their full label width.
