@@ -38,6 +38,13 @@ fun postDeviceAction(context: Context, text: String) {
         .setSmallIcon(R.drawable.ic_error_filled)
         .setContentTitle(text)
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setPublicVersion(
+            NotificationCompat.Builder(context, "device_actions")
+                .setSmallIcon(R.drawable.ic_error_filled)
+                .setContentTitle("HomeLab Deck")
+                .setContentText("A device action finished.")
+                .build(),
+        )
         .setSilent(true)
         .build()
     manager.notify("device:${text.hashCode()}", 0, notification)

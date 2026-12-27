@@ -162,7 +162,9 @@ fun LabDeckRoot(
         val activity = androidx.activity.compose.LocalActivity.current
         androidx.compose.runtime.LaunchedEffect(settings.flagSecure, settings.appLock, destinationName, editorId) {
             val window = activity?.window ?: return@LaunchedEffect
-            val secrets = destinationName == Destination.Devices.name || editorId != null
+            val secrets = destinationName == Destination.Devices.name ||
+                destinationName == Destination.Settings.name ||
+                editorId != null
             dev.heems.labdeck.security.applySecureWindow(window, settings.flagSecure, secrets, settings.appLock)
         }
         if (locked) {

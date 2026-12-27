@@ -149,6 +149,11 @@ object CrashReporting {
                     app.appBuild?.let { put("app_build", it) }
                 })
             }
+            event.contexts.operatingSystem?.let { os ->
+                put("os", buildJsonObject {
+                    os.version?.let { put("version", it) }
+                })
+            }
             event.contexts.device?.let { device ->
                 put("device", buildJsonObject {
                     device.manufacturer?.let { put("manufacturer", it) }
@@ -156,19 +161,22 @@ object CrashReporting {
                 })
             }
         })
+        event.threads?.let { threads ->
+            put("threads", buildJsonObject {
+                put("values", buildJsonArray {
+                    threads.forEach { thread ->
+                        add(buildJsonObject { thread.name?.let { put("name", it) } })
+                    }
+                })
+            })
+        }
     }.toString()
 
-    private fun applyScrubbed(event: SentryEvent, scrubbed: String): SentryEvent {
+    private fun applyScrubbed(source: SentryEvent, scrubbed: String): SentryEvent {
         val obj = json.parseToJsonElement(scrubbed).jsonObject
-        event.request = null
-        event.user = null
-        event.breadcrumbs = null
-        event.serverName = null
-        event.tags?.clear()
-        event.extras?.clear()
-        event.setModules(null)
-        event.fingerprints = null
-        event.transaction = null
+        val event = SentryEvent()
+        event.eventId = source.eventId
+        event.timestamp = source.timestamp
         event.exceptions = obj["exception"]?.jsonObject?.get("values")?.jsonArray?.map { item ->
             val value = item.jsonObject
             SentryException().apply {
@@ -194,7 +202,16 @@ object CrashReporting {
             }
         }
         event.threads = obj["threads"]?.jsonObject?.get("values")?.jsonArray?.map { item ->
-            SentryThread().apply { name = item.jsonObject["name"]?.jsonPrimitive?.contentOrNull }
+            val row = item.jsonObject
+            SentryThread().apply {
+                name = row["name"]?.jsonPrimitive?.contentOrNull
+                id = row["id"]?.jsonPrimitive?.longOrNull
+                isCrashed = row["crashed"]?.jsonPrimitive?.contentOrNull == "true"
+                isCurrent = row["current"]?.jsonPrimitive?.contentOrNull == "true"
+                isMain = row["main"]?.jsonPrimitive?.contentOrNull == "true"
+                isDaemon = row["daemon"]?.jsonPrimitive?.contentOrNull == "true"
+                state = row["state"]?.jsonPrimitive?.contentOrNull
+            }
         } ?: emptyList()
         event.level = when (obj["level"]?.jsonPrimitive?.contentOrNull) {
             "fatal" -> SentryLevel.FATAL
@@ -222,6 +239,10 @@ object CrashReporting {
         obj["sdk"]?.jsonObject?.let { sdk ->
             event.sdk = SdkVersion(sdk["name"]?.jsonPrimitive?.content.orEmpty(), sdk["version"]?.jsonPrimitive?.content.orEmpty())
         }
+        event.message = null
+        event.setDebugMeta(null)
+        event.setUnknown(null)
+        event.contexts.keys().toList().filter { it != "app" && it != "os" && it != "device" }.forEach { event.contexts.remove(it) }
         return event
     }
 }

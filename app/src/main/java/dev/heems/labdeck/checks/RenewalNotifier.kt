@@ -15,6 +15,13 @@ fun postRenewalNotice(context: Context, text: String) {
         .setSmallIcon(R.drawable.ic_check_circle)
         .setContentTitle(text)
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setPublicVersion(
+            NotificationCompat.Builder(context, "cert_change")
+                .setSmallIcon(R.drawable.ic_check_circle)
+                .setContentTitle("HomeLab Deck")
+                .setContentText("A certificate changed.")
+                .build(),
+        )
         .setSilent(true)
         .build()
     manager.notify(renewalNoticeId(text), notification)

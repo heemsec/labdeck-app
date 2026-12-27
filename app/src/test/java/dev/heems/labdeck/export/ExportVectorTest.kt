@@ -87,6 +87,31 @@ class ExportVectorTest {
         assertTrue(checked > 0)
     }
 
+    @Test
+    fun writerVectorsMatchAtTheDefaultParameters() {
+        val root = json.parseToJsonElement(javaClass.getResource("/fixtures/phase7/export-vectors.json")!!.readText()).jsonObject
+        var checked = 0
+        root.getValue("writerVectors").jsonArray.forEach { element ->
+            val vector = element.jsonObject
+            val input = vector.getValue("input").jsonObject
+            val kdf = input.getValue("kdf").jsonObject
+            if (kdf.getValue("memoryKiB").jsonPrimitive.content.toInt() != 65_536) return@forEach
+            val file = ExportContainer.write(
+                passphrase = input.getValue("passphrase").jsonPrimitive.content,
+                payload = hex(input.getValue("payloadUtf8Hex").jsonPrimitive.content),
+                salt = hex(input.getValue("saltHex").jsonPrimitive.content),
+                iv = hex(input.getValue("ivHex").jsonPrimitive.content),
+                memoryKiB = 65_536,
+                iterations = kdf.getValue("iterations").jsonPrimitive.content.toInt(),
+                parallelism = kdf.getValue("parallelism").jsonPrimitive.content.toInt(),
+                flags = input.getValue("flags").jsonPrimitive.content.toInt(),
+            )
+            assertEquals(vector.getValue("id").jsonPrimitive.content, vector.getValue("expected").jsonObject.getValue("fileHex").jsonPrimitive.content, file.joinToString("") { "%02x".format(it) })
+            checked += 1
+        }
+        assertTrue(checked > 0)
+    }
+
     private fun fileBytes(input: kotlinx.serialization.json.JsonObject): ByteArray {
         input["fileHex"]?.jsonPrimitive?.content?.let { return hex(it) }
         val prefix = hex(input.getValue("fileHexPrefix").jsonPrimitive.content)

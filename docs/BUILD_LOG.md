@@ -257,6 +257,12 @@ Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifes
 
 Local verification: 457 tests, 0 failures. Lint 0 errors, 41 warnings, 2 hints.
 
+## 2026-12-27 — Phase 7 re-review fixes
+
+The shared lock now reads the setting live and applies the background timeout itself, so widget setup and the Wake and Pause tiles stay locked. Sentry events are rebuilt from the allow-list. Settings keeps FLAG_SECURE while the passphrase fields are on screen. Import checks custom CAs, remaps pin CA ids, and leaves devices and CAs alone when an older file has empty lists. Importing secrets asks for authentication when the app lock is on. Blocked HTTP hosts are stored without the URL. Erase clears recent tool targets. Imported secrets must match a bound origin, and old integration secrets are replaced. LAN suffix warnings appear on the import summary. A service that fails the LAN check is muted. Screen-off receivers are unregistered with the activity. Sentry keeps the OS name and version, and thread names only when they match the allow-list.
+
+Local verification: 464 tests, 0 failures. Lint 0 errors, 43 warnings, 2 hints.
+
 ## 2026-12-09 — Phase 6: integrations
 
 Home Assistant, AdGuard Home, Proxmox, Nginx Proxy Manager, Uptime Kuma, and saved Grafana URLs. Each client returns a typed result. Requests go through `GatedWire`. The Devices screen stores tokens in the secret box and masks them. An http service shows Unencrypted in the browser bar. Opening Certificates, history, or the editor in a single pane drops the hidden WebView. CI runs `check-gated-clients.sh`. SPEC rule 8 is recorded as a permissive network security config with enforcement in code.

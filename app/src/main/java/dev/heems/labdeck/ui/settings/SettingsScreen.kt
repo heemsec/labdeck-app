@@ -45,6 +45,8 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.net.toUri
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.BuildConfig
@@ -330,13 +332,17 @@ fun SettingsScreen(
                 if (!it) {
                     confirmAuth(activity) {
                         appLockOn = false
-                        privacyScope.launch { container.settings.setAppLock(false) }
+                        privacyScope.launch {
+                            container.settings.setAppLock(false)
+                        }
                     }
                     return@Switch
                 }
                 confirmAuth(activity) {
                     appLockOn = true
-                    privacyScope.launch { container.settings.setAppLock(true) }
+                    privacyScope.launch {
+                        container.settings.setAppLock(true)
+                    }
                 }
             })
         }
@@ -356,9 +362,13 @@ fun SettingsScreen(
         var reauthOn by remember { mutableStateOf(container.settings.readNow().reauthActions) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Ask again before sensitive actions")
-            Switch(checked = reauthOn, onCheckedChange = {
-                reauthOn = it
-                privacyScope.launch { container.settings.setReauthActions(it) }
+            Switch(checked = reauthOn, onCheckedChange = { on ->
+                val apply = {
+                    reauthOn = on
+                    privacyScope.launch { container.settings.setReauthActions(on) }
+                    Unit
+                }
+                if (!on) confirmAuth(activity, apply) else apply()
             })
         }
         if (dev.heems.labdeck.crash.CrashReporting.available) {
@@ -380,10 +390,9 @@ fun SettingsScreen(
         } else {
             Text(stringResource(R.string.settings_crash_hint), style = MaterialTheme.typography.bodyMedium)
         }
-        androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.LaunchedEffect(screenshotsOff, appLockOn) {
             val window = activity?.window ?: return@LaunchedEffect
-            val saved = container.settings.readNow()
-            dev.heems.labdeck.security.applySecureWindow(window, saved.flagSecure, showingSecrets = true, lockOn = saved.appLock)
+            dev.heems.labdeck.security.applySecureWindow(window, screenshotsOff, showingSecrets = true, lockOn = appLockOn)
         }
         OutlinedTextField(passphrase, { passphrase = it }, label = { Text("Export passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(passphraseAgain, { passphraseAgain = it }, label = { Text("Export passphrase again") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -418,13 +427,27 @@ fun SettingsScreen(
                             payload,
                             container.gate,
                             importPins = !skipPins,
+                            boundOrigins = listOf(
+                                dev.heems.labdeck.integrations.IntegrationFields.HA_URL,
+                                dev.heems.labdeck.integrations.IntegrationFields.PVE_URL,
+                                dev.heems.labdeck.integrations.IntegrationFields.NPM_URL,
+                            ).mapNotNull { key ->
+                                dev.heems.labdeck.widget.loginOrigin(
+                                    dev.heems.labdeck.integrations.IntegrationFields(privacyContext).get(key),
+                                )
+                            }.toSet(),
                         )
                         pendingImport = null
                         exportNote = "Import replaced the saved services, devices, pins, and certificate files."
                     }
                     Unit
                 }
-                if (container.settings.readNow().reauthActions) confirmAuth(activity, apply) else apply()
+                val saved = container.settings.readNow()
+                val secretsInFile = runCatching {
+                    Json.parseToJsonElement(payload.decodeToString()).jsonObject["secrets"]?.jsonObject?.isNotEmpty() == true
+                }.getOrDefault(false)
+                val mustAuth = saved.reauthActions || (saved.appLock && secretsInFile)
+                if (mustAuth) confirmAuth(activity, apply) else apply()
             }) { Text("Replace with this export") }
         }
         Text("Devices and custom certificate files are included in the export.")
