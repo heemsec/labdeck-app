@@ -23,7 +23,7 @@ class ExportVectorTest {
             val expected = vector.getValue("expected").jsonObject
             val bytes = fileBytes(input)
             val memory = memoryOf(bytes)
-            if (memory != null && memory > 19_456) return@forEach
+            if (memory != null && memory > 65_536) return@forEach
             val read = ExportContainer.read(bytes, input.getValue("passphrase").jsonPrimitive.content)
             if (expected.getValue("ok").jsonPrimitive.content == "true") {
                 val ok = read as ExportRead.Ok
@@ -43,7 +43,7 @@ class ExportVectorTest {
             val vector = element.jsonObject
             val id = vector.getValue("id").jsonPrimitive.content
             val input = vector.getValue("input").jsonObject
-            if (input.getValue("memoryKiB").jsonPrimitive.content.toInt() > 19_456) return@forEach
+            if (input.getValue("memoryKiB").jsonPrimitive.content.toInt() > 65_536) return@forEach
             val password = input["passwordHex"]?.jsonPrimitive?.content?.let(::hex)
                 ?: hex(input.getValue("passphraseUtf8NfcHex").jsonPrimitive.content)
             val tag = ExportContainer.deriveKey(
