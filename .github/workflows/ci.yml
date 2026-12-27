@@ -59,3 +59,6 @@ jobs:
 
       - name: Pages stays manual until the first signed release
         run: .github/scripts/check-pages-manual.sh
+
+      - name: Release workflow keeps secrets and the Play bundle in bounds
+        run: .github/scripts/check-release-workflow.sh

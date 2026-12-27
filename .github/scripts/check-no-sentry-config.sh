@@ -12,6 +12,10 @@ if grep -RIn --include='*.gradle' --include='*.kts' 'io.sentry.android.gradle' "
   echo "The Sentry Gradle plugin is not allowed" >&2
   fail=1
 fi
+if grep -RIn --include='*.yml' --include='*.yaml' 'LABDECK_SENTRY_DSN' "$root/.github/workflows" | grep -v '/release.yml:'; then
+  echo "Only the tag release workflow may read LABDECK_SENTRY_DSN" >&2
+  fail=1
+fi
 if [[ "$fail" -ne 0 ]]; then
   exit 1
 fi
