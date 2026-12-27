@@ -257,7 +257,9 @@ Sample data is a Settings switch. It labels the dashboard and does not contact a
 
 A LanGate refusal that arrives as `UnknownHostException` starting with `Blocked` is reported as blocked, not as a missing host name. Fixture cases for local-network denial, Kuma `/metrics`, scrubbing, TLS pins, and wake scenarios now assert behavior. The gated-client script rejects an import alias of `OkHttpClient` or `WebView`.
 
-Still deferred: R8, baseline profiles, dependency verification metadata, the reproducible double-build gate, Moonlight after a wake timeout, and the older UI nits (Unencrypted wording, NPM login fields, Proxmox first node only, Kuma page-wide verdict, one Grafana profile). Import now restores devices and custom CA files. The blocked log stores a count; a separate first-seen column is not stored.
+CI now runs on `ubuntu-24.04`, validates the Gradle wrapper, pins Temurin 17.0.21, and runs release unit tests. It fails if the app asks to install packages, names GitHub as an update host, or the merged permission set drifts. The release workflow pins the artifact actions, writes the changelog section into a draft release, and does not publish. Service cards expose one TalkBack description with the name, status word, and latency.
+
+Still deferred: R8, baseline profiles, dependency verification metadata, the reproducible double-build gate, Moonlight after a wake timeout, and the older UI nits (Unencrypted wording, NPM login fields, Proxmox first node only, Kuma page-wide verdict, one Grafana profile). Import now restores devices and custom CA files. The blocked log stores a count; a separate first-seen column is not stored. The helper `labdeck-` asset name was not adopted.
 
 Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`.
 

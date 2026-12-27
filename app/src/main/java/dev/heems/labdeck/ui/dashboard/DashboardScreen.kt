@@ -33,6 +33,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -260,9 +262,11 @@ private fun ServiceCard(
         border = BorderStroke(if (status == Status.DOWN) 2.dp else 1.dp, if (status == Status.DOWN) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
+        val spoken = "${service.name}, status ${status.name.lowercase().replaceFirstChar { it.uppercase() }}, ${latency(result)}"
         Row(
             Modifier
                 .combinedClickable(onClick = { onOpen(service.id) }, onLongClick = { menu = true })
+                .semantics(mergeDescendants = true) { contentDescription = spoken }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),

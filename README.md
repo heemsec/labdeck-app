@@ -8,7 +8,7 @@ HomeLab Deck adapts to any phone or tablet, with extra hinge handling on foldabl
 
 ## Status
 
-Phase 2 is the LAN dashboard. `LanGate` allows private addresses and the suffixes `lab`, `home.arpa`, and `internal`, and blocks everything else, including public names that resolve to a private address only when the preflight sees a second disallowed answer. The dashboard shows service health, a fleet strip, and groups. Theme choice is saved. The in-app browser, history charts, integrations, and the list-detail layout are later phases.
+HomeLab Deck is the 1.0 dashboard. It shows live status, history, and an in-app browser with trust-on-first-use pinning. Tools stay on the LAN through LanGate. App lock and screenshot blocking are available. Export and import are passphrase-protected. A home-screen widget, Quick Settings tiles, and shortcuts are included. Optional integrations cover Home Assistant, AdGuard Home, Proxmox, Nginx Proxy Manager, and Uptime Kuma. There is no in-app updater. Install and update with Obtainium, and check the signing-certificate SHA-256 before the first install. The hash is published with the first signed release, after Nick creates the key.
 
 Colors, type, spacing, and shapes live in `app/src/main/java/dev/heems/labdeck/ui/theme/`. The visual spec is `docs/DESIGN.md`. `versionName` is `1.0.0`. The application id is `io.github.heemsec.homelabdeck`. This is a different app from an older `dev.heems.labdeck` build. Install it, then uninstall the old one. Nothing is migrated.
 

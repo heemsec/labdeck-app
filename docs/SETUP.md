@@ -2,7 +2,9 @@
 
 ## Install with Obtainium
 
-Obtainium can track the GitHub Release asset `homelabdeck-<version>.apk` published by the `v*` workflow. Point it at this repository and select that asset name.
+Obtainium can track the GitHub Release asset `homelabdeck-<version>.apk`. Point it at this repository. Leave prereleases off unless you want beta builds. Filter links with `homelabdeck-\d+\.\d+\.\d+(-(beta|rc)\.\d+)?\.apk$`. After the first signed release, set the expected signing certificate hash to the value published in that release. A mismatch blocks the install.
+
+Check a downloaded APK with AppVerifier by pasting the package name `io.github.heemsec.homelabdeck` and the published SHA-256. Verified Apps can check the same hash only after HomeLab Deck is in its database. Export your settings before uninstalling if a signing key is ever rotated.
 
 ## First run
 

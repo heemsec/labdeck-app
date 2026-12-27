@@ -25,11 +25,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "17.0.21"
 
       - name: Install Android SDK
         run: .github/scripts/install-android-sdk.sh
@@ -49,16 +52,21 @@ jobs:
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
       - name: Lint and unit tests
-        run: ./gradlew lint testDebugUnitTest --no-daemon
+        run: ./gradlew lint testDebugUnitTest testReleaseUnitTest --no-daemon
+
+      - name: Extract the changelog section
+        run: python3 tools/extract_changelog.py CHANGELOG.md "${GITHUB_REF_NAME#v}" > changelog.txt
 
       - name: Build the unsigned APK
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Upload the unsigned APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-apk
-          path: app/build/outputs/apk/release/*-unsigned.apk
+          path: |
+            app/build/outputs/apk/release/*-unsigned.apk
+            changelog.txt
 
   sign:
     name: Sign the release
@@ -69,7 +77,7 @@ jobs:
       contents: write
     steps:
       - name: Download the unsigned APK
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: unsigned-apk
 
@@ -118,6 +126,5 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
-          gh release create "v${VERSION}" --draft --verify-tag --title "HomeLab Deck ${VERSION}" --notes "HomeLab Deck ${VERSION}"
+          gh release create "v${VERSION}" --draft --verify-tag --title "HomeLab Deck ${VERSION}" --notes-file changelog.txt
           gh release upload "v${VERSION}" "homelabdeck-${VERSION}.apk" "homelabdeck-${VERSION}.apk.sha256"
-          gh release edit "v${VERSION}" --draft=false
