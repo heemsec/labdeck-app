@@ -1,7 +1,7 @@
 package dev.heems.labdeck.crash
 
-import android.annotation.SuppressLint
 import android.content.Context
+import androidx.core.content.edit
 
 /** Separate from DataStore so Application.onCreate can read it without waiting. */
 class CrashConsent(context: Context) {
@@ -11,16 +11,14 @@ class CrashConsent(context: Context) {
 
     fun consentedAt(): Long = prefs.getLong("at", 0L)
 
-    @SuppressLint("ApplySharedPref")
     fun set(enabled: Boolean, nowMs: Long = System.currentTimeMillis()) {
-        prefs.edit()
-            .putBoolean("enabled", enabled)
-            .putLong("at", if (enabled) nowMs else 0L)
-            .commit()
+        prefs.edit(commit = true) {
+            putBoolean("enabled", enabled)
+            putLong("at", if (enabled) nowMs else 0L)
+        }
     }
 
-    @SuppressLint("ApplySharedPref")
     fun clear() {
-        prefs.edit().clear().commit()
+        prefs.edit(commit = true) { clear() }
     }
 }

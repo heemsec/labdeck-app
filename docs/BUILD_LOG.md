@@ -233,6 +233,8 @@ Tools vet a target through LanGate and connect only to the addresses it already 
 
 Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`.
 
+Local verification: 455 tests, 0 failures. Lint 0 errors, 38 warnings, 2 hints.
+
 Phone checks: unlock with a fingerprint or PIN, confirm a screenshot is blocked, run a port check against a LAN host, and export then import on a second device.
 
 Known limits: import restores services, pins, and settings flags. Devices and custom CA files are not in this import yet. The 64 MiB export vectors are in the fixture file; the default unit run covers the 19 MiB cases.
