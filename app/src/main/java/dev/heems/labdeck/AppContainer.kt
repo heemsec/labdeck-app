@@ -81,8 +81,10 @@ class AppContainer(context: Context) {
     )
 
     fun recordBlocked(host: String, port: Int, reasonCode: String, source: String) {
-        val cleanHost = host.substringBefore('/').substringBefore('?').substringBefore('#').trim()
+        val cleanHost = dev.heems.labdeck.data.BlockedLog.hostOnly(host) ?: "redacted"
         scope.launch {
+            database.blocked().deleteOlderThan(System.currentTimeMillis() - dev.heems.labdeck.data.BlockedLog.RETAIN_MS)
+            database.blocked().trimTo(dev.heems.labdeck.data.BlockedLog.MAX_ROWS)
             database.blocked().insert(
                 dev.heems.labdeck.data.BlockedRequestEntity(
                     timestamp = System.currentTimeMillis(),

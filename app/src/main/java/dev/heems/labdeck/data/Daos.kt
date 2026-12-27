@@ -24,6 +24,9 @@ interface ServiceDao {
     @Query("DELETE FROM services WHERE id = :id")
     suspend fun delete(id: String)
 
+    @Query("DELETE FROM services")
+    suspend fun deleteAll()
+
     @Query("UPDATE services SET failureStreak = :streak WHERE id = :id")
     suspend fun setStreak(id: String, streak: Int)
 
@@ -110,6 +113,9 @@ interface CertPinDao {
 
     @Query("SELECT * FROM cert_pin")
     fun observeAll(): Flow<List<CertPinEntity>>
+
+    @Query("SELECT * FROM cert_pin")
+    suspend fun list(): List<CertPinEntity>
 
     @Query("SELECT * FROM cert_pin WHERE host = :host AND port = :port")
     suspend fun get(host: String, port: Int): CertPinEntity?
@@ -238,4 +244,16 @@ interface BlockedRequestDao {
 
     @Insert
     suspend fun insert(request: BlockedRequestEntity)
+
+    @Query("DELETE FROM blocked_requests WHERE timestamp < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long)
+
+    @Query(
+        "DELETE FROM blocked_requests WHERE id NOT IN (" +
+            "SELECT id FROM blocked_requests ORDER BY timestamp DESC LIMIT :keep)",
+    )
+    suspend fun trimTo(keep: Int)
+
+    @Query("DELETE FROM blocked_requests")
+    suspend fun clear()
 }
