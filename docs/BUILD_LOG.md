@@ -253,6 +253,12 @@ Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testRelea
 
 Local verification: 474 debug tests and 471 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints.
 
+## 2026-12-27 — Pre-release gaps
+
+The tag release build reads `LABDECK_SENTRY_DSN` from the `release` environment and fails if it is missing. Pull request CI does not receive that secret. Crash reporting stays off by default. The same workflow builds `bundleRelease`, signs the AAB with the upload key, verifies it, and stores the signed bundle as the `play-aab` workflow artifact. The GitHub draft release still gets only the APK and its checksum. Sample widget and shortcut ids do not open the browser or start a network check. Sample dashboard sparklines do not open History.
+
+Build: `./gradlew assembleDebug assembleRelease bundleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
 ## 2026-12-27 — Phase 7: tools and security
 
 Tools vet a target through LanGate and connect only to the addresses it already approved. The blocked-request log stores host, port, reason, and source, keeps 5,000 rows or 30 days, and can be cleared. App lock uses a strong biometric or the device credential, starts locked, and locks again after five minutes in the background. Screenshots are blocked by default. Export containers use Argon2id and AES-256-GCM. Crash reports use the Sentry Android SDK, stay off by default, and a debug build has no DSN. Nick approved the crash-reporting defaults on 2026-12-12. The approved wording is in `SPEC.md`.
