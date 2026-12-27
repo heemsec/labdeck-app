@@ -172,6 +172,7 @@ class CheckEngine(
         zone: String,
         quiet: Map<String, String>?,
     ): AlertNote? {
+        if (service.name.endsWith("(Needs attention)")) return null
         val config = mapOf(
             "thresholdMs" to service.slowThresholdMs,
             "zone" to zone,

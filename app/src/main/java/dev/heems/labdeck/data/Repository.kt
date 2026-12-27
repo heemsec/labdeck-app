@@ -61,6 +61,8 @@ class LabDeckRepository(
         database.services().clearRecents()
     }
 
+    suspend fun clearBlocked() = database.blocked().clear()
+
     fun samplesOf(id: String) = database.history().observeSamples(id)
     fun hoursOf(id: String) = database.history().observeHours(id)
     fun daysOf(id: String) = database.history().observeDays(id)

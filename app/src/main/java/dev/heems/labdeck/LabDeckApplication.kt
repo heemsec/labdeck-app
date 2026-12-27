@@ -16,11 +16,33 @@ import java.util.concurrent.TimeUnit
 class LabDeckApplication : Application() {
     lateinit var container: AppContainer
         private set
+    private var screenOff: android.content.BroadcastReceiver? = null
+
+    override fun onTerminate() {
+        screenOff?.let { runCatching { unregisterReceiver(it) } }
+        screenOff = null
+        super.onTerminate()
+    }
 
     override fun onCreate() {
         super.onCreate()
+        dev.heems.labdeck.crash.CrashReporting.start(this)
         dev.heems.labdeck.data.consumePendingProfiles(this)
         container = AppContainer(this)
+        dev.heems.labdeck.security.SessionLock.enabledNow = { container.settings.readNow().appLock }
+        dev.heems.labdeck.security.SessionLock.timeoutNow = { container.settings.readNow().lockTimeoutMs }
+        screenOff = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+                if (intent?.action == android.content.Intent.ACTION_SCREEN_OFF) {
+                    dev.heems.labdeck.security.SessionLock.onScreenOff()
+                }
+            }
+        }
+        registerReceiver(
+            screenOff,
+            android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF),
+            android.content.Context.RECEIVER_NOT_EXPORTED,
+        )
         ensureHomelabChannels(this)
         val request = PeriodicWorkRequestBuilder<StatusWorker>(15, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

@@ -24,6 +24,9 @@ interface ServiceDao {
     @Query("DELETE FROM services WHERE id = :id")
     suspend fun delete(id: String)
 
+    @Query("DELETE FROM services")
+    suspend fun deleteAll()
+
     @Query("UPDATE services SET failureStreak = :streak WHERE id = :id")
     suspend fun setStreak(id: String, streak: Int)
 
@@ -47,6 +50,12 @@ interface DeviceDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(device: DeviceEntity)
+
+    @Query("SELECT * FROM devices ORDER BY name")
+    suspend fun list(): List<DeviceEntity>
+
+    @Query("DELETE FROM devices")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -111,11 +120,17 @@ interface CertPinDao {
     @Query("SELECT * FROM cert_pin")
     fun observeAll(): Flow<List<CertPinEntity>>
 
+    @Query("SELECT * FROM cert_pin")
+    suspend fun list(): List<CertPinEntity>
+
     @Query("SELECT * FROM cert_pin WHERE host = :host AND port = :port")
     suspend fun get(host: String, port: Int): CertPinEntity?
 
     @Query("DELETE FROM cert_pin WHERE host = :host AND port = :port")
     suspend fun delete(host: String, port: Int)
+
+    @Query("DELETE FROM cert_pin")
+    suspend fun deleteAll()
 
     @Query("UPDATE cert_pin SET observedNotAfter = :notAfter WHERE host = :host AND port = :port")
     suspend fun setObservedNotAfter(host: String, port: Int, notAfter: Long)
@@ -128,6 +143,12 @@ interface TrustedCaDao {
 
     @Query("SELECT * FROM trusted_ca")
     fun observeAll(): Flow<List<TrustedCaEntity>>
+
+    @Query("SELECT * FROM trusted_ca")
+    suspend fun list(): List<TrustedCaEntity>
+
+    @Query("DELETE FROM trusted_ca")
+    suspend fun deleteAll()
 
     @Query("SELECT * FROM trusted_ca WHERE sha256 = :sha256")
     suspend fun bySha256(sha256: String): TrustedCaEntity?
@@ -233,9 +254,33 @@ abstract class HistoryDao {
 
 @Dao
 interface BlockedRequestDao {
-    @Query("SELECT * FROM blocked_requests ORDER BY timestamp DESC LIMIT 200")
+    @Query("SELECT * FROM blocked_requests ORDER BY timestamp DESC LIMIT 500")
     fun observe(): Flow<List<BlockedRequestEntity>>
 
     @Insert
     suspend fun insert(request: BlockedRequestEntity)
+
+    @Query(
+        "SELECT * FROM blocked_requests WHERE source = :source AND host = :host AND reasonCode = :reason " +
+            "AND timestamp >= :since ORDER BY timestamp DESC LIMIT 1",
+    )
+    suspend fun recentMatch(source: String, host: String, reason: String, since: Long): BlockedRequestEntity?
+
+    @Query("SELECT COUNT(*) FROM blocked_requests WHERE timestamp >= :since AND host != '*'")
+    suspend fun newRowsSince(since: Long): Int
+
+    @Query("UPDATE blocked_requests SET timestamp = :now, count = count + 1 WHERE id = :id")
+    suspend fun bump(id: Long, now: Long)
+
+    @Query("DELETE FROM blocked_requests WHERE timestamp < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long)
+
+    @Query(
+        "DELETE FROM blocked_requests WHERE id NOT IN (" +
+            "SELECT id FROM blocked_requests ORDER BY timestamp DESC LIMIT :keep)",
+    )
+    suspend fun trimTo(keep: Int)
+
+    @Query("DELETE FROM blocked_requests")
+    suspend fun clear()
 }

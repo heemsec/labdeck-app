@@ -1,0 +1,49 @@
+package dev.heems.labdeck.export
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import dev.heems.labdeck.data.LabDeckDatabase
+import dev.heems.labdeck.data.ServiceEntity
+import dev.heems.labdeck.data.SettingsStore
+import dev.heems.labdeck.net.LanGate
+import dev.heems.labdeck.security.SecretBox
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class ExportRoundTripTest {
+    @Test
+    fun servicesSurviveAnExportAndImport() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, LabDeckDatabase::class.java).allowMainThreadQueries().build()
+        val settings = SettingsStore(context)
+        val secrets = SecretBox(context)
+        database.services().upsert(
+            ServiceEntity(id = "nas", name = "NAS", groupName = "Server", url = "https://nas.example.lab", iconKey = "", checkType = "HTTP"),
+        )
+        secrets.put(SecretBox.HOME_ASSISTANT, "https://ha.example.lab\nTEST-TOKEN-NOT-REAL")
+        settings.setSuffixes("example.lab, lab")
+        val payload = ExportStore.snapshot(database, settings, secrets, includeSecrets = true)
+        database.services().deleteAll()
+        settings.setSuffixes("lab")
+        secrets.put(SecretBox.PROXMOX, "https://old.example.lab\nOLD-TOKEN")
+        ExportStore.replace(
+            database,
+            settings,
+            secrets,
+            payload,
+            LanGate(resolver = { listOf("192.168.1.20") }),
+            boundOrigins = setOf("https://ha.example.lab:443"),
+        )
+        assertEquals("NAS", database.services().list().single().name)
+        assertEquals("https://ha.example.lab\nTEST-TOKEN-NOT-REAL", secrets.get(SecretBox.HOME_ASSISTANT))
+        assertEquals(null, secrets.get(SecretBox.PROXMOX))
+        assertEquals("example.lab, lab", settings.readNow().suffixes)
+        database.close()
+    }
+}

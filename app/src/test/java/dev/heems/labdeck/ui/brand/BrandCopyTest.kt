@@ -28,6 +28,7 @@ class BrandCopyTest {
         assertTrue(legalBody(LegalPage.Terms).contains(Brand.SUPPORT_EMAIL))
         assertFalse(legalBody(LegalPage.Privacy).contains("mailto:"))
         assertFalse(legalBody(LegalPage.Terms).contains("Source on GitHub"))
+        assertTrue(legalBody(LegalPage.Privacy).contains("Sentry in the United States"))
     }
 
     @Test

@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CheckHourlyEntity::class,
         CheckDailyEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class LabDeckDatabase : RoomDatabase() {
@@ -142,6 +142,12 @@ abstract class LabDeckDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE blocked_requests ADD COLUMN count INTEGER NOT NULL DEFAULT 1")
+            }
+        }
+
         fun open(context: Context): LabDeckDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
@@ -154,6 +160,7 @@ abstract class LabDeckDatabase : RoomDatabase() {
                 MIGRATION_4_5,
                 MIGRATION_5_6,
                 MIGRATION_6_7,
+                MIGRATION_7_8,
             ).build()
         }
     }

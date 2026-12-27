@@ -35,6 +35,7 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 2
         versionName = "0.2.0"
+        buildConfigField("String", "SENTRY_DSN", "\"\"")
     }
 
     testOptions {
@@ -70,6 +71,16 @@ android {
 
     buildTypes {
         release {
+            val sentryDsn = providers.gradleProperty("labdeck.sentryDsn")
+                .orElse(providers.environmentVariable("LABDECK_SENTRY_DSN"))
+                .orElse("")
+                .get()
+                .trim()
+            val sentryShape = Regex("""https://[0-9a-f]{16,64}@o[0-9]{1,12}\.ingest\.us\.sentry\.io/[0-9]{1,12}""")
+            require(sentryDsn.isEmpty() || sentryShape.matches(sentryDsn)) {
+                "labdeck.sentryDsn / LABDECK_SENTRY_DSN is set but is not a Sentry US ingest DSN"
+            }
+            buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -117,6 +128,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.datastore)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
@@ -129,6 +141,9 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(libs.tink.android)
+    implementation(libs.androidx.biometric)
+    implementation(libs.bouncycastle)
+    implementation(libs.sentry.android.core)
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

@@ -35,6 +35,12 @@ import kotlinx.coroutines.launch
 class WidgetConfigActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val saved = (application as LabDeckApplication).container.settings.readNow()
+        if (saved.appLock && dev.heems.labdeck.security.SessionLock.blocks()) {
+            finish()
+            return
+        }
+        dev.heems.labdeck.security.applySecureWindow(window, saved.flagSecure, showingSecrets = false, lockOn = saved.appLock)
         val appWidgetId = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
         setResult(Activity.RESULT_CANCELED)

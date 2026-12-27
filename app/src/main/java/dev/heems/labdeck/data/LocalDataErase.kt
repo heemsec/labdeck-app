@@ -72,6 +72,7 @@ suspend fun eraseAllLocalData(
         app.cacheDir.listFiles()?.forEach { deleteTree(it) }
         deleteKeystoreAliases()
         dev.heems.labdeck.security.SecretBox(app).clear()
+        dev.heems.labdeck.crash.CrashReporting.erase(app)
         dev.heems.labdeck.integrations.IntegrationFields(app).clear()
         hooks.clearSecrets()
         runCatching { app.getSystemService(NotificationManager::class.java)?.cancelAll() }
@@ -85,6 +86,8 @@ suspend fun eraseAllLocalData(
         hooks.dropMemory()
         hooks.refreshWidget()
         dev.heems.labdeck.widget.WidgetPicks(app).clear()
+        app.getSharedPreferences("tools", Context.MODE_PRIVATE).edit().clear().commit()
+        app.getSharedPreferences("crash_consent", Context.MODE_PRIVATE).edit().clear().commit()
         dev.heems.labdeck.widget.setTileEnabled(app, dev.heems.labdeck.widget.WakeTileService::class.java, false)
         dev.heems.labdeck.widget.setTileEnabled(app, dev.heems.labdeck.widget.PauseTileService::class.java, false)
     }

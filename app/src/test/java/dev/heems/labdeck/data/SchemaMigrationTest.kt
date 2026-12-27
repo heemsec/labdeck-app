@@ -108,6 +108,7 @@ class SchemaMigrationTest {
                 LabDeckDatabase.MIGRATION_4_5,
                 LabDeckDatabase.MIGRATION_5_6,
                 LabDeckDatabase.MIGRATION_6_7,
+                LabDeckDatabase.MIGRATION_7_8,
             )
             .build()
             .also { it.openHelper.writableDatabase }

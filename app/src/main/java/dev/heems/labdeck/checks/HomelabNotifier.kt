@@ -37,6 +37,14 @@ fun postDeviceAction(context: Context, text: String) {
     val notification = NotificationCompat.Builder(context, "device_actions")
         .setSmallIcon(R.drawable.ic_error_filled)
         .setContentTitle(text)
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setPublicVersion(
+            NotificationCompat.Builder(context, "device_actions")
+                .setSmallIcon(R.drawable.ic_error_filled)
+                .setContentTitle("HomeLab Deck")
+                .setContentText("A device action finished.")
+                .build(),
+        )
         .setSilent(true)
         .build()
     manager.notify("device:${text.hashCode()}", 0, notification)
@@ -64,6 +72,14 @@ private fun buildNotification(context: Context, alert: PlannedAlert): android.ap
         .setSmallIcon(R.drawable.ic_check_circle)
         .setContentTitle(alert.title)
         .setContentText(alert.body)
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setPublicVersion(
+            NotificationCompat.Builder(context, alert.channelId)
+                .setSmallIcon(R.drawable.ic_check_circle)
+                .setContentTitle("HomeLab Deck")
+                .setContentText("A service status changed.")
+                .build(),
+        )
         .setSilent(alert.silent)
         .setOngoing(alert.ongoing)
         .setGroupSummary(alert.summary)

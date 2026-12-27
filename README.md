@@ -1,6 +1,6 @@
 # HomeLab Deck
 
-HomeLab Deck is a private homelab dashboard for Android. It runs on the phone and is meant to talk only to a home LAN: no accounts, no analytics, and no cloud services.
+HomeLab Deck is a private homelab dashboard for Android. It runs on the phone and talks to the home LAN. There are no accounts and no analytics. The only optional outside call is a crash report, off unless you turn it on, and only in a build that was given a Sentry address.
 
 The project is generic. Real hosts, addresses, and tokens stay on the device. The example catalog in `app/src/main/assets/template.json` uses `example.lab` and `192.168.1.x` placeholders only.
 

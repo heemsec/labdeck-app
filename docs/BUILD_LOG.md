@@ -227,6 +227,32 @@ On a phone-width window, one pane and a bottom bar. At 800 by 480 or larger, Das
 
 `./gradlew testDebugUnitTest lintDebug processReleaseMainManifest`, then `.github/scripts/check-no-foreground-service.sh`. 396 tests, 0 failures. Lint 0 errors. No new `uses-permission`. `versionCode` is still 2.
 
+## 2026-12-27 — Phase 7: tools and security
+
+Tools vet a target through LanGate and connect only to the addresses it already approved. The blocked-request log stores host, port, reason, and source, keeps 5,000 rows or 30 days, and can be cleared. App lock uses a strong biometric or the device credential, starts locked, and locks again after five minutes in the background. Screenshots are blocked by default. Export containers use Argon2id and AES-256-GCM. Crash reports use the Sentry Android SDK, stay off by default, and a debug build has no DSN. Nick approved the crash-reporting defaults on 2026-12-12. The approved wording is in `SPEC.md`.
+
+Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`.
+
+Local verification: 455 tests, 0 failures. Lint 0 errors, 38 warnings, 2 hints.
+
+Phone checks: unlock with a fingerprint or PIN, confirm a screenshot is blocked, run a port check against a LAN host, and export then import on a second device.
+
+Known limits: import restores services, pins, devices, and custom CA files. A separate first-seen column is not stored on blocked rows.
+
+## 2026-12-27 — Phase 7 review fixes
+
+The About footer is again "No ads. No tracking. Your data stays on this device." Crash `beforeSend` sends the allow-listed event. Widget setup and the Wake and Pause tiles stay behind the app lock. Screen-off locks the app. Export asks for the passphrase twice, reads the file back, and asks for authentication before tokens. Import is a transaction, validates suffixes, and can skip pins. Tools keep the last 10 targets, check the local-network permission, query DNS types, scan in parallel with a 90 second stop, and confirm Wake. The blocked log coalesces, caps floods, and can be filtered.
+
+Build: `./gradlew assembleDebug lint testDebugUnitTest processReleaseMainManifest`.
+
+Local verification: 457 tests, 0 failures. Lint 0 errors, 41 warnings, 2 hints.
+
+## 2026-12-27 — Phase 7 re-review fixes
+
+The shared lock now reads the setting live and applies the background timeout itself, so widget setup and the Wake and Pause tiles stay locked. Sentry events are rebuilt from the allow-list. Settings keeps FLAG_SECURE while the passphrase fields are on screen. Import checks custom CAs, remaps pin CA ids, and leaves devices and CAs alone when an older file has empty lists. Importing secrets asks for authentication when the app lock is on. Blocked HTTP hosts are stored without the URL. Erase clears recent tool targets. Imported secrets must match a bound origin, and old integration secrets are replaced. LAN suffix warnings appear on the import summary. A service that fails the LAN check is muted. Screen-off receivers are unregistered with the activity. Sentry keeps the OS name and version, and thread names only when they match the allow-list.
+
+Local verification: 464 tests, 0 failures. Lint 0 errors, 43 warnings, 2 hints.
+
 ## 2026-12-09 — Phase 6: integrations
 
 Home Assistant, AdGuard Home, Proxmox, Nginx Proxy Manager, Uptime Kuma, and saved Grafana URLs. Each client returns a typed result. Requests go through `GatedWire`. The Devices screen stores tokens in the secret box and masks them. An http service shows Unencrypted in the browser bar. Opening Certificates, history, or the editor in a single pane drops the hidden WebView. CI runs `check-gated-clients.sh`. SPEC rule 8 is recorded as a permissive network security config with enforcement in code.
