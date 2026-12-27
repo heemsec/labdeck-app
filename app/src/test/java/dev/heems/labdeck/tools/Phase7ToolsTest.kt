@@ -3,7 +3,7 @@ package dev.heems.labdeck.tools
 import dev.heems.labdeck.data.BlockedLog
 import dev.heems.labdeck.data.BlockedRequestEntity
 import dev.heems.labdeck.net.LanGate
-import dev.heems.labdeck.security.AppLock
+import dev.heems.labdeck.security.SessionLock
 import dev.heems.labdeck.widget.magicPacket
 import dev.heems.labdeck.widget.parseMac
 import org.junit.Assert.assertEquals
@@ -74,18 +74,21 @@ class Phase7ToolsTest {
 
     @Test
     fun lockStartsLockedAndOpensInsideTheTimeout() {
-        val lock = AppLock(enabled = { true }, timeoutMs = { 5 * 60_000 })
-        assertTrue(lock.locked)
-        lock.unlock()
-        lock.onStop(0)
-        lock.onStart(60_000)
-        assertFalse(lock.locked)
-        lock.onStop(60_000)
-        lock.onStart(60_000 + 5 * 60_000)
-        assertTrue(lock.locked)
-        lock.unlock()
-        lock.onScreenOff()
-        assertTrue(lock.locked)
+        SessionLock.resetForTest()
+        SessionLock.enabledNow = { true }
+        SessionLock.timeoutNow = { 5 * 60_000L }
+        assertTrue(SessionLock.blocks(0))
+        SessionLock.unlock()
+        SessionLock.onStop(0)
+        SessionLock.onStart(60_000)
+        assertFalse(SessionLock.blocks(60_000))
+        SessionLock.onStop(60_000)
+        SessionLock.onStart(60_000 + 5 * 60_000)
+        assertTrue(SessionLock.blocks(60_000 + 5 * 60_000))
+        SessionLock.unlock()
+        SessionLock.onScreenOff()
+        assertTrue(SessionLock.blocks(0))
+        SessionLock.resetForTest()
     }
 
     @Test

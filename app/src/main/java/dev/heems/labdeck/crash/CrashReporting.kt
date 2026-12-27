@@ -165,7 +165,23 @@ object CrashReporting {
             put("threads", buildJsonObject {
                 put("values", buildJsonArray {
                     threads.forEach { thread ->
-                        add(buildJsonObject { thread.name?.let { put("name", it) } })
+                        add(buildJsonObject {
+                            thread.name?.let { put("name", it) }
+                            thread.stacktrace?.frames?.let { frames ->
+                                put("stacktrace", buildJsonObject {
+                                    put("frames", buildJsonArray {
+                                        frames.forEach { frame ->
+                                            add(buildJsonObject {
+                                                frame.module?.let { put("module", it) }
+                                                frame.function?.let { put("function", it) }
+                                                frame.filename?.let { put("filename", it) }
+                                                frame.lineno?.let { put("lineno", it) }
+                                            })
+                                        }
+                                    })
+                                })
+                            }
+                        })
                     }
                 })
             })
@@ -211,6 +227,21 @@ object CrashReporting {
                 isMain = row["main"]?.jsonPrimitive?.contentOrNull == "true"
                 isDaemon = row["daemon"]?.jsonPrimitive?.contentOrNull == "true"
                 state = row["state"]?.jsonPrimitive?.contentOrNull
+                val frames = row["stacktrace"]?.jsonObject?.get("frames")?.jsonArray
+                if (frames != null) {
+                    stacktrace = SentryStackTrace(
+                        frames.map { frame ->
+                            val item = frame.jsonObject
+                            SentryStackFrame().apply {
+                                module = item["module"]?.jsonPrimitive?.contentOrNull
+                                function = item["function"]?.jsonPrimitive?.contentOrNull
+                                filename = item["filename"]?.jsonPrimitive?.contentOrNull
+                                lineno = item["lineno"]?.jsonPrimitive?.intOrNull
+                                isInApp = item["module"]?.jsonPrimitive?.contentOrNull?.startsWith("dev.heems.") == true
+                            }
+                        },
+                    )
+                }
             }
         } ?: emptyList()
         event.level = when (obj["level"]?.jsonPrimitive?.contentOrNull) {

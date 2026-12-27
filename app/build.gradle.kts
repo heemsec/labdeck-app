@@ -87,7 +87,8 @@ android {
                 "labdeck.sentryDsn / LABDECK_SENTRY_DSN is set but is not a Sentry US ingest DSN"
             }
             buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -159,6 +160,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    testImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
