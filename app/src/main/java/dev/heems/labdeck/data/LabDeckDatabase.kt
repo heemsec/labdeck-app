@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CheckHourlyEntity::class,
         CheckDailyEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class LabDeckDatabase : RoomDatabase() {
@@ -148,6 +148,16 @@ abstract class LabDeckDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE services ADD COLUMN needsAttention INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "UPDATE services SET needsAttention = 1, name = substr(name, 1, length(name) - 18) " +
+                        "WHERE name LIKE '% (Needs attention)'",
+                )
+            }
+        }
+
         fun open(context: Context): LabDeckDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
@@ -161,6 +171,7 @@ abstract class LabDeckDatabase : RoomDatabase() {
                 MIGRATION_5_6,
                 MIGRATION_6_7,
                 MIGRATION_7_8,
+                MIGRATION_8_9,
             ).build()
         }
     }

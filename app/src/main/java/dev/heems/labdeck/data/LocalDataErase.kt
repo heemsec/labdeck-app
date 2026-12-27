@@ -1,5 +1,6 @@
 package dev.heems.labdeck.data
 
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Context
 import android.webkit.CookieManager
@@ -86,8 +87,8 @@ suspend fun eraseAllLocalData(
         hooks.dropMemory()
         hooks.refreshWidget()
         dev.heems.labdeck.widget.WidgetPicks(app).clear()
-        app.getSharedPreferences("tools", Context.MODE_PRIVATE).edit().clear().commit()
-        app.getSharedPreferences("crash_consent", Context.MODE_PRIVATE).edit().clear().commit()
+        clearPrefsNow(app, "tools")
+        clearPrefsNow(app, "crash_consent")
         dev.heems.labdeck.widget.setTileEnabled(app, dev.heems.labdeck.widget.WakeTileService::class.java, false)
         dev.heems.labdeck.widget.setTileEnabled(app, dev.heems.labdeck.widget.PauseTileService::class.java, false)
     }
@@ -98,6 +99,12 @@ fun androidProfileNames(): List<String> = runCatching {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return emptyList()
     labDeckProfiles().allProfileNames.toList()
 }.getOrDefault(emptyList())
+
+@SuppressLint("ApplySharedPref")
+private fun clearPrefsNow(app: Context, name: String) {
+    // commit() so a process death during erase cannot leave this file behind.
+    app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+}
 
 private fun deleteTree(file: File) {
     if (file.isDirectory) file.listFiles()?.forEach { deleteTree(it) }

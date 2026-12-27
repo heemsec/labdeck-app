@@ -307,7 +307,9 @@ fun SettingsScreen(
                     }
                     is dev.heems.labdeck.export.ExportRead.Ok -> {
                         pendingImport = read.payload
-                        exportNote = dev.heems.labdeck.export.ExportStore.summary(read.payload)
+                        val skipped = dev.heems.labdeck.export.ExportStore.skippedDeviceNotes(read.payload, container.gate)
+                        exportNote = dev.heems.labdeck.export.ExportStore.summary(read.payload) +
+                            if (skipped.isEmpty()) "" else " ${skipped.size} device(s) will be skipped: ${skipped.joinToString(", ")}."
                     }
                 }
             }
@@ -437,8 +439,13 @@ fun SettingsScreen(
                                 )
                             }.toSet(),
                         )
+                        val skipped = dev.heems.labdeck.export.ExportStore.skippedDeviceNotes(payload, container.gate)
                         pendingImport = null
-                        exportNote = "Import replaced the saved services, devices, pins, and certificate files."
+                        exportNote = if (skipped.isEmpty()) {
+                            "Import replaced the saved services, devices, pins, and certificate files."
+                        } else {
+                            "Import replaced the saved list. ${skipped.size} device(s) were skipped: ${skipped.joinToString(", ")}."
+                        }
                     }
                     Unit
                 }
@@ -446,7 +453,12 @@ fun SettingsScreen(
                 val secretsInFile = runCatching {
                     Json.parseToJsonElement(payload.decodeToString()).jsonObject["secrets"]?.jsonObject?.isNotEmpty() == true
                 }.getOrDefault(false)
-                val mustAuth = saved.reauthActions || (saved.appLock && secretsInFile)
+                val host = activity as? androidx.fragment.app.FragmentActivity
+                val canAuth = host != null && androidx.biometric.BiometricManager.from(host).canAuthenticate(
+                    androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+                val mustAuth = saved.reauthActions || (secretsInFile && canAuth)
                 if (mustAuth) confirmAuth(activity, apply) else apply()
             }) { Text("Replace with this export") }
         }

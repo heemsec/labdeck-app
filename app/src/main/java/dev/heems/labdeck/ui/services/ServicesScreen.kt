@@ -205,6 +205,7 @@ private fun ServiceTile(
         ) {
             ServiceMark(service.iconKey, service.name, service.id, service.url)
             Text(service.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            if (service.needsAttention) Text("Needs attention", style = MaterialTheme.typography.bodySmall)
             Text(serviceHost(service.url), style = LabDeckType.dataSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Text("●", color = dot, style = MaterialTheme.typography.labelLarge)
             DropdownMenu(expanded = menuOpen, onDismissRequest = onDismiss) {

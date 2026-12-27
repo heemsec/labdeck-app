@@ -262,7 +262,8 @@ private fun ServiceCard(
         border = BorderStroke(if (status == Status.DOWN) 2.dp else 1.dp, if (status == Status.DOWN) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        val spoken = "${service.name}, status ${status.name.lowercase().replaceFirstChar { it.uppercase() }}, ${latency(result)}"
+        val attention = if (service.needsAttention) ", needs attention" else ""
+        val spoken = "${service.name}$attention, status ${status.name.lowercase().replaceFirstChar { it.uppercase() }}, ${latency(result)}"
         Row(
             Modifier
                 .combinedClickable(onClick = { onOpen(service.id) }, onLongClick = { menu = true })
@@ -274,6 +275,7 @@ private fun ServiceCard(
             ServiceMark(service.iconKey, service.name, service.id, service.url)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(service.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                if (service.needsAttention) Text("Needs attention", style = MaterialTheme.typography.bodySmall)
                 Text(latency(result), style = LabDeckType.dataMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 Sparkline(samples, status, onClick = { onHistory(service.id) })

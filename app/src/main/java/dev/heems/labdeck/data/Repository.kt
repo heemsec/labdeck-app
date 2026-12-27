@@ -17,7 +17,7 @@ class LabDeckRepository(
         val normalized = service.url.trim()
         if (isPlaceholderUrl(normalized)) {
             val sort = if (service.sortOrder == 0) database.services().maxSort() + 1 else service.sortOrder
-            database.services().upsert(service.copy(url = normalized, sortOrder = sort))
+            database.services().upsert(service.copy(url = normalized, sortOrder = sort, needsAttention = false))
             return GateDecision(true, "example.lab", LanReasonCode.ALLOWED_NAME_RESOLVED_PRIVATE)
         }
         val decision = gate.decide(normalized, asUrl = true)
@@ -35,7 +35,7 @@ class LabDeckRepository(
             return decision
         }
         val sort = if (service.sortOrder == 0) database.services().maxSort() + 1 else service.sortOrder
-        database.services().upsert(service.copy(url = normalized, sortOrder = sort))
+        database.services().upsert(service.copy(url = normalized, sortOrder = sort, needsAttention = false))
         return decision
     }
 
