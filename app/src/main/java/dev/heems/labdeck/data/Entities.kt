@@ -183,4 +183,5 @@ data class BlockedRequestEntity(
     val port: Int,
     val reasonCode: String,
     val source: String,
+    val count: Int = 1,
 )

@@ -234,12 +234,19 @@ fun SettingsScreen(
         SectionLabel(text = "Privacy", modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2))
         val privacyScope = rememberCoroutineScope()
         val privacyContext = LocalContext.current
+        val activity = androidx.activity.compose.LocalActivity.current
         var screenshotsOff by remember { mutableStateOf(container.settings.readNow().flagSecure) }
         var appLockOn by remember { mutableStateOf(container.settings.readNow().appLock) }
         var crashOn by remember { mutableStateOf(dev.heems.labdeck.crash.CrashConsent(privacyContext).enabled()) }
         var passphrase by remember { mutableStateOf("") }
+        var passphraseAgain by remember { mutableStateOf("") }
         var includeSecrets by remember { mutableStateOf(false) }
         var exportNote by remember { mutableStateOf("") }
+        var pendingImport by remember { mutableStateOf<ByteArray?>(null) }
+        var skipPins by remember { mutableStateOf(false) }
+        var blockedFilter by remember { mutableStateOf("All") }
+        var blockedQuery by remember { mutableStateOf("") }
+        var blockedDetail by remember { mutableStateOf<BlockedRequestEntity?>(null) }
         val createExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             privacyScope.launch {
@@ -248,13 +255,35 @@ fun SettingsScreen(
                     dev.heems.labdeck.export.ExportStore.seal(passphrase, payload, includeSecrets)
                 }
                 privacyContext.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
-                exportNote = "Export saved."
+                val readBack = privacyContext.contentResolver.openInputStream(uri)?.use { input ->
+                    val buffer = ByteArray(dev.heems.labdeck.export.ExportContainer.MAX_FILE + 1)
+                    var offset = 0
+                    while (offset < buffer.size) {
+                        val read = input.read(buffer, offset, buffer.size - offset)
+                        if (read < 0) break
+                        offset += read
+                    }
+                    buffer.copyOf(offset)
+                }
+                val verified = readBack != null && withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    dev.heems.labdeck.export.ExportContainer.read(readBack, passphrase) is dev.heems.labdeck.export.ExportRead.Ok
+                }
+                exportNote = if (verified) "Export saved and checked." else "The saved file could not be read back."
             }
         }
         val openImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             privacyScope.launch {
-                val bytes = privacyContext.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@launch
+                val bytes = privacyContext.contentResolver.openInputStream(uri)?.use { input ->
+                    val buffer = ByteArray(dev.heems.labdeck.export.ExportContainer.MAX_FILE + 1)
+                    var offset = 0
+                    while (offset < buffer.size) {
+                        val read = input.read(buffer, offset, buffer.size - offset)
+                        if (read < 0) break
+                        offset += read
+                    }
+                    buffer.copyOf(offset)
+                } ?: return@launch
                 val read = withContext(kotlinx.coroutines.Dispatchers.Default) {
                     dev.heems.labdeck.export.ExportContainer.read(bytes, passphrase)
                 }
@@ -265,8 +294,8 @@ fun SettingsScreen(
                         else -> read.code
                     }
                     is dev.heems.labdeck.export.ExportRead.Ok -> {
-                        dev.heems.labdeck.export.ExportStore.replace(container.database, container.settings, container.secrets, read.payload)
-                        exportNote = "Import replaced the saved services."
+                        pendingImport = read.payload
+                        exportNote = dev.heems.labdeck.export.ExportStore.summary(read.payload)
                     }
                 }
             }
@@ -274,6 +303,13 @@ fun SettingsScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_flag_secure))
             Switch(checked = screenshotsOff, onCheckedChange = {
+                if (!it) {
+                    confirmAuth(activity) {
+                        screenshotsOff = false
+                        privacyScope.launch { container.settings.setFlagSecure(false) }
+                    }
+                    return@Switch
+                }
                 screenshotsOff = it
                 privacyScope.launch { container.settings.setFlagSecure(it) }
             })
@@ -281,8 +317,38 @@ fun SettingsScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_app_lock))
             Switch(checked = appLockOn, onCheckedChange = {
-                appLockOn = it
-                privacyScope.launch { container.settings.setAppLock(it) }
+                if (!it) {
+                    confirmAuth(activity) {
+                        appLockOn = false
+                        privacyScope.launch { container.settings.setAppLock(false) }
+                    }
+                    return@Switch
+                }
+                confirmAuth(activity) {
+                    appLockOn = true
+                    privacyScope.launch { container.settings.setAppLock(true) }
+                }
+            })
+        }
+        TextButton(onClick = {
+            confirmAuth(activity) {
+                val next = when (container.settings.readNow().lockTimeoutMs) {
+                    0L -> 30_000L
+                    30_000L -> 60_000L
+                    60_000L -> 5 * 60_000L
+                    5 * 60_000L -> 15 * 60_000L
+                    15 * 60_000L -> 60 * 60_000L
+                    else -> 0L
+                }
+                privacyScope.launch { container.settings.setLockTimeoutMs(next) }
+            }
+        }) { Text("Lock after ${container.settings.readNow().lockTimeoutMs / 1000} seconds in the background") }
+        var reauthOn by remember { mutableStateOf(container.settings.readNow().reauthActions) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Ask again before sensitive actions")
+            Switch(checked = reauthOn, onCheckedChange = {
+                reauthOn = it
+                privacyScope.launch { container.settings.setReauthActions(it) }
             })
         }
         if (dev.heems.labdeck.crash.CrashReporting.available) {
@@ -304,22 +370,54 @@ fun SettingsScreen(
         } else {
             Text(stringResource(R.string.settings_crash_hint), style = MaterialTheme.typography.bodyMedium)
         }
-        val activity = androidx.activity.compose.LocalActivity.current
-        androidx.compose.runtime.LaunchedEffect(passphrase) {
+        androidx.compose.runtime.LaunchedEffect(Unit) {
             val window = activity?.window ?: return@LaunchedEffect
-            dev.heems.labdeck.security.applySecureWindow(window, container.settings.readNow().flagSecure, passphrase.isNotEmpty())
+            val saved = container.settings.readNow()
+            dev.heems.labdeck.security.applySecureWindow(window, saved.flagSecure, showingSecrets = true, lockOn = saved.appLock)
         }
         OutlinedTextField(passphrase, { passphrase = it }, label = { Text("Export passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(passphraseAgain, { passphraseAgain = it }, label = { Text("Export passphrase again") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Include tokens and passwords")
-            Switch(checked = includeSecrets, onCheckedChange = { includeSecrets = it })
+            Switch(checked = includeSecrets, onCheckedChange = { on ->
+                if (on) confirmAuth(activity) { includeSecrets = true } else includeSecrets = false
+            })
         }
         Button(onClick = {
-            if (passphrase.length < 12) exportNote = "Use at least 12 characters."
-            else createExport.launch("homelabdeck.labdeck")
+            when {
+                passphrase.length < 12 -> exportNote = "Use at least 12 characters."
+                passphrase != passphraseAgain -> exportNote = "The two passphrases do not match."
+                includeSecrets -> confirmAuth(activity) { createExport.launch("homelabdeck.labdeck") }
+                else -> createExport.launch("homelabdeck.labdeck")
+            }
         }) { Text(stringResource(R.string.settings_export)) }
         Button(onClick = { openImport.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.settings_import)) }
         if (exportNote.isNotEmpty()) Text(exportNote)
+        pendingImport?.let { payload ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Import certificate pins")
+                Switch(checked = !skipPins, onCheckedChange = { skipPins = !it })
+            }
+            Button(onClick = {
+                val apply = {
+                    privacyScope.launch {
+                        dev.heems.labdeck.export.ExportStore.replace(
+                            container.database,
+                            container.settings,
+                            container.secrets,
+                            payload,
+                            container.gate,
+                            importPins = !skipPins,
+                        )
+                        pendingImport = null
+                        exportNote = "Import replaced the saved services, devices, pins, and certificate files."
+                    }
+                    Unit
+                }
+                if (container.settings.readNow().reauthActions) confirmAuth(activity, apply) else apply()
+            }) { Text("Replace with this export") }
+        }
+        Text("Devices and custom certificate files are included in the export.")
         SectionLabel(
             text = stringResource(R.string.settings_section_blocked),
             modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2),
@@ -338,19 +436,64 @@ fun SettingsScreen(
                         modifier = Modifier.padding(spacing.space4),
                     )
                 } else {
-                    blocked.take(20).forEach { item ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("All", "Browser", "Checks", "Tools", "Integrations").forEach { chip ->
+                            TextButton(onClick = { blockedFilter = chip }) { Text(chip) }
+                        }
+                    }
+                    OutlinedTextField(blockedQuery, { blockedQuery = it }, label = { Text("Host contains") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    blocked.filter { item ->
+                        val sourceOk = when (blockedFilter) {
+                            "Browser" -> item.source.contains("webview", true) || item.source.contains("browser", true)
+                            "Checks" -> item.source.contains("check", true)
+                            "Tools" -> item.source.startsWith("TOOL")
+                            "Integrations" -> item.source.contains("http", true) || item.source.contains("api", true)
+                            else -> true
+                        }
+                        sourceOk && (blockedQuery.isBlank() || item.host.contains(blockedQuery, ignoreCase = true))
+                    }.forEach { item ->
                         ListItem(
                             supportingContent = {
-                                Text("${item.reasonCode} · ${item.source}", style = LabDeckType.dataSmall)
+                                Text("${item.reasonCode} · ${item.source} · ×${item.count}", style = LabDeckType.dataSmall)
                             },
                             colors = transparentItem,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("${item.host}:${item.port}", style = LabDeckType.dataMedium)
+                            TextButton(onClick = { blockedDetail = item }) {
+                                Text("${item.host}:${item.port}", style = LabDeckType.dataMedium)
+                            }
                         }
                     }
                 }
-                TextButton(onClick = { privacyScope.launch { container.repository.clearBlocked() } }) {
+                var clearBlocked by remember { mutableStateOf(false) }
+                TextButton(onClick = {
+                    if (container.settings.readNow().reauthActions) confirmAuth(activity) { clearBlocked = true }
+                    else clearBlocked = true
+                }) {
                     Text(stringResource(R.string.settings_blocked_clear))
+                }
+                if (clearBlocked) {
+                    AlertDialog(
+                        onDismissRequest = { clearBlocked = false },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                clearBlocked = false
+                                privacyScope.launch { container.repository.clearBlocked() }
+                            }) { Text("Clear") }
+                        },
+                        dismissButton = { TextButton(onClick = { clearBlocked = false }) { Text("Cancel") } },
+                        text = { Text("Clear the blocked-request log?") },
+                    )
+                }
+                blockedDetail?.let { item ->
+                    AlertDialog(
+                        onDismissRequest = { blockedDetail = null },
+                        confirmButton = { TextButton(onClick = { blockedDetail = null }) { Text("Close") } },
+                        title = { Text(item.host) },
+                        text = {
+                            Text("Port ${item.port}\nSource ${item.source}\nReason ${item.reasonCode}\nSeen ${item.count} time(s)\nLast ${item.timestamp}")
+                        },
+                    )
                 }
             }
         }
@@ -550,6 +693,28 @@ private fun SectionLabel(
         modifier = modifier.padding(horizontal = LabDeckDesign.spacing.space1),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private fun confirmAuth(activity: android.app.Activity?, onOk: () -> Unit) {
+    val host = activity as? androidx.fragment.app.FragmentActivity ?: return
+    val prompt = androidx.biometric.BiometricPrompt(
+        host,
+        androidx.core.content.ContextCompat.getMainExecutor(host),
+        object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                onOk()
+            }
+        },
+    )
+    prompt.authenticate(
+        androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Confirm")
+            .setAllowedAuthenticators(
+                androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            )
+            .build(),
     )
 }
 
