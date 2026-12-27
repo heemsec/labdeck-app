@@ -19,10 +19,15 @@ class BeforeSendTest {
             },
         )
         event.setTag("host", "nas.lab")
+        event.message = io.sentry.protocol.Message().apply { message = "nas.lab leaked" }
         event.contexts.setDevice(Device().apply {
             manufacturer = "Google"
             model = "Pixel"
             id = "device-id-should-drop"
+        })
+        event.contexts.setRuntime(io.sentry.protocol.SentryRuntime().apply {
+            name = "Java"
+            version = "17"
         })
         val sent = CrashReporting.scrubForSend(event, CrashScrubber { 0 })
         assertTrue(sent != null)
@@ -31,5 +36,8 @@ class BeforeSendTest {
         assertEquals("Google", sent.contexts.device?.manufacturer)
         assertNull(sent.contexts.device?.id)
         assertTrue(sent.tags.isNullOrEmpty())
+        assertNull(sent.message)
+        assertNull(sent.contexts.runtime)
+        assertTrue(sent !== event)
     }
 }
