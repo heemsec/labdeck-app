@@ -4,6 +4,9 @@
 
 ### Added
 
+- Display mode for a tablet or phone on a desk or wall: large health banner, clock, last check, outage summary, and a service grid. Open it from Dashboard, Tools, or Settings.
+- Display mode can keep the screen awake while plugged in, also on battery, or follow the normal timeout. Night-friendly dark styling, pixel shift, and auto-refresh are optional.
+- Sample data can open a labeled sample display with no network access and no writes.
 - Optional first-run discovery of common LAN services, with a review step that can add several at once. Find services stays available from Dashboard, Tools, and Settings.
 - Optional import of services already listed by a connected Proxmox, Uptime Kuma, or Nginx Proxy Manager.
 - Sample data can run a labeled simulated discovery or import with no network access and no writes.

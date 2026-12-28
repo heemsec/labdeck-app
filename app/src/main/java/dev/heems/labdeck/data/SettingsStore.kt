@@ -51,6 +51,10 @@ data class LabSettings(
     val lockTimeoutMs: Long = 5 * 60_000,
     val reauthActions: Boolean = false,
     val outageGroups: String = "",
+    val displayKeepAwake: String = "WHILE_PLUGGED_IN",
+    val displayNight: Boolean = false,
+    val displayPixelShift: Boolean = true,
+    val displayRefreshSeconds: Int = 30,
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -116,6 +120,10 @@ class SettingsStore(context: Context) {
             lockTimeoutMs = prefs[Keys.lockTimeoutMs] ?: 5 * 60_000L,
             reauthActions = prefs[Keys.reauthActions] ?: false,
             outageGroups = prefs[Keys.outageGroups].orEmpty(),
+            displayKeepAwake = prefs[Keys.displayKeepAwake] ?: "WHILE_PLUGGED_IN",
+            displayNight = prefs[Keys.displayNight] ?: false,
+            displayPixelShift = prefs[Keys.displayPixelShift] ?: true,
+            displayRefreshSeconds = dev.heems.labdeck.display.displayRefreshSeconds(prefs[Keys.displayRefreshSeconds] ?: 30),
         )
     }
 
@@ -171,6 +179,14 @@ class SettingsStore(context: Context) {
     suspend fun setLockTimeoutMs(timeoutMs: Long) = edit { it[Keys.lockTimeoutMs] = timeoutMs }
     suspend fun setReauthActions(enabled: Boolean) = edit { it[Keys.reauthActions] = enabled }
     suspend fun setOutageGroups(encoded: String) = edit { it[Keys.outageGroups] = encoded }
+    suspend fun setDisplayKeepAwake(policy: String) = edit {
+        it[Keys.displayKeepAwake] = dev.heems.labdeck.display.DisplayKeepAwake.parse(policy).name
+    }
+    suspend fun setDisplayNight(enabled: Boolean) = edit { it[Keys.displayNight] = enabled }
+    suspend fun setDisplayPixelShift(enabled: Boolean) = edit { it[Keys.displayPixelShift] = enabled }
+    suspend fun setDisplayRefreshSeconds(seconds: Int) = edit {
+        it[Keys.displayRefreshSeconds] = dev.heems.labdeck.display.displayRefreshSeconds(seconds)
+    }
 
     suspend fun setWakeDevices(encoded: String, selectedId: String) = edit {
         it[Keys.wakeDevices] = encoded
@@ -223,5 +239,9 @@ class SettingsStore(context: Context) {
         val lockTimeoutMs = longPreferencesKey("lock_timeout_ms")
         val reauthActions = booleanPreferencesKey("reauth_actions")
         val outageGroups = stringPreferencesKey("outage_groups")
+        val displayKeepAwake = stringPreferencesKey("display_keep_awake")
+        val displayNight = booleanPreferencesKey("display_night")
+        val displayPixelShift = booleanPreferencesKey("display_pixel_shift")
+        val displayRefreshSeconds = intPreferencesKey("display_refresh_seconds")
     }
 }

@@ -73,6 +73,7 @@ fun DashboardScreen(
     onDiagnose: (String) -> Unit = {},
     onCheckup: () -> Unit = {},
     onDiscover: () -> Unit = {},
+    onDisplay: () -> Unit = {},
     samples: Map<String, List<Long?>> = emptyMap(),
 ) {
     val container = LocalAppContainer.current
@@ -136,8 +137,11 @@ fun DashboardScreen(
                 TextButton(onClick = onDiscover, modifier = Modifier.padding(bottom = 8.dp).heightIn(min = 48.dp)) {
                     Text(if (demo) "Sample discovery" else "Find services")
                 }
-                TextButton(onClick = onCheckup, modifier = Modifier.padding(bottom = 24.dp).heightIn(min = 48.dp)) {
+                TextButton(onClick = onCheckup, modifier = Modifier.padding(bottom = 8.dp).heightIn(min = 48.dp)) {
                     Text(if (demo) "Sample security checkup" else "Security checkup")
+                }
+                TextButton(onClick = onDisplay, modifier = Modifier.padding(bottom = 24.dp).heightIn(min = 48.dp)) {
+                    Text(stringResource(if (demo) R.string.display_mode_sample else R.string.display_mode))
                 }
             }
         } else {
@@ -184,7 +188,7 @@ fun DashboardScreen(
                     renewal?.let { notice ->
                         item { Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth()) }
                     }
-                    item { HealthHeader(shown, latest, phase, onAdd, Modifier.fillMaxWidth()) }
+                    item { HealthHeader(shown, latest, phase, onAdd, onDisplay, demo, Modifier.fillMaxWidth()) }
                     item {
                         TextButton(
                             onClick = onDiscover,
@@ -194,6 +198,10 @@ fun DashboardScreen(
                             onClick = onCheckup,
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) { Text(if (demo) "Sample security checkup" else "Security checkup") }
+                        TextButton(
+                            onClick = onDisplay,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(stringResource(if (demo) R.string.display_mode_sample else R.string.display_mode)) }
                     }
                     val downs = shown.filter { statusOf(latest[it.id]) == Status.DOWN }
                     if (downs.size >= 2) {
@@ -279,6 +287,8 @@ private fun HealthHeader(
     latest: Map<String, CheckResultEntity>,
     phase: CheckPhase,
     onAdd: () -> Unit,
+    onDisplay: () -> Unit,
+    sample: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val up = services.count { statusOf(latest[it.id]).let { status -> status == Status.UP || status == Status.SLOW } }
@@ -302,6 +312,9 @@ private fun HealthHeader(
                     Text(verdict(up, services.size), style = MaterialTheme.typography.titleSmall)
                     LocationLine(phase)
                     TextButton(onClick = onAdd) { Text(stringResource(R.string.dashboard_add)) }
+                    androidx.compose.material3.Button(onClick = onDisplay, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(if (sample) R.string.display_mode_sample else R.string.display_mode))
+                    }
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -310,7 +323,12 @@ private fun HealthHeader(
                         Text(verdict(up, services.size), style = MaterialTheme.typography.titleSmall)
                         LocationLine(phase)
                     }
-                    TextButton(onClick = onAdd) { Text(stringResource(R.string.dashboard_add)) }
+                    Column(horizontalAlignment = Alignment.End) {
+                        TextButton(onClick = onAdd) { Text(stringResource(R.string.dashboard_add)) }
+                        androidx.compose.material3.Button(onClick = onDisplay, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(if (sample) R.string.display_mode_sample else R.string.display_mode))
+                        }
+                    }
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

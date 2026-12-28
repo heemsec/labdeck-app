@@ -16,6 +16,8 @@ Find services is also on Dashboard, Tools, and Settings after setup. It uses the
 
 When Proxmox, Uptime Kuma, or Nginx Proxy Manager is connected, Devices can import services that integration already lists. The saved login is sent only to that integration's address. A guest or monitor with no reported address is shown and left unchecked. Sample data shows a labeled simulated discovery or import with no network access and no writes.
 
+Display mode is on Dashboard, Tools, and Settings. It shows a large health banner, the clock, the last check, any current outage, and a grid of services. Exit display returns to the dashboard. By default the screen stays awake only while the device is plugged in. Settings can keep it awake on battery too, or follow the normal screen timeout. Night-friendly dark styling, pixel shift, and auto-refresh are optional. Auto-refresh uses the existing LAN checks and pauses when the app is locked, away, or without local-network permission. Sample data opens a labeled sample display with no network access and no writes. App lock still hides the display and releases keep-awake.
+
 ## Local network permission
 
 Android 17 blocks local-network traffic, including a later WebView, for apps that target API 37 until `ACCESS_LOCAL_NETWORK` is granted. The manifest declares it, and the first-run screen requests it. If the user says no, service checks are Unknown, not Down. Official docs treat VPN and cellular as outside that permission. Home detection uses a TCP probe; a connected VPN counts as on-network for checks without that permission.

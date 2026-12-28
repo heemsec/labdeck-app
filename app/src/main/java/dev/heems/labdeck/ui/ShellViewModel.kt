@@ -35,6 +35,10 @@ class ShellViewModel(private val container: AppContainer) : ViewModel() {
     fun setQuietHours(startMinutes: Int?, endMinutes: Int?) = viewModelScope.launch {
         container.settings.setQuietHours(startMinutes, endMinutes)
     }
+    fun setDisplayKeepAwake(policy: String) = viewModelScope.launch { container.settings.setDisplayKeepAwake(policy) }
+    fun setDisplayNight(enabled: Boolean) = viewModelScope.launch { container.settings.setDisplayNight(enabled) }
+    fun setDisplayPixelShift(enabled: Boolean) = viewModelScope.launch { container.settings.setDisplayPixelShift(enabled) }
+    fun setDisplayRefreshSeconds(seconds: Int) = viewModelScope.launch { container.settings.setDisplayRefreshSeconds(seconds) }
 
     companion object {
         fun factory(container: AppContainer) = object : ViewModelProvider.Factory {

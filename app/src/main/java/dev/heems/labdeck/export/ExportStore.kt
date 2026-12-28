@@ -53,6 +53,10 @@ object ExportStore {
                 put("flagSecure", saved.flagSecure)
                 put("appLock", saved.appLock)
                 put("probeHost", saved.probeHost)
+                put("displayKeepAwake", saved.displayKeepAwake)
+                put("displayNight", saved.displayNight)
+                put("displayPixelShift", saved.displayPixelShift)
+                put("displayRefreshSeconds", saved.displayRefreshSeconds)
             })
             put("lanGate", buildJsonObject {
                 put("suffixes", buildJsonArray { saved.suffixes.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { add(JsonPrimitive(it)) } })
@@ -168,6 +172,10 @@ object ExportStore {
         obj["settings"]?.jsonObject?.let { saved ->
             if (saved["flagSecure"]?.jsonPrimitive?.content == "true") settings.setFlagSecure(true)
             if (saved["appLock"]?.jsonPrimitive?.content == "true") settings.setAppLock(true)
+            saved["displayKeepAwake"]?.jsonPrimitive?.content?.let { settings.setDisplayKeepAwake(it) }
+            saved["displayNight"]?.jsonPrimitive?.content?.let { settings.setDisplayNight(it == "true") }
+            saved["displayPixelShift"]?.jsonPrimitive?.content?.let { settings.setDisplayPixelShift(it == "true") }
+            saved["displayRefreshSeconds"]?.jsonPrimitive?.content?.toIntOrNull()?.let { settings.setDisplayRefreshSeconds(it) }
         }
         val suffixes = obj["lanGate"]?.jsonObject?.get("suffixes")?.jsonArray.orEmpty().mapNotNull { item ->
             val check = dev.heems.labdeck.net.LanConfig.suffix(item.jsonPrimitive.content)

@@ -406,3 +406,11 @@ IPv6 addresses from Proxmox or Nginx Proxy Manager are bracketed before a servic
 Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
 
 Local verification: 592 debug tests and 580 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+
+## 2026-12-28 — Display mode
+
+Display mode shows a large health banner, clock, last check, outage summary, and service grid for a tablet or phone on a desk or wall. Open it from Dashboard, Tools, or Settings. Keep-awake uses `FLAG_KEEP_SCREEN_ON` and defaults to while plugged in. App lock hides the display and releases keep-awake. Sample mode shows a labeled sample display with no network access and no writes. Version stays 1.0.0.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 613 debug tests and 601 release tests, 0 failures. Lint 0 errors, 37 warnings, 3 hints.

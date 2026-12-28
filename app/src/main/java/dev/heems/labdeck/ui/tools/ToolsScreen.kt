@@ -59,6 +59,7 @@ fun ToolsScreen(
     modifier: Modifier = Modifier,
     onOpenCheckup: () -> Unit = {},
     onDiscover: () -> Unit = {},
+    onOpenDisplay: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
@@ -105,6 +106,15 @@ fun ToolsScreen(
         ) { Text("Security checkup") }
         Text(
             "Reviews saved services for HTTP, certificates, and recommended headers. Nothing is changed.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(
+            onClick = onOpenDisplay,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.display_mode)) }
+        Text(
+            stringResource(R.string.settings_display_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
