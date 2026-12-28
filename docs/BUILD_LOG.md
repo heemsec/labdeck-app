@@ -397,4 +397,4 @@ Find services is an optional first-run step and stays available from Dashboard, 
 
 Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
 
-Local verification: 574 debug tests and 562 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+Local verification: 585 debug tests and 573 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
