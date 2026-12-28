@@ -136,7 +136,7 @@ fun LabDeckRoot(
         }
     }
     androidx.compose.runtime.LaunchedEffect(diagnoseId, services, settings.demoMode) {
-        if (diagnoseId != null && (!dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(diagnoseId!!, settings.demoMode) || services.none { it.id == diagnoseId })) {
+        if (diagnoseId != null && (!dev.heems.labdeck.data.SampleCatalog.allowsDiagnose(diagnoseId!!, settings.demoMode) || services.none { it.id == diagnoseId })) {
             diagnoseId = null
         }
     }
@@ -154,7 +154,7 @@ fun LabDeckRoot(
             }
             is Entry.OpenDiagnose -> {
                 destinationName = Destination.Dashboard.name
-                diagnoseId = if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(entry.id, settings.demoMode)) entry.id else null
+                diagnoseId = if (dev.heems.labdeck.data.SampleCatalog.allowsDiagnose(entry.id, settings.demoMode)) entry.id else null
                 diagnoseTick += 1
             }
             Entry.OpenDashboard -> destinationName = Destination.Dashboard.name
@@ -174,7 +174,7 @@ fun LabDeckRoot(
     var linkUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val liveBrowserId = browserId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode) }
     val liveHistoryId = historyId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode) }
-    val liveDiagnoseId = diagnoseId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode) }
+    val liveDiagnoseId = diagnoseId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsDiagnose(it, settings.demoMode) }
     val browserCovered = !pane.twoPane && (certHost != null || liveHistoryId != null || liveDiagnoseId != null || editorId != null)
     sessions.visibleId = if (linkUrl != null) "grafana" else browserShownId(destination.name, liveBrowserId, browserCovered)
     val detailVisible = detailBackEnabled(
@@ -388,7 +388,7 @@ fun LabDeckRoot(
                                         onMoveFavorite = { from, to -> dashboard.moveFavorite(services, from, to) },
                                         onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it.id, settings.demoMode)) historyId = it.id },
                                         onDiagnose = {
-                                            if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) {
+                                            if (dev.heems.labdeck.data.SampleCatalog.allowsDiagnose(it, settings.demoMode)) {
                                                 diagnoseId = it
                                                 diagnoseTick += 1
                                             }
@@ -408,7 +408,7 @@ fun LabDeckRoot(
                                         },
                                         onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) historyId = it },
                                         onDiagnose = {
-                                            if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) {
+                                            if (dev.heems.labdeck.data.SampleCatalog.allowsDiagnose(it, settings.demoMode)) {
                                                 diagnoseId = it
                                                 diagnoseTick += 1
                                             }
@@ -494,7 +494,7 @@ fun LabDeckRoot(
                             onMoveFavorite = { from, to -> dashboard.moveFavorite(services, from, to) },
                             onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it.id, settings.demoMode)) historyId = it.id },
                             onDiagnose = {
-                                if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) {
+                                if (dev.heems.labdeck.data.SampleCatalog.allowsDiagnose(it, settings.demoMode)) {
                                     diagnoseId = it
                                     diagnoseTick += 1
                                 }
@@ -514,7 +514,7 @@ fun LabDeckRoot(
                             },
                             onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) historyId = it },
                             onDiagnose = {
-                                if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) {
+                                if (dev.heems.labdeck.data.SampleCatalog.allowsDiagnose(it, settings.demoMode)) {
                                     diagnoseId = it
                                     diagnoseTick += 1
                                 }

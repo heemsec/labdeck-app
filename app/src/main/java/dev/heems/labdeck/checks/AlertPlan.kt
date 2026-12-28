@@ -15,6 +15,7 @@ data class PlannedAlert(
     val group: String? = null,
     val diagnoseId: String? = null,
     val openDashboard: Boolean = false,
+    val kind: String? = null,
 )
 
 fun planStatusAlert(targetId: String, name: String, note: AlertNote): PlannedAlert {
@@ -33,34 +34,20 @@ fun planStatusAlert(targetId: String, name: String, note: AlertNote): PlannedAle
         timeoutAfterMs = if (note.kind == "RECOVERED") RECOVERED_TIMEOUT_MS else null,
         ongoing = note.kind == "FLAPPING",
         diagnoseId = if (note.kind == "RECOVERED") null else targetId,
+        kind = note.kind,
     )
 }
 
-fun planGroupedDownAlert(outage: GroupedOutage, silent: Boolean): PlannedAlert {
+fun planGroupedDownAlert(outage: GroupedOutage, silent: Boolean, tag: String = "outage:group"): PlannedAlert {
     return PlannedAlert(
-        tag = "outage:group",
+        tag = tag,
         channelId = "status_down",
         title = outage.title,
         body = outage.body,
         silent = silent,
         openDashboard = true,
+        kind = "DOWN",
     )
-}
-
-fun collapseSimultaneousDowns(
-    alerts: List<PlannedAlert>,
-    members: List<OutageMember>,
-    services: List<OutageMember>,
-    devices: List<KnownDevice>,
-    proxmoxHost: String?,
-): List<PlannedAlert> {
-    val downs = alerts.filter { it.channelId == "status_down" && it.tag.startsWith("target:") }
-    if (downs.size < 2) return alerts
-    val downIds = downs.map { it.tag.removePrefix("target:") }.toSet()
-    val groupedMembers = members.filter { it.id in downIds }
-    val grouped = groupedOutage(groupedMembers, services, devices, proxmoxHost) ?: return alerts
-    val rest = alerts.filterNot { it in downs }
-    return rest + planGroupedDownAlert(grouped, downs.all { it.silent })
 }
 
 fun planCertAlert(host: String, level: String, silent: Boolean): PlannedAlert {

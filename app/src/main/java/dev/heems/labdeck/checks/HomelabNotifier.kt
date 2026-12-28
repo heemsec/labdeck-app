@@ -100,7 +100,7 @@ private fun buildNotification(context: Context, alert: PlannedAlert): android.ap
         builder.setContentIntent(certIntent(context, alert.tag.removePrefix("cert:")))
         builder.setAutoCancel(true)
     }
-    if (alert.tag == "outage:group" || alert.openDashboard) {
+    if (alert.tag.startsWith("outage:group") || alert.openDashboard) {
         builder.setContentIntent(dashboardIntent(context))
         builder.setAutoCancel(true)
         builder.setStyle(NotificationCompat.BigTextStyle().bigText(alert.body))

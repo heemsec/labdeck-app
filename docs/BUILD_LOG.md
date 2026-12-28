@@ -358,3 +358,11 @@ Diagnose runs the existing LAN checks for one down or slow service and explains 
 Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
 
 Local verification: 530 debug tests and 524 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+
+## 2026-12-28 — Outage diagnostics review fixes
+
+Grouped down notifications keep a unique tag, survive a later group, and stay until every member has recovered, been muted, or been deleted. Flapping stays separate. Diagnose probes home or away before the first check cycle, records LanGate refusals, reports the REACH port that answered, and does not renew pins. Sample mode shows labeled simulated diagnostics with no network access. Sample Diagnose buttons open that screen. Deleting a device clears Depends on links. The picker hides a parent that would close a loop.
+
+Build: `./gradlew assembleDebug lint testDebugUnitTest testReleaseUnitTest`.
+
+Local verification: 540 debug tests and 534 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.

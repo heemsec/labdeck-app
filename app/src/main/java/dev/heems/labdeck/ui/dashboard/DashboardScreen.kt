@@ -197,7 +197,7 @@ fun DashboardScreen(
                                     dependsOnDeviceId = it.dependsOnDeviceId,
                                 )
                             }
-                            val grouped = dev.heems.labdeck.checks.groupedOutage(members, all, devices, proxmoxHost)
+                            val grouped = dev.heems.labdeck.checks.groupedOutage(members, all, devices, proxmoxHost, simultaneous = false)
                             androidx.compose.material3.Surface(
                                 shape = LabDeckLargeIncreased,
                                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -211,8 +211,8 @@ fun DashboardScreen(
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
                                     downs.forEach { service ->
-                                        TextButton(onClick = { if (!demo) onDiagnose(service.id) }) {
-                                            Text("Diagnose ${service.name}")
+                                        TextButton(onClick = { onDiagnose(service.id) }) {
+                                            Text(if (demo) "Sample diagnose ${service.name}" else "Diagnose ${service.name}")
                                         }
                                     }
                                 }
@@ -414,6 +414,9 @@ private fun ServiceCard(
                     Icon(painterResource(R.drawable.ic_settings), contentDescription = "Service actions")
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Open") }, onClick = { menu = false; onOpen(service.id) })
+                        if (sample && (status == Status.DOWN || status == Status.SLOW)) {
+                            DropdownMenuItem(text = { Text("Sample diagnose") }, onClick = { menu = false; onDiagnose(service.id) })
+                        }
                         if (!sample) {
                             DropdownMenuItem(text = { Text("History") }, onClick = { menu = false; onHistory(service.id) })
                             if (status == Status.DOWN || status == Status.SLOW) {

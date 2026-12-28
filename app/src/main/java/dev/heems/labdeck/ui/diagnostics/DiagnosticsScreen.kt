@@ -61,18 +61,12 @@ fun DiagnosePane(
         error = null
         scope.launch {
             val saved = container.settings.readNow()
-            val phase = container.engine.phase.value
+            val phase = if (saved.demoMode) container.engine.phase.value else container.engine.refreshPresence()
             val permitted = container.localNetworkGranted()
             val vpn = phase.vpn
-            val atHome = when {
-                vpn -> true
-                !permitted -> false
-                phase.checkedAt == null -> true
-                else -> phase.home
-            }
             val environment = DiagnosticEnvironment(
                 demoMode = saved.demoMode,
-                atHome = atHome,
+                atHome = (permitted && phase.home) || vpn,
                 permissionOff = !permitted && !vpn,
             )
             report = runCatching { container.diagnostics.run(service, environment) }.getOrElse {
@@ -114,7 +108,11 @@ fun DiagnosticsScreen(
         TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) { Text("Close") }
         Text("Diagnose $serviceName", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "These checks stay on the LAN and do not change the service.",
+            if (report?.steps?.any { it.kind == dev.heems.labdeck.checks.DiagnosticStepKind.SAMPLE } == true) {
+                "Sample diagnostics. Nothing is checked on the network."
+            } else {
+                "These checks stay on the LAN and do not change the service."
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

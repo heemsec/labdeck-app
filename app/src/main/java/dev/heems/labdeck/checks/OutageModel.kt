@@ -46,6 +46,8 @@ data class ProbeFacts(
     val certChanged: Boolean = false,
     val https: Boolean = false,
     val checkType: String = "HTTP",
+    val answeredPort: Int? = null,
+    val sampleStatus: String? = null,
 )
 
 data class DiagnosticReport(
@@ -86,7 +88,9 @@ data class GroupedOutage(
 
 fun interpretDiagnostics(facts: ProbeFacts): Pair<String, List<String>> {
     if (facts.sample) {
-        return "Sample mode does not run checks." to listOf("Turn off sample data in Settings to diagnose a real service.")
+        return sampleCause(facts.sampleStatus) to listOf(
+            "This is a sample result. Turn off sample data in Settings to diagnose a real service.",
+        )
     }
     if (facts.permissionOff) {
         return "This phone is not allowed to use the local network, so the checks cannot run." to listOf(
@@ -206,7 +210,13 @@ fun interpretDiagnostics(facts: ProbeFacts): Pair<String, List<String>> {
 fun diagnosticSteps(facts: ProbeFacts, host: String, port: Int): List<DiagnosticStep> {
     val steps = mutableListOf<DiagnosticStep>()
     if (facts.sample) {
-        steps += DiagnosticStep(DiagnosticStepKind.SAMPLE, DiagnosticOutcome.SKIP, "Sample data", "Sample mode does not touch the network.")
+        steps += DiagnosticStep(
+            DiagnosticStepKind.SAMPLE,
+            DiagnosticOutcome.SKIP,
+            "Sample diagnostics",
+            "Sample mode does not touch the network. These steps are labeled examples.",
+        )
+        steps += sampleSteps(facts.sampleStatus, host, port)
         return steps
     }
     if (facts.permissionOff) {
@@ -249,9 +259,9 @@ fun diagnosticSteps(facts: ProbeFacts, host: String, port: Int): List<Diagnostic
     }
     if (facts.checkType != "REACH" || facts.tcp != null) {
         steps += when (facts.tcp) {
-            "OPEN" -> DiagnosticStep(DiagnosticStepKind.TCP, DiagnosticOutcome.PASS, "TCP port", "Port $port accepted a connection.")
-            "CLOSED" -> DiagnosticStep(DiagnosticStepKind.TCP, DiagnosticOutcome.FAIL, "TCP port", "Port $port refused the connection.")
-            "NO RESPONSE" -> DiagnosticStep(DiagnosticStepKind.TCP, DiagnosticOutcome.FAIL, "TCP port", "Port $port did not answer.")
+            "OPEN" -> DiagnosticStep(DiagnosticStepKind.TCP, DiagnosticOutcome.PASS, "TCP port", "Port ${facts.answeredPort ?: port} accepted a connection.")
+            "CLOSED" -> DiagnosticStep(DiagnosticStepKind.TCP, DiagnosticOutcome.FAIL, "TCP port", "Port ${facts.answeredPort ?: port} refused the connection.")
+            "NO RESPONSE" -> DiagnosticStep(DiagnosticStepKind.TCP, DiagnosticOutcome.FAIL, "TCP port", "Port ${facts.answeredPort ?: port} did not answer.")
             else -> DiagnosticStep(DiagnosticStepKind.TCP, DiagnosticOutcome.SKIP, "TCP port", "No TCP port was checked.")
         }
     }
@@ -350,16 +360,19 @@ fun groupedOutage(
     services: List<OutageMember>,
     devices: List<KnownDevice>,
     proxmoxHost: String?,
+    simultaneous: Boolean = false,
+    remaining: Boolean = false,
 ): GroupedOutage? {
     if (downs.size < 2) return null
     val cause = sharedCause(downs, services, devices, proxmoxHost)
     val names = downs.joinToString(", ") { it.name }
     val title = "${downs.size} services are down"
-    val body = if (cause == null) {
-        "$names went down together."
-    } else {
-        "$names went down together. ${cause.explanation}"
+    val lead = when {
+        remaining -> "$names are still down."
+        simultaneous -> "$names went down together."
+        else -> "$names are down."
     }
+    val body = if (cause == null) lead else "$lead ${cause.explanation}"
     return GroupedOutage(downs, cause, title, body)
 }
 
@@ -374,4 +387,44 @@ fun proxmoxHostOf(url: String?): String? {
     val raw = url?.trim().orEmpty()
     if (raw.isEmpty()) return null
     return hostOfServiceUrl(raw).takeIf { it.isNotBlank() }
+}
+
+private fun sampleCause(status: String?): String = when (status) {
+    "DOWN" -> "Sample diagnostics: this placeholder looks down. No network check ran."
+    "SLOW" -> "Sample diagnostics: this placeholder looks slow. No network check ran."
+    else -> "Sample diagnostics: this placeholder is not down. No network check ran."
+}
+
+private fun sampleSteps(status: String?, host: String, port: Int): List<DiagnosticStep> {
+    val down = status == "DOWN"
+    val slow = status == "SLOW"
+    return listOf(
+        DiagnosticStep(DiagnosticStepKind.DNS, DiagnosticOutcome.PASS, "DNS", "Sample: $host would be resolved on the allowed network."),
+        DiagnosticStep(
+            DiagnosticStepKind.REACH,
+            DiagnosticOutcome.INCONCLUSIVE,
+            "Reachability",
+            "Sample: ping is shown as unclear so a blocked ICMP reply is not treated as offline.",
+        ),
+        DiagnosticStep(
+            DiagnosticStepKind.TCP,
+            if (down) DiagnosticOutcome.FAIL else DiagnosticOutcome.PASS,
+            "TCP port",
+            if (down) "Sample: port $port did not answer." else "Sample: port $port accepted a connection.",
+        ),
+        DiagnosticStep(
+            DiagnosticStepKind.HTTP,
+            when {
+                down -> DiagnosticOutcome.SKIP
+                slow -> DiagnosticOutcome.INCONCLUSIVE
+                else -> DiagnosticOutcome.PASS
+            },
+            "HTTP",
+            when {
+                down -> "Sample: HTTP was skipped because the port did not open."
+                slow -> "Sample: HTTP 200 in 1420 ms."
+                else -> "Sample: HTTP 200 in 42 ms."
+            },
+        ),
+    )
 }

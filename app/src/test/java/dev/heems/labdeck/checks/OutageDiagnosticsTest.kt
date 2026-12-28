@@ -13,8 +13,9 @@ class OutageDiagnosticsTest {
         assertTrue(away.first.contains("away from home"))
         val permission = interpretDiagnostics(ProbeFacts(permissionOff = true))
         assertTrue(permission.first.contains("local network"))
-        val sample = interpretDiagnostics(ProbeFacts(sample = true))
-        assertEquals("Sample mode does not run checks.", sample.first)
+        val sample = interpretDiagnostics(ProbeFacts(sample = true, sampleStatus = "DOWN"))
+        assertTrue(sample.first.contains("Sample diagnostics"))
+        assertTrue(sample.first.contains("No network check ran"))
     }
 
     @Test
@@ -83,8 +84,11 @@ class OutageDiagnosticsTest {
         assertTrue(sameHost.body.contains("nas.example.lab"))
         val mixed = groupedOutage(listOf(nas, grafana), listOf(nas, grafana), emptyList(), "pve.example.lab")
         assertNull(mixed!!.cause)
-        assertTrue(mixed.body.contains("went down together"))
+        assertTrue(mixed.body.contains("are down"))
+        assertFalse(mixed.body.contains("went down together"))
         assertFalse(mixed.body.contains("Proxmox"))
+        val together = groupedOutage(listOf(nas, plex), listOf(nas, plex), emptyList(), null, simultaneous = true)
+        assertTrue(together!!.body.contains("went down together"))
     }
 
     @Test
@@ -115,13 +119,35 @@ class OutageDiagnosticsTest {
             OutageMember("b", "Plex", "nas.example.lab"),
             OutageMember("c", "Git", "git.example.lab"),
         )
-        val collapsed = collapseSimultaneousDowns(downs, members, members, emptyList(), null)
-        assertEquals(2, collapsed.size)
-        assertTrue(collapsed.any { it.tag == "outage:group" && it.silent.not() && it.body.contains("nas.example.lab") })
-        assertTrue(collapsed.any { it.tag == "target:c" && it.channelId == "status_recovered" })
-        assertTrue(collapsed.none { it.tag == "target:a" || it.tag == "target:b" })
-        val single = collapseSimultaneousDowns(listOf(downs[0]), members, members, emptyList(), null)
-        assertEquals("target:a", single.single().tag)
-        assertEquals("a", single.single().diagnoseId)
+        val open = listOf(
+            OpenDownService("a", "NAS", muted = false, flapping = false, alertOpen = true, status = "DOWN"),
+            OpenDownService("b", "Plex", muted = false, flapping = false, alertOpen = true, status = "DOWN"),
+            OpenDownService("c", "Git", muted = false, flapping = false, alertOpen = false, status = "UP"),
+        )
+        val collapsed = reconcileOutageNotifications(downs, open, emptyList(), members, emptyList(), null, quiet = false)
+        assertTrue(collapsed.post.any { it.tag.startsWith("outage:group:") && it.body.contains("went down together") })
+        assertTrue(collapsed.post.any { it.tag == "target:c" && it.channelId == "status_recovered" })
+        assertTrue(collapsed.post.none { it.tag == "target:a" || it.tag == "target:b" })
+        assertEquals("a", planStatusAlert("a", "NAS", AlertNote("DOWN", silent = false)).diagnoseId)
+    }
+
+    @Test
+    fun flappingStaysOutOfTheGroupedDownNotification() {
+        val alerts = listOf(
+            planStatusAlert("a", "NAS", AlertNote("DOWN", silent = false)),
+            planStatusAlert("b", "Plex", AlertNote("FLAPPING", silent = false)),
+        )
+        val members = listOf(
+            OutageMember("a", "NAS", "nas.example.lab"),
+            OutageMember("b", "Plex", "nas.example.lab"),
+        )
+        val open = listOf(
+            OpenDownService("a", "NAS", muted = false, flapping = false, alertOpen = true, status = "DOWN"),
+            OpenDownService("b", "Plex", muted = false, flapping = true, alertOpen = true, status = "DOWN"),
+        )
+        val collapsed = reconcileOutageNotifications(alerts, open, emptyList(), members, emptyList(), null, quiet = false)
+        assertTrue(collapsed.post.any { it.tag == "target:a" })
+        assertTrue(collapsed.post.any { it.tag == "target:b" && it.ongoing })
+        assertTrue(collapsed.groups.isEmpty())
     }
 }

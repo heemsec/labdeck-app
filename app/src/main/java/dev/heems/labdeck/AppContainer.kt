@@ -86,12 +86,19 @@ class AppContainer(context: Context) {
             )
         },
     )
+    private val diagnosticPins = PinnedClientFactory(gatedClient(gate, ::recordBlocked), pins, evaluator)
     val diagnostics = OutageDiagnostics(
         gate = gate,
         http = gatedClient(gate, ::recordBlocked),
-        pinnedClient = { pinnedClients.forUrl(it) },
+        pinnedClient = { diagnosticPins.forUrl(it) },
         certProbe = probe,
         pins = pins,
+        onBlocked = ::recordBlocked,
+        sampleStatus = { id ->
+            val services = dev.heems.labdeck.data.SampleCatalog.services(applicationContext)
+            val results = dev.heems.labdeck.data.SampleCatalog.results(services)
+            results[id]?.status
+        },
     )
 
     fun recordBlocked(host: String, port: Int, reasonCode: String, source: String) {

@@ -36,6 +36,7 @@ class OutageRunnerTest {
             pinnedClient = { OkHttpClient() },
             certProbe = CertProbe(gate) { _, _, _, _ -> },
             pins = pins,
+            sampleStatus = { "DOWN" },
             icmp = { _, _ -> error("icmp") },
             tcp = { _, _, _ -> error("tcp") },
         )
@@ -45,7 +46,8 @@ class OutageRunnerTest {
         )
         assertFalse(resolved)
         assertFalse(report.ranNetwork)
-        assertEquals("Sample mode does not run checks.", report.likelyCause)
+        assertTrue(report.likelyCause.contains("Sample diagnostics"))
+        assertTrue(report.steps.any { it.title == "Sample diagnostics" })
         database.close()
     }
 
@@ -71,6 +73,29 @@ class OutageRunnerTest {
         )
         assertEquals(0, tcpCalls)
         assertTrue(report.likelyCause.contains("LanGate blocked"))
+        database.close()
+    }
+
+    @Test
+    fun lanGateRefusalIsRecordedForDiagnose() = runBlocking {
+        val blocked = mutableListOf<String>()
+        val gate = LanGate(resolver = { listOf("192.0.2.10") })
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, LabDeckDatabase::class.java).allowMainThreadQueries().build()
+        val pins = PinRepository(database.pins(), database.pinEvents(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)) {}
+        val diagnostics = OutageDiagnostics(
+            gate = gate,
+            http = OkHttpClient(),
+            pinnedClient = { OkHttpClient() },
+            certProbe = CertProbe(gate) { _, _, _, _ -> },
+            pins = pins,
+            onBlocked = { _, _, reason, source -> blocked += "$source:$reason" },
+        )
+        diagnostics.run(
+            ServiceEntity("svc", "Public", "Server", "https://192.0.2.10/", "", "HTTP"),
+            DiagnosticEnvironment(demoMode = false, atHome = true, permissionOff = false),
+        )
+        assertTrue(blocked.any { it.startsWith("diagnose:") })
         database.close()
     }
 }

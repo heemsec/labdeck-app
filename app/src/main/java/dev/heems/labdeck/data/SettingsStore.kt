@@ -50,6 +50,7 @@ data class LabSettings(
     val demoMode: Boolean = false,
     val lockTimeoutMs: Long = 5 * 60_000,
     val reauthActions: Boolean = false,
+    val outageGroups: String = "",
 ) {
     fun isDark(configuration: Configuration): Boolean = when (themeMode) {
         LabDeckThemeMode.Dark -> true
@@ -114,6 +115,7 @@ class SettingsStore(context: Context) {
             demoMode = prefs[Keys.demoMode] ?: false,
             lockTimeoutMs = prefs[Keys.lockTimeoutMs] ?: 5 * 60_000L,
             reauthActions = prefs[Keys.reauthActions] ?: false,
+            outageGroups = prefs[Keys.outageGroups].orEmpty(),
         )
     }
 
@@ -168,6 +170,7 @@ class SettingsStore(context: Context) {
     suspend fun setDemoMode(enabled: Boolean) = edit { it[Keys.demoMode] = enabled }
     suspend fun setLockTimeoutMs(timeoutMs: Long) = edit { it[Keys.lockTimeoutMs] = timeoutMs }
     suspend fun setReauthActions(enabled: Boolean) = edit { it[Keys.reauthActions] = enabled }
+    suspend fun setOutageGroups(encoded: String) = edit { it[Keys.outageGroups] = encoded }
 
     suspend fun setWakeDevices(encoded: String, selectedId: String) = edit {
         it[Keys.wakeDevices] = encoded
@@ -219,5 +222,6 @@ class SettingsStore(context: Context) {
         val demoMode = booleanPreferencesKey("demo_mode")
         val lockTimeoutMs = longPreferencesKey("lock_timeout_ms")
         val reauthActions = booleanPreferencesKey("reauth_actions")
+        val outageGroups = stringPreferencesKey("outage_groups")
     }
 }

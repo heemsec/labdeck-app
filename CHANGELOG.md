@@ -7,6 +7,12 @@
 - Diagnose a down or slow service with the existing LAN checks, in order, and a plain-English likely cause.
 - Group several services that go down together into one notification, and name a shared host, saved dependency, or Proxmox host only when the app actually knows that relationship.
 - Optional Depends on field on a service, pointing at another saved service or device.
+- Sample data can open labeled simulated diagnostics with no network access.
+
+### Fixed
+
+- A grouped down notification stays until every service in that group has recovered, been muted, or been deleted.
+- Flapping alerts stay separate from a grouped down notification.
 
 ## [1.0.0] - 2026-12-27
 

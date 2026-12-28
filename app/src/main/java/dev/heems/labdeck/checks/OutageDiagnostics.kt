@@ -30,13 +30,15 @@ class OutageDiagnostics(
     private val pinnedClient: (String) -> OkHttpClient,
     private val certProbe: CertProbe,
     private val pins: PinRepository,
+    private val onBlocked: (String, Int, String, String) -> Unit = { _, _, _, _ -> },
+    private val sampleStatus: (String) -> String? = { null },
     private val icmp: (String, Int) -> Boolean? = { ip, timeout -> ToolSockets.icmpReachable(ip, timeout) },
     private val tcp: (String, Int, Int) -> String = { ip, port, timeout -> ToolSockets.tcpState(ip, port, timeout) },
 ) {
     suspend fun run(service: ServiceEntity, environment: DiagnosticEnvironment): DiagnosticReport = withContext(Dispatchers.IO) {
         val facts = collect(service, environment)
         val host = hostOfServiceUrl(service.url)
-        val port = portOf(service)
+        val port = facts.answeredPort ?: portOf(service)
         val steps = diagnosticSteps(facts, host.ifBlank { service.url }, port)
         val (cause, next) = interpretDiagnostics(facts)
         DiagnosticReport(
@@ -54,7 +56,13 @@ class OutageDiagnostics(
         val timeout = service.timeoutMs.toInt().coerceIn(200, 15_000)
         val https = service.url.trim().startsWith("https://", ignoreCase = true)
         if (environment.demoMode || service.id.startsWith("demo-")) {
-            return ProbeFacts(sample = true, checkType = service.checkType, https = https, slowThresholdMs = service.slowThresholdMs)
+            return ProbeFacts(
+                sample = true,
+                checkType = service.checkType,
+                https = https,
+                slowThresholdMs = service.slowThresholdMs,
+                sampleStatus = sampleStatus(service.id),
+            )
         }
         if (environment.permissionOff) {
             return ProbeFacts(permissionOff = true, checkType = service.checkType, https = https, slowThresholdMs = service.slowThresholdMs)
@@ -71,6 +79,7 @@ class OutageDiagnostics(
         val host = hostOfServiceUrl(service.url)
         val decision = gate.decide(if ("://" in service.url) service.url else host, asUrl = "://" in service.url)
         if (!decision.allowed) {
+            onBlocked(decision.host.ifBlank { host }, portOf(service), decision.reason, "diagnose")
             return ProbeFacts(
                 dnsOk = false,
                 blockedReason = decision.reason,
@@ -85,9 +94,16 @@ class OutageDiagnostics(
         }
         val icmp = icmp(address, timeout.coerceAtMost(1_500))
         val port = portOf(service)
+        var answeredPort = port
         val tcpState = if (service.checkType == CheckType.REACH.name && !hasExplicitPort(service.url)) {
             val first = tcp(address, 80, timeout)
-            if (first == "OPEN") first else tcp(address, 443, timeout)
+            if (first == "OPEN") {
+                answeredPort = 80
+                first
+            } else {
+                answeredPort = 443
+                tcp(address, 443, timeout)
+            }
         } else {
             tcp(address, port, timeout)
         }
@@ -152,6 +168,7 @@ class OutageDiagnostics(
             certChanged = certChanged,
             https = https,
             checkType = service.checkType,
+            answeredPort = answeredPort,
         )
     }
 

@@ -80,6 +80,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             container.repository.servicesOnce(),
         )
         dev.heems.labdeck.checks.cancelHomelabAlert(container.applicationContext, "target:$id")
+        container.engine.reconcilePostedOutages()
     }
     fun setFavorite(service: ServiceEntity, favorite: Boolean) = viewModelScope.launch {
         container.repository.setFavorite(service, favorite)

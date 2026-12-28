@@ -263,6 +263,9 @@ private fun ServiceTile(
             Text("●", color = dot, style = MaterialTheme.typography.labelLarge)
             DropdownMenu(expanded = menuOpen, onDismissRequest = onDismiss) {
                 DropdownMenuItem(text = { Text("Copy URL") }, onClick = onCopy)
+                if (sample && (status == Status.DOWN || status == Status.SLOW)) {
+                    DropdownMenuItem(text = { Text("Sample diagnose") }, onClick = onDiagnose)
+                }
                 if (!sample) {
                     DropdownMenuItem(text = { Text("History") }, onClick = { onDismiss(); onHistory() })
                     if (status == Status.DOWN || status == Status.SLOW) {
