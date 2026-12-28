@@ -398,3 +398,11 @@ Find services is an optional first-run step and stays available from Dashboard, 
 Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
 
 Local verification: 585 debug tests and 573 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+
+## 2026-12-28 — Discovery import and add review fixes
+
+IPv6 addresses from Proxmox or Nginx Proxy Manager are bracketed before a service URL is built. A URL that still cannot be built becomes a missing-address row instead of aborting the import. Add is disabled while saving, a second tap is ignored, and confirm re-checks the current saved list, then marks added rows as already saved. Duplicate URLs in one result are kept once. First-run discovery compares against saved services. Progress text updates on the main thread. An IPv6 scan-from address asks for IPv4.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 592 debug tests and 580 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
