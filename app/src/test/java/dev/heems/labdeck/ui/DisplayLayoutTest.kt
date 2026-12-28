@@ -240,6 +240,13 @@ class DisplayLayoutTest {
                 if (seen.any { it.contains("Nas") }) return@repeat
             }
             assertTrue("service Nas never appeared on the dashboard, texts=$seen", seen.any { it.contains("Nas") })
+            repeat(8) {
+                val nodes = readNodes(view)
+                val nas = nodes.firstOrNull { "Nas" in it.texts || "Nas" in it.descriptions }
+                val onScreen = nas != null && nas.bounds.top >= 0 && nas.bounds.bottom <= view.height && nas.bounds.height() > 0
+                if (onScreen) return@repeat
+                if (!scrollDown(nodes, view)) return@repeat
+            }
             tapLabel(view, "Nas")
             var after = visibleDestinations(view)
             repeat(20) {

@@ -390,3 +390,11 @@ Live certificate findings now follow TrustEvaluator for leaf, local CA, and syst
 Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
 
 Local verification: 566 debug tests and 557 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+
+## 2026-12-28 — Faster first-run setup
+
+Find services is an optional first-run step and stays available from Dashboard, Tools, and Settings. The existing /24 scan now recognizes common services, fills a name, group, and bundled icon, and lets the user review and add several at once. Connecting Proxmox, Uptime Kuma, or Nginx Proxy Manager can offer an import of services that API already lists. Discovery and import start only when asked, show progress, can be cancelled, and add nothing until confirm. Sample mode shows labeled examples with no network access and no writes. Certificates are not trusted or saved during discovery. Version stays 1.0.0.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 574 debug tests and 562 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.

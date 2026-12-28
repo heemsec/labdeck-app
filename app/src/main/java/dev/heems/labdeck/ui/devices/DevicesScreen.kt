@@ -72,7 +72,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DevicesScreen(modifier: Modifier = Modifier, onOpenUrl: (String) -> Unit = {}) {
+fun DevicesScreen(
+    modifier: Modifier = Modifier,
+    onOpenUrl: (String) -> Unit = {},
+    onImport: (dev.heems.labdeck.discovery.DiscoverySource) -> Unit = {},
+) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
     val fields = remember { IntegrationFields(context) }
@@ -289,6 +293,7 @@ fun DevicesScreen(modifier: Modifier = Modifier, onOpenUrl: (String) -> Unit = {
                 } else note = failureText((read as CallResult.Failed).failure)
             }
         }) { Text("Read Proxmox") }
+        Button(onClick = { onImport(dev.heems.labdeck.discovery.DiscoverySource.PROXMOX) }) { Text("Import services from Proxmox") }
         if (powerOn) guests.forEach { guest ->
             Text("${guest.name} ${guest.status}")
             Button(onClick = { confirmGuest = guest; confirmAction = PowerAction.START }) { Text("Start ${guest.name}") }
@@ -322,6 +327,7 @@ fun DevicesScreen(modifier: Modifier = Modifier, onOpenUrl: (String) -> Unit = {
                 } else failureText((summary as CallResult.Failed).failure)
             }
         }) { Text("Read NPM") }
+        Button(onClick = { onImport(dev.heems.labdeck.discovery.DiscoverySource.NPM) }) { Text("Import services from Nginx Proxy Manager") }
         if (npmUrl.startsWith("http://")) Text("Unencrypted")
 
         Text("Uptime Kuma")
@@ -340,6 +346,7 @@ fun DevicesScreen(modifier: Modifier = Modifier, onOpenUrl: (String) -> Unit = {
                 }
             }
         }) { Text("Second opinion") }
+        Button(onClick = { onImport(dev.heems.labdeck.discovery.DiscoverySource.UPTIME_KUMA) }) { Text("Import services from Uptime Kuma") }
         if (kumaUrl.startsWith("http://")) Text("Unencrypted")
         kumaOpinion?.let { opinion ->
             KumaBadge(opinion.verdict)
