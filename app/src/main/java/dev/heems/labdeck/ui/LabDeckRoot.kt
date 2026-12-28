@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import dev.heems.labdeck.ui.browser.BlockedRecorder
 import dev.heems.labdeck.ui.browser.BrowserScreen
+import dev.heems.labdeck.ui.diagnostics.DiagnosePane
 import dev.heems.labdeck.ui.history.HistoryScreen
 import dev.heems.labdeck.ui.services.ServicesScreen
 import dev.heems.labdeck.ui.services.launchDecision
@@ -108,6 +109,8 @@ fun LabDeckRoot(
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var browserId by rememberSaveable { mutableStateOf<String?>(null) }
     var historyId by rememberSaveable { mutableStateOf<String?>(null) }
+    var diagnoseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var diagnoseTick by rememberSaveable { mutableStateOf(0) }
     var certHost by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val sampleFlow = androidx.compose.runtime.remember(historyId) { dashboard.samplesOf(historyId) }
@@ -132,6 +135,11 @@ fun LabDeckRoot(
             historyId = null
         }
     }
+    androidx.compose.runtime.LaunchedEffect(diagnoseId, services, settings.demoMode) {
+        if (diagnoseId != null && (!dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(diagnoseId!!, settings.demoMode) || services.none { it.id == diagnoseId })) {
+            diagnoseId = null
+        }
+    }
     androidx.compose.runtime.LaunchedEffect(entryTick) {
         when (val entry = PendingEntryStore.take()) {
             Entry.Recheck -> dashboard.refresh()
@@ -144,6 +152,12 @@ fun LabDeckRoot(
                 destinationName = Destination.Dashboard.name
                 historyId = if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(entry.id, settings.demoMode)) entry.id else null
             }
+            is Entry.OpenDiagnose -> {
+                destinationName = Destination.Dashboard.name
+                diagnoseId = if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(entry.id, settings.demoMode)) entry.id else null
+                diagnoseTick += 1
+            }
+            Entry.OpenDashboard -> destinationName = Destination.Dashboard.name
             is Entry.OpenCert -> {
                 destinationName = Destination.Dashboard.name
                 certHost = entry.host
@@ -160,7 +174,8 @@ fun LabDeckRoot(
     var linkUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val liveBrowserId = browserId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode) }
     val liveHistoryId = historyId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode) }
-    val browserCovered = !pane.twoPane && (certHost != null || liveHistoryId != null || editorId != null)
+    val liveDiagnoseId = diagnoseId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode) }
+    val browserCovered = !pane.twoPane && (certHost != null || liveHistoryId != null || liveDiagnoseId != null || editorId != null)
     sessions.visibleId = if (linkUrl != null) "grafana" else browserShownId(destination.name, liveBrowserId, browserCovered)
     val detailVisible = detailBackEnabled(
         destination.name,
@@ -168,11 +183,13 @@ fun LabDeckRoot(
         liveHistoryId != null,
         editorId != null,
         certHost != null,
+        liveDiagnoseId != null,
     )
     BackHandler(enabled = detailVisible) {
         if (liveBrowserId != null && dev.heems.labdeck.ui.browser.BrowserNavigation.back()) return@BackHandler
         browserId = null
         historyId = null
+        diagnoseId = null
         editorId = null
         certHost = null
     }
@@ -316,6 +333,14 @@ fun LabDeckRoot(
                             )
                         }
                     }
+                    liveDiagnoseId != null && ownsDetail && !splitDetail -> {
+                        val service = services.firstOrNull { it.id == liveDiagnoseId }
+                        if (service == null) {
+                            Text("That service is gone", modifier = Modifier.padding(16.dp))
+                        } else {
+                            DiagnosePane(service, diagnoseTick, onClose = { diagnoseId = null }, modifier = Modifier.fillMaxSize())
+                        }
+                    }
                     liveHistoryId != null && ownsDetail && !splitDetail -> {
                         val service = services.firstOrNull { it.id == liveHistoryId }
                         if (service == null) {
@@ -327,6 +352,10 @@ fun LabDeckRoot(
                                 historyHours,
                                 historyDays,
                                 onClose = { historyId = null },
+                                onDiagnose = {
+                                    diagnoseId = service.id
+                                    diagnoseTick += 1
+                                },
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -358,6 +387,12 @@ fun LabDeckRoot(
                                         onToggleFavorite = { dashboard.setFavorite(it, !it.favorite) },
                                         onMoveFavorite = { from, to -> dashboard.moveFavorite(services, from, to) },
                                         onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it.id, settings.demoMode)) historyId = it.id },
+                                        onDiagnose = {
+                                            if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) {
+                                                diagnoseId = it
+                                                diagnoseTick += 1
+                                            }
+                                        },
                                         samples = samples,
                                         onAdd = { editorId = "new" },
                                     )
@@ -372,6 +407,12 @@ fun LabDeckRoot(
                                             }
                                         },
                                         onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) historyId = it },
+                                        onDiagnose = {
+                                            if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) {
+                                                diagnoseId = it
+                                                diagnoseTick += 1
+                                            }
+                                        },
                                         samples = samples,
                                         modifier = Modifier.fillMaxSize(),
                                     )
@@ -401,9 +442,23 @@ fun LabDeckRoot(
                                 sessions = sessions,
                                         )
                                     }
+                                    liveDiagnoseId != null -> {
+                                        val service = services.firstOrNull { it.id == liveDiagnoseId }
+                                        if (service == null) Text("That service is gone") else DiagnosePane(service, diagnoseTick, onClose = { diagnoseId = null })
+                                    }
                                     liveHistoryId != null -> {
                                         val service = services.firstOrNull { it.id == liveHistoryId }
-                                        if (service == null) Text("That service is gone") else HistoryScreen(service, historySamples, historyHours, historyDays, { historyId = null })
+                                        if (service == null) Text("That service is gone") else HistoryScreen(
+                                            service,
+                                            historySamples,
+                                            historyHours,
+                                            historyDays,
+                                            { historyId = null },
+                                            onDiagnose = {
+                                                diagnoseId = service.id
+                                                diagnoseTick += 1
+                                            },
+                                        )
                                     }
                                     editorId != null -> ServiceEditorScreen(services.firstOrNull { it.id == editorId }, dashboard, { editorId = null })
                                     else -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -438,6 +493,12 @@ fun LabDeckRoot(
                             onToggleFavorite = { dashboard.setFavorite(it, !it.favorite) },
                             onMoveFavorite = { from, to -> dashboard.moveFavorite(services, from, to) },
                             onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it.id, settings.demoMode)) historyId = it.id },
+                            onDiagnose = {
+                                if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) {
+                                    diagnoseId = it
+                                    diagnoseTick += 1
+                                }
+                            },
                             samples = samples,
                             onAdd = { editorId = "new" },
                             modifier = Modifier.fillMaxWidth(),
@@ -452,6 +513,12 @@ fun LabDeckRoot(
                                 }
                             },
                             onHistory = { if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) historyId = it },
+                            onDiagnose = {
+                                if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode)) {
+                                    diagnoseId = it
+                                    diagnoseTick += 1
+                                }
+                            },
                             samples = samples,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -565,9 +632,10 @@ fun detailBackEnabled(
     historyOpen: Boolean,
     editorOpen: Boolean,
     certOpen: Boolean,
+    diagnoseOpen: Boolean = false,
 ): Boolean {
     val ownsDetail = destination == "Dashboard" || destination == "Services"
-    return ownsDetail && (browserOpen || historyOpen || editorOpen || certOpen)
+    return ownsDetail && (browserOpen || historyOpen || editorOpen || certOpen || diagnoseOpen)
 }
 
 @Preview(name = "Phone", widthDp = 390, heightDp = 844, showBackground = true, backgroundColor = 0xFF0F1012)

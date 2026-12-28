@@ -41,6 +41,9 @@ interface ServiceDao {
 
     @Query("UPDATE services SET lastOpenedAt = NULL")
     suspend fun clearRecents()
+
+    @Query("UPDATE services SET dependsOnServiceId = NULL WHERE dependsOnServiceId = :id")
+    suspend fun clearDependsOnService(id: String)
 }
 
 @Dao
@@ -53,6 +56,9 @@ interface DeviceDao {
 
     @Query("SELECT * FROM devices ORDER BY name")
     suspend fun list(): List<DeviceEntity>
+
+    @Query("SELECT * FROM devices WHERE id = :id")
+    suspend fun get(id: String): DeviceEntity?
 
     @Query("DELETE FROM devices")
     suspend fun deleteAll()

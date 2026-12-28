@@ -73,6 +73,7 @@ class CheckEngine(
     private val postAlerts: (List<PlannedAlert>) -> Unit = {},
     private val cancelAlert: (String) -> Unit = {},
     private val onFinished: suspend () -> Unit = {},
+    private val proxmoxHost: () -> String? = { null },
 ) {
     private val mutex = Mutex()
     private val _phase = MutableStateFlow(CheckPhase())
@@ -124,6 +125,15 @@ class CheckEngine(
         val quiet = quietHours(current.quietStartMinutes, current.quietEndMinutes)
         val planned = mutableListOf<PlannedAlert>()
         val kinds = mutableListOf<String>()
+        val members = services.map { service ->
+            OutageMember(
+                id = service.id,
+                name = service.name,
+                host = hostOfServiceUrl(service.url),
+                dependsOnServiceId = service.dependsOnServiceId,
+                dependsOnDeviceId = service.dependsOnDeviceId,
+            )
+        }
         services.forEach { service ->
             val note = try {
                 kotlinx.coroutines.withTimeout(45_000) {
@@ -142,6 +152,14 @@ class CheckEngine(
                 kinds += note.kind
             }
         }
+        val devices = database.devices().list().map { KnownDevice(it.id, it.name, it.host) }
+        val grouped = collapseSimultaneousDowns(planned, members, members, devices, proxmoxHost())
+        if (grouped.any { it.tag == "outage:group" }) {
+            planned.filter { it.tag.startsWith("target:") && it.channelId == "status_down" }.forEach { cancelAlert(it.tag) }
+        }
+        if (kinds.any { it == "RECOVERED" }) cancelAlert("outage:group")
+        planned.clear()
+        planned += grouped
         val now = System.currentTimeMillis()
         pins.snapshot.value.forEach { (key, pin) ->
             val seen = pin.observedNotAfter ?: if (pin.mode == dev.heems.labdeck.net.tls.PinMode.LEAF.name) pin.notAfter else null

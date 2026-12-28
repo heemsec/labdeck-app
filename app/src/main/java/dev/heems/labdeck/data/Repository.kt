@@ -40,6 +40,7 @@ class LabDeckRepository(
     }
 
     suspend fun delete(id: String) {
+        database.services().clearDependsOnService(id)
         database.services().delete(id)
         database.alerts().delete(id)
         database.results().deleteFor(id)

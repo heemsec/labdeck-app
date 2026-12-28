@@ -56,6 +56,14 @@ fun ServiceEditorScreen(
     var type by rememberSaveable(draft) { mutableStateOf(existing?.checkType ?: CheckType.HTTP.name) }
     var timeout by rememberSaveable(draft) { mutableStateOf((existing?.timeoutMs ?: 5000).toString()) }
     var slow by rememberSaveable(draft) { mutableStateOf((existing?.slowThresholdMs ?: 1000).toString()) }
+    var dependsOnServiceId by rememberSaveable(draft) { mutableStateOf(existing?.dependsOnServiceId ?: "") }
+    var dependsOnDeviceId by rememberSaveable(draft) { mutableStateOf(existing?.dependsOnDeviceId ?: "") }
+    var peerServices by remember { mutableStateOf(emptyList<ServiceEntity>()) }
+    var peerDevices by remember { mutableStateOf(emptyList<dev.heems.labdeck.data.DeviceEntity>()) }
+    androidx.compose.runtime.LaunchedEffect(draft) {
+        peerServices = container.database.services().list().filter { it.id != existing?.id }
+        peerDevices = container.database.devices().list()
+    }
     var error by remember { mutableStateOf<String?>(null) }
     var issues by remember { mutableStateOf(emptyList<dev.heems.labdeck.data.FieldIssue>()) }
     fun fieldError(field: String) = issues.firstOrNull { it.field == field }?.message
@@ -173,6 +181,24 @@ fun ServiceEditorScreen(
         OutlinedTextField(type, { type = it.uppercase() }, label = { Text("HTTP, TCP, or REACH") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(timeout, { timeout = it }, label = { Text("Timeout ms") }, isError = fieldError("timeout") != null, supportingText = { fieldError("timeout")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(slow, { slow = it }, label = { Text("Slow after ms") }, isError = fieldError("slow") != null, supportingText = { fieldError("slow")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.diagnose_depends), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.diagnose_depends_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = {
+            dependsOnServiceId = ""
+            dependsOnDeviceId = ""
+        }) { Text(if (dependsOnServiceId.isBlank() && dependsOnDeviceId.isBlank()) "• ${stringResource(R.string.diagnose_depends_none)}" else stringResource(R.string.diagnose_depends_none)) }
+        peerServices.forEach { peer ->
+            TextButton(onClick = {
+                dependsOnServiceId = peer.id
+                dependsOnDeviceId = ""
+            }) { Text(if (dependsOnServiceId == peer.id) "• Service: ${peer.name}" else "Service: ${peer.name}") }
+        }
+        peerDevices.forEach { device ->
+            TextButton(onClick = {
+                dependsOnDeviceId = device.id
+                dependsOnServiceId = ""
+            }) { Text(if (dependsOnDeviceId == device.id) "• Device: ${device.name}" else "Device: ${device.name}") }
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = {
             val found = dev.heems.labdeck.data.validateServiceFields(name, url, tags, timeout, slow)
@@ -195,6 +221,8 @@ fun ServiceEditorScreen(
                     checkType = type.ifBlank { CheckType.HTTP.name },
                     timeoutMs = timeout.toLongOrNull() ?: 5000,
                     slowThresholdMs = slow.toLongOrNull() ?: 1000,
+                    dependsOnServiceId = dependsOnServiceId.takeIf { it.isNotBlank() && it != existing?.id },
+                    dependsOnDeviceId = dependsOnDeviceId.takeIf { it.isNotBlank() },
                 )
                 val decision = model.save(draft)
                 if (decision.allowed && shown.startsWith("http://")) {

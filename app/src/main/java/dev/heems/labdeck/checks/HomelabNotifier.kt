@@ -92,16 +92,26 @@ private fun buildNotification(context: Context, alert: PlannedAlert): android.ap
     if (!alert.summary && alert.tag.startsWith("target:")) {
         builder.setContentIntent(historyIntent(context, alert.tag.removePrefix("target:")))
         builder.setAutoCancel(!alert.ongoing)
+        alert.diagnoseId?.let { id ->
+            builder.addAction(0, "Diagnose", diagnoseIntent(context, id))
+        }
     }
     if (!alert.summary && alert.tag.startsWith("cert:")) {
         builder.setContentIntent(certIntent(context, alert.tag.removePrefix("cert:")))
         builder.setAutoCancel(true)
+    }
+    if (alert.tag == "outage:group" || alert.openDashboard) {
+        builder.setContentIntent(dashboardIntent(context))
+        builder.setAutoCancel(true)
+        builder.setStyle(NotificationCompat.BigTextStyle().bigText(alert.body))
     }
     return builder.build()
 }
 
 const val EXTRA_OPEN_HISTORY = "dev.heems.labdeck.OPEN_HISTORY"
 const val EXTRA_OPEN_CERT = "dev.heems.labdeck.OPEN_CERT"
+const val EXTRA_OPEN_DIAGNOSE = "dev.heems.labdeck.OPEN_DIAGNOSE"
+const val EXTRA_OPEN_DASHBOARD = "dev.heems.labdeck.OPEN_DASHBOARD"
 
 private fun historyIntent(context: Context, serviceId: String): PendingIntent {
     val intent = Intent(context, dev.heems.labdeck.ShortcutEntryActivity::class.java).apply {
@@ -111,6 +121,32 @@ private fun historyIntent(context: Context, serviceId: String): PendingIntent {
     return PendingIntent.getActivity(
         context,
         serviceId.hashCode(),
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}
+
+private fun diagnoseIntent(context: Context, serviceId: String): PendingIntent {
+    val intent = Intent(context, dev.heems.labdeck.ShortcutEntryActivity::class.java).apply {
+        putExtra(EXTRA_OPEN_DIAGNOSE, serviceId)
+        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    return PendingIntent.getActivity(
+        context,
+        serviceId.hashCode() + 17,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}
+
+private fun dashboardIntent(context: Context): PendingIntent {
+    val intent = Intent(context, dev.heems.labdeck.ShortcutEntryActivity::class.java).apply {
+        putExtra(EXTRA_OPEN_DASHBOARD, true)
+        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    return PendingIntent.getActivity(
+        context,
+        91,
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )

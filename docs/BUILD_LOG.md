@@ -350,3 +350,11 @@ The custom rail hides while a single-pane browser is open. It scrolls vertically
 Build: `./gradlew testDebugUnitTest testReleaseUnitTest lintDebug`.
 
 Local verification: 514 debug tests and 511 release tests, 0 failures. Lint 0 errors, 34 warnings, 2 hints.
+
+## 2026-12-28 — Outage diagnostics
+
+Diagnose runs the existing LAN checks for one down or slow service and explains the result as a likely cause, with next steps. Simultaneous downs become one notification. A shared host, a saved Depends on link, or the saved Proxmox host is named only when the app already knows it. Schema 10 stores the optional dependency. Sample mode still does not touch the network. Version stays 1.0.0.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 530 debug tests and 524 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
