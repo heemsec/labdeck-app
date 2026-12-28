@@ -72,6 +72,7 @@ fun DashboardScreen(
     onHistory: (String) -> Unit = {},
     onDiagnose: (String) -> Unit = {},
     onCheckup: () -> Unit = {},
+    onDiscover: () -> Unit = {},
     samples: Map<String, List<Long?>> = emptyMap(),
 ) {
     val container = LocalAppContainer.current
@@ -132,6 +133,9 @@ fun DashboardScreen(
                 TextButton(onClick = onAdd, modifier = Modifier.padding(bottom = 8.dp).heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.dashboard_add))
                 }
+                TextButton(onClick = onDiscover, modifier = Modifier.padding(bottom = 8.dp).heightIn(min = 48.dp)) {
+                    Text(if (demo) "Sample discovery" else "Find services")
+                }
                 TextButton(onClick = onCheckup, modifier = Modifier.padding(bottom = 24.dp).heightIn(min = 48.dp)) {
                     Text(if (demo) "Sample security checkup" else "Security checkup")
                 }
@@ -182,6 +186,10 @@ fun DashboardScreen(
                     }
                     item { HealthHeader(shown, latest, phase, onAdd, Modifier.fillMaxWidth()) }
                     item {
+                        TextButton(
+                            onClick = onDiscover,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(if (demo) "Sample discovery" else "Find services") }
                         TextButton(
                             onClick = onCheckup,
                             modifier = Modifier.heightIn(min = 48.dp),

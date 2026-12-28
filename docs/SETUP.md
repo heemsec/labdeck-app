@@ -8,9 +8,13 @@ Check a downloaded APK with AppVerifier by pasting the package name `io.github.h
 
 ## First run
 
-The first launch asks for local-network access on Android 17, then a host that answers at home (a router or NAS), then an optional service. Skip leaves the dashboard empty. HomeLab Deck adapts to any phone or tablet, with extra hinge handling on foldables. A narrow, short, or tabletop window shows a bottom bar. A wide, tall window shows a navigation rail. Settings can choose Dark (the default), Light, or System, and can turn on Material You. Those choices are stored.
+The first launch asks for local-network access on Android 17, then a host that answers at home (a router or NAS), then an optional way to add services. You can find services on this network, add one yourself, or skip. Finding services does not start until you tap Find services. Nothing is added until you review the list and confirm. Skip leaves the dashboard empty. HomeLab Deck adapts to any phone or tablet, with extra hinge handling on foldables. A narrow, short, or tabletop window shows a bottom bar. A wide, tall window shows a navigation rail. Settings can choose Dark (the default), Light, or System, and can turn on Material You. Those choices are stored.
 
 Add a service with a real LAN URL. A public URL is refused and listed under Settings → Blocked. A public VPN range is saved only after the confirm control in Settings.
+
+Find services is also on Dashboard, Tools, and Settings after setup. It uses the existing /24 scan ports, plus the default ports of Proxmox, Home Assistant, AdGuard Home, Pi-hole, Uptime Kuma, Nginx Proxy Manager, Jellyfin, and Plex. The scan fills a name, group, and bundled icon when it recognizes the service. Addresses come from the host that answered. A new HTTPS certificate is not trusted or saved during discovery.
+
+When Proxmox, Uptime Kuma, or Nginx Proxy Manager is connected, Devices can import services that integration already lists. The saved login is sent only to that integration's address. A guest or monitor with no reported address is shown and left unchecked. Sample data shows a labeled simulated discovery or import with no network access and no writes.
 
 ## Local network permission
 

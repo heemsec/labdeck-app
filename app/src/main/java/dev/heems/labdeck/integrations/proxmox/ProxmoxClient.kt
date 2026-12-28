@@ -78,6 +78,21 @@ class Proxmox(private val wire: Wire) {
     fun guests(base: String, token: String, node: String, kind: String): CallResult<List<PveGuest>> =
         readData(base, token, "/api2/json/nodes/${encodePath(node)}/${encodePath(kind)}") { parseGuestList(node, kind, it) }
 
+    fun guestAddresses(base: String, token: String, guest: PveGuest): CallResult<List<String>> {
+        val path = if (guest.kind == "lxc") {
+            "/api2/json/nodes/${encodePath(guest.node)}/lxc/${guest.vmid}/interfaces"
+        } else {
+            "/api2/json/nodes/${encodePath(guest.node)}/qemu/${guest.vmid}/agent/network-get-interfaces"
+        }
+        val reply = wire.exchange(WireRequest(joinUrl(base, path), "GET", headers = pve(token)))
+        if (reply is CallResult.Failed) return reply
+        val http = (reply as CallResult.Ok).value
+        if (http.code == 500 || http.code == 501) return CallResult.Ok(emptyList())
+        replyFailure(http.code)?.let { return CallResult.Failed(it) }
+        val addresses = if (guest.kind == "lxc") parseLxcAddresses(http.body) else parseQemuAgentAddresses(http.body)
+        return addresses?.let { CallResult.Ok(it) } ?: CallResult.Ok(emptyList())
+    }
+
     fun task(base: String, token: String, node: String, upid: String): CallResult<Pair<Boolean, Boolean?>> =
         readData(base, token, "/api2/json/nodes/${encodePath(node)}/tasks/${encodePath(upid)}/status") { parseTask(it) }
 
@@ -170,6 +185,36 @@ internal fun parseTask(body: String): Pair<Boolean, Boolean?>? = runCatching {
     val ok = if (!finished) null else status == "stopped" && data["exitstatus"]?.jsonPrimitive?.content == "OK"
     finished to ok
 }.getOrNull()
+
+internal fun parseLxcAddresses(body: String): List<String>? = runCatching {
+    val data = json.parseToJsonElement(body).jsonObject["data"]?.jsonArray ?: return emptyList()
+    data.mapNotNull { row ->
+        val inet = row.jsonObject["inet"]?.jsonPrimitive?.content ?: return@mapNotNull null
+        inet.substringBefore('/').takeIf { usableGuestAddress(it) }
+    }.distinct()
+}.getOrNull()
+
+internal fun parseQemuAgentAddresses(body: String): List<String>? = runCatching {
+    val data = json.parseToJsonElement(body).jsonObject["data"] ?: return emptyList()
+    val rows = when (data) {
+        is kotlinx.serialization.json.JsonArray -> data
+        is kotlinx.serialization.json.JsonObject -> data["result"]?.jsonArray ?: return emptyList()
+        else -> return emptyList()
+    }
+    rows.flatMap { row ->
+        row.jsonObject["ip-addresses"]?.jsonArray.orEmpty().mapNotNull { address ->
+            val value = address.jsonObject["ip-address"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            value.takeIf { usableGuestAddress(it) }
+        }
+    }.distinct()
+}.getOrNull()
+
+internal fun usableGuestAddress(value: String): Boolean {
+    val host = value.trim().lowercase()
+    if (host.isEmpty() || host == "127.0.0.1" || host == "::1" || host.startsWith("127.")) return false
+    if (host.startsWith("169.254.") || host.startsWith("fe80:")) return false
+    return true
+}
 
 private fun percent(used: Long?, max: Long?): Int {
     if (used == null || max == null || max == 0L) return 0

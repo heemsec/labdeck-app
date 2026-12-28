@@ -58,6 +58,7 @@ private val dnsTypes = listOf("A" to 1, "AAAA" to 28, "CNAME" to 5, "PTR" to 12,
 fun ToolsScreen(
     modifier: Modifier = Modifier,
     onOpenCheckup: () -> Unit = {},
+    onDiscover: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
@@ -89,6 +90,15 @@ fun ToolsScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.nav_tools), style = MaterialTheme.typography.headlineSmall)
+        Button(
+            onClick = onDiscover,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text("Find services") }
+        Text(
+            "Looks for common services on this network. Nothing is added until you confirm.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Button(
             onClick = onOpenCheckup,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

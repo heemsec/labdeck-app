@@ -45,7 +45,7 @@
     <string name="onboarding_allow">Allow local network</string>
     <string name="onboarding_probe">Which host should HomeLab Deck ask to decide you are home? A router address on your LAN works. Location and Wi-Fi names are never read.</string>
     <string name="onboarding_continue">Continue</string>
-    <string name="onboarding_service">Add the first service, or skip and add one later. Example addresses are not checked.</string>
+    <string name="onboarding_service">Find services on this network, add one yourself, or skip and add one later. Example addresses are not checked.</string>
     <string name="onboarding_skip">Skip for now</string>
     <string name="editor_save">Save</string>
     <string name="editor_delete">Delete</string>

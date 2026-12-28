@@ -4,6 +4,9 @@
 
 ### Added
 
+- Optional first-run discovery of common LAN services, with a review step that can add several at once. Find services stays available from Dashboard, Tools, and Settings.
+- Optional import of services already listed by a connected Proxmox, Uptime Kuma, or Nginx Proxy Manager.
+- Sample data can run a labeled simulated discovery or import with no network access and no writes.
 - Security checkup for saved services: unencrypted HTTP, certificate approval and expiry, and recommended security headers, explained in plain English.
 - Sample data can run a labeled simulated checkup with no network access and no writes.
 - Diagnose a down or slow service with the existing LAN checks, in order, and a plain-English likely cause.

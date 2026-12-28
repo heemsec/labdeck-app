@@ -19,6 +19,15 @@ data class NpmSession(val token: String, val expires: String)
 
 data class NpmSummary(val hostCount: Int, val soonestCert: String)
 
+data class NpmProxyHost(
+    val names: List<String>,
+    val forwardScheme: String,
+    val forwardHost: String,
+    val forwardPort: Int,
+    val sslForced: Boolean,
+    val enabled: Boolean,
+)
+
 class NginxProxyManager(private val wire: Wire) {
     fun login(base: String, identity: String, secret: String): CallResult<NpmSession> {
         val reply = wire.exchange(
@@ -40,6 +49,14 @@ class NginxProxyManager(private val wire: Wire) {
         val http = (reply as CallResult.Ok).value
         npmFailure(http.code, http.body)?.let { return CallResult.Failed(it) }
         return hostCount(http.body)?.let { CallResult.Ok(it) } ?: CallResult.Failed(CallFailure.MALFORMED)
+    }
+
+    fun proxyHostDetails(base: String, token: String): CallResult<List<NpmProxyHost>> {
+        val reply = wire.exchange(WireRequest(joinUrl(base, "/api/nginx/proxy-hosts"), "GET", headers = mapOf("Authorization" to "Bearer $token")))
+        if (reply is CallResult.Failed) return reply
+        val http = (reply as CallResult.Ok).value
+        npmFailure(http.code, http.body)?.let { return CallResult.Failed(it) }
+        return parseProxyHosts(http.body)?.let { CallResult.Ok(it) } ?: CallResult.Failed(CallFailure.MALFORMED)
     }
 
     fun certificates(base: String, token: String): CallResult<String> {
@@ -97,6 +114,25 @@ internal fun hostCount(body: String): Int? = runCatching {
     val rows = json.parseToJsonElement(body).jsonArray
     if (rows.any { it !is JsonObject }) return null
     rows.size
+}.getOrNull()
+
+internal fun parseProxyHosts(body: String): List<NpmProxyHost>? = runCatching {
+    json.parseToJsonElement(body).jsonArray.map { row ->
+        val obj = row as? JsonObject ?: return null
+        val names = obj["domain_names"]?.jsonArray.orEmpty().mapNotNull { name ->
+            (name as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.takeIf { it.isNotEmpty() }
+        }
+        NpmProxyHost(
+            names = names,
+            forwardScheme = obj["forward_scheme"]?.jsonPrimitive?.content?.ifBlank { "http" } ?: "http",
+            forwardHost = obj["forward_host"]?.jsonPrimitive?.content.orEmpty(),
+            forwardPort = obj["forward_port"]?.jsonPrimitive?.content?.toIntOrNull() ?: 80,
+            sslForced = (obj["ssl_forced"] as? JsonPrimitive)?.booleanOrNull == true ||
+                obj["ssl_forced"]?.jsonPrimitive?.content == "1",
+            enabled = (obj["enabled"] as? JsonPrimitive)?.booleanOrNull != false &&
+                obj["enabled"]?.jsonPrimitive?.content != "0",
+        )
+    }
 }.getOrNull()
 
 internal fun soonestCert(body: String): String? = runCatching {

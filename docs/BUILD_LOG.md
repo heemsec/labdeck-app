@@ -390,3 +390,19 @@ Live certificate findings now follow TrustEvaluator for leaf, local CA, and syst
 Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
 
 Local verification: 566 debug tests and 557 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+
+## 2026-12-28 — Faster first-run setup
+
+Find services is an optional first-run step and stays available from Dashboard, Tools, and Settings. The existing /24 scan now recognizes common services, fills a name, group, and bundled icon, and lets the user review and add several at once. Connecting Proxmox, Uptime Kuma, or Nginx Proxy Manager can offer an import of services that API already lists. Discovery and import start only when asked, show progress, can be cancelled, and add nothing until confirm. Sample mode shows labeled examples with no network access and no writes. Certificates are not trusted or saved during discovery. Version stays 1.0.0.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 585 debug tests and 573 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+
+## 2026-12-28 — Discovery import and add review fixes
+
+IPv6 addresses from Proxmox or Nginx Proxy Manager are bracketed before a service URL is built. A URL that still cannot be built becomes a missing-address row instead of aborting the import. Add is disabled while saving, a second tap is ignored, and confirm re-checks the current saved list, then marks added rows as already saved. Duplicate URLs in one result are kept once. First-run discovery compares against saved services. Progress text updates on the main thread. An IPv6 scan-from address asks for IPv4.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 592 debug tests and 580 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.

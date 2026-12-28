@@ -71,7 +71,18 @@ class UptimeKuma(private val wire: Wire) {
         val names = if (page is CallResult.Ok && kumaFailure(page.value.code) == null) parseMonitorNames(page.value.body) else ""
         return CallResult.Ok(KumaOpinion(reading.verdict, reading.counts, names))
     }
+
+    fun monitors(base: String, slug: String): CallResult<List<KumaMonitor>> {
+        val encoded = encodePath(slug)
+        val page = wire.exchange(WireRequest(joinUrl(base, "/api/status-page/$encoded"), "GET"))
+        if (page is CallResult.Failed) return page
+        val http = (page as CallResult.Ok).value
+        kumaFailure(http.code)?.let { return CallResult.Failed(it) }
+        return parseStatusMonitors(http.body)?.let { CallResult.Ok(it) } ?: CallResult.Failed(CallFailure.MALFORMED)
+    }
 }
+
+data class KumaMonitor(val name: String, val url: String?)
 
 private val json = Json { ignoreUnknownKeys = true }
 
@@ -111,3 +122,16 @@ internal fun parseMonitorNames(body: String): String = runCatching {
         }
     }.joinToString(", ")
 }.getOrDefault("")
+
+internal fun parseStatusMonitors(body: String): List<KumaMonitor>? = runCatching {
+    val groups = json.parseToJsonElement(body).jsonObject["publicGroupList"]?.jsonArray ?: return emptyList()
+    groups.flatMap { group ->
+        group.jsonObject["monitorList"]?.jsonArray.orEmpty().mapNotNull { monitor ->
+            val obj = monitor.jsonObject
+            val name = obj["name"]?.jsonPrimitive?.content?.trim().orEmpty()
+            if (name.isEmpty()) return@mapNotNull null
+            val url = obj["url"]?.jsonPrimitive?.content?.trim()?.takeIf { it.isNotEmpty() }
+            KumaMonitor(name, url)
+        }
+    }
+}.getOrNull()

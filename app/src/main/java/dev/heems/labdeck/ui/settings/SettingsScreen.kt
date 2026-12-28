@@ -86,6 +86,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onOpenCertificates: () -> Unit = {},
     onOpenCheckup: () -> Unit = {},
+    onOpenDiscovery: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val sessions = androidx.lifecycle.viewmodel.compose.viewModel<dev.heems.labdeck.ui.browser.BrowserSessionModel>().sessions
@@ -709,7 +710,10 @@ fun SettingsScreen(
                 dismissButton = { TextButton(onClick = { eraseOpen = false }) { Text("Cancel") } },
             )
         }
-        TextButton(onClick = onOpenCheckup, modifier = Modifier.padding(top = spacing.space4).heightIn(min = 48.dp)) {
+        TextButton(onClick = onOpenDiscovery, modifier = Modifier.padding(top = spacing.space4).heightIn(min = 48.dp)) {
+            Text("Find services")
+        }
+        TextButton(onClick = onOpenCheckup, modifier = Modifier.padding(top = spacing.space2).heightIn(min = 48.dp)) {
             Text(stringResource(R.string.settings_checkup))
         }
         TextButton(onClick = onOpenCertificates, modifier = Modifier.padding(top = spacing.space2).heightIn(min = 48.dp)) {
