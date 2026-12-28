@@ -62,6 +62,7 @@ fun ServicesScreen(
     onToggleFavorite: (ServiceEntity) -> Unit,
     onMoveFavorite: (String, String) -> Unit,
     onHistory: (ServiceEntity) -> Unit,
+    onDiagnose: (String) -> Unit = {},
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     onClearRecents: () -> Unit = {},
@@ -143,6 +144,10 @@ fun ServicesScreen(
                                 confirmExternal = service
                             },
                             onHistory = { onHistory(service) },
+                            onDiagnose = {
+                                menuFor = null
+                                onDiagnose(service.id)
+                            },
                             samples = samples[service.id].orEmpty(),
                             sample = sample,
                             onMoveUp = {
@@ -216,6 +221,7 @@ private fun ServiceTile(
     onFavorite: () -> Unit,
     onExternal: () -> Unit,
     onHistory: () -> Unit,
+    onDiagnose: () -> Unit,
     samples: List<Long?>,
     onMoveUp: () -> Unit,
     sample: Boolean = false,
@@ -257,8 +263,14 @@ private fun ServiceTile(
             Text("●", color = dot, style = MaterialTheme.typography.labelLarge)
             DropdownMenu(expanded = menuOpen, onDismissRequest = onDismiss) {
                 DropdownMenuItem(text = { Text("Copy URL") }, onClick = onCopy)
+                if (sample && (status == Status.DOWN || status == Status.SLOW)) {
+                    DropdownMenuItem(text = { Text("Sample diagnose") }, onClick = onDiagnose)
+                }
                 if (!sample) {
                     DropdownMenuItem(text = { Text("History") }, onClick = { onDismiss(); onHistory() })
+                    if (status == Status.DOWN || status == Status.SLOW) {
+                        DropdownMenuItem(text = { Text("Diagnose") }, onClick = onDiagnose)
+                    }
                     DropdownMenuItem(text = { Text("Open in system browser") }, onClick = onExternal)
                     DropdownMenuItem(text = { Text("Edit") }, onClick = onEdit)
                     DropdownMenuItem(text = { Text(if (service.favorite) "Unpin" else "Pin to favorites") }, onClick = onFavorite)

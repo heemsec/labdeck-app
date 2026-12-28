@@ -85,6 +85,21 @@ class SchemaMigrationTest {
     }
 
     @Test
+    fun phase9DatabaseAddsDependsOnColumns() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.deleteDatabase("phase9.db")
+        writeBaseTables(context, "phase9.db", version = 1, withPhase2Tables = false)
+        val room = open(context, "phase9.db")
+        val info = room.openHelper.readableDatabase.query("PRAGMA table_info(services)")
+        val names = mutableListOf<String>()
+        while (info.moveToNext()) names += info.getString(1)
+        info.close()
+        org.junit.Assert.assertTrue(names.contains("dependsOnServiceId"))
+        org.junit.Assert.assertTrue(names.contains("dependsOnDeviceId"))
+        room.close()
+    }
+
+    @Test
     fun aServiceNamedOnlyTheAttentionSuffixKeepsItsName() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         context.deleteDatabase("phase8-suffix.db")
@@ -150,6 +165,7 @@ class SchemaMigrationTest {
                 LabDeckDatabase.MIGRATION_6_7,
                 LabDeckDatabase.MIGRATION_7_8,
                 LabDeckDatabase.MIGRATION_8_9,
+                LabDeckDatabase.MIGRATION_9_10,
             )
             .build()
             .also { it.openHelper.writableDatabase }

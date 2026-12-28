@@ -7,12 +7,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,8 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.heems.labdeck.R
@@ -56,6 +62,20 @@ fun ServiceEditorScreen(
     var type by rememberSaveable(draft) { mutableStateOf(existing?.checkType ?: CheckType.HTTP.name) }
     var timeout by rememberSaveable(draft) { mutableStateOf((existing?.timeoutMs ?: 5000).toString()) }
     var slow by rememberSaveable(draft) { mutableStateOf((existing?.slowThresholdMs ?: 1000).toString()) }
+    var dependsOnServiceId by rememberSaveable(draft) { mutableStateOf(existing?.dependsOnServiceId ?: "") }
+    var dependsOnDeviceId by rememberSaveable(draft) { mutableStateOf(existing?.dependsOnDeviceId ?: "") }
+    var peerServices by remember { mutableStateOf(emptyList<ServiceEntity>()) }
+    var peerDevices by remember { mutableStateOf(emptyList<dev.heems.labdeck.data.DeviceEntity>()) }
+    androidx.compose.runtime.LaunchedEffect(draft) {
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            val all = container.database.services().list()
+            val selfId = existing?.id
+            peerServices = all.filter { peer ->
+                peer.id != selfId && (selfId == null || !dev.heems.labdeck.data.dependsOnWouldCycle(all, selfId, peer.id))
+            }
+            peerDevices = container.database.devices().list()
+        }
+    }
     var error by remember { mutableStateOf<String?>(null) }
     var issues by remember { mutableStateOf(emptyList<dev.heems.labdeck.data.FieldIssue>()) }
     fun fieldError(field: String) = issues.firstOrNull { it.field == field }?.message
@@ -173,6 +193,38 @@ fun ServiceEditorScreen(
         OutlinedTextField(type, { type = it.uppercase() }, label = { Text("HTTP, TCP, or REACH") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(timeout, { timeout = it }, label = { Text("Timeout ms") }, isError = fieldError("timeout") != null, supportingText = { fieldError("timeout")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(slow, { slow = it }, label = { Text("Slow after ms") }, isError = fieldError("slow") != null, supportingText = { fieldError("slow")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.diagnose_depends), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.diagnose_depends_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth().selectableGroup()) {
+            DependsChoice(
+                label = stringResource(R.string.diagnose_depends_none),
+                selected = dependsOnServiceId.isBlank() && dependsOnDeviceId.isBlank(),
+                onSelect = {
+                    dependsOnServiceId = ""
+                    dependsOnDeviceId = ""
+                },
+            )
+            peerServices.forEach { peer ->
+                DependsChoice(
+                    label = "Service: ${peer.name}",
+                    selected = dependsOnServiceId == peer.id,
+                    onSelect = {
+                        dependsOnServiceId = peer.id
+                        dependsOnDeviceId = ""
+                    },
+                )
+            }
+            peerDevices.forEach { device ->
+                DependsChoice(
+                    label = "Device: ${device.name}",
+                    selected = dependsOnDeviceId == device.id,
+                    onSelect = {
+                        dependsOnDeviceId = device.id
+                        dependsOnServiceId = ""
+                    },
+                )
+            }
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = {
             val found = dev.heems.labdeck.data.validateServiceFields(name, url, tags, timeout, slow)
@@ -195,6 +247,8 @@ fun ServiceEditorScreen(
                     checkType = type.ifBlank { CheckType.HTTP.name },
                     timeoutMs = timeout.toLongOrNull() ?: 5000,
                     slowThresholdMs = slow.toLongOrNull() ?: 1000,
+                    dependsOnServiceId = dependsOnServiceId.takeIf { it.isNotBlank() && it != existing?.id },
+                    dependsOnDeviceId = dependsOnDeviceId.takeIf { it.isNotBlank() },
                 )
                 val decision = model.save(draft)
                 if (decision.allowed && shown.startsWith("http://")) {
@@ -219,5 +273,20 @@ fun ServiceEditorScreen(
                 Text(stringResource(R.string.editor_delete))
             }
         }
+    }
+}
+
+@Composable
+private fun DependsChoice(label: String, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }

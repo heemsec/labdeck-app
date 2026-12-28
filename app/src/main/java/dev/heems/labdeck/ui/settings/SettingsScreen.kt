@@ -456,6 +456,7 @@ fun SettingsScreen(
                                 )
                             }.toSet(),
                         )
+                        container.engine.reconcilePostedOutages()
                         val skipped = dev.heems.labdeck.export.ExportStore.skippedDeviceNotes(payload, container.gate)
                         pendingImport = null
                         exportNote = if (skipped.isEmpty()) {

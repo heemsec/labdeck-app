@@ -35,6 +35,7 @@ fun HistoryScreen(
     days: List<CheckDailyEntity>,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    onDiagnose: () -> Unit = {},
 ) {
     var windowName by rememberSaveable { mutableStateOf(HistoryWindow.LAST_24H.name) }
     val window = runCatching { HistoryWindow.valueOf(windowName) }.getOrDefault(HistoryWindow.LAST_24H)
@@ -44,6 +45,7 @@ fun HistoryScreen(
         TextButton(onClick = onClose) { Text("Close") }
         Text(service.name, style = MaterialTheme.typography.headlineSmall)
         Text(service.url, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = onDiagnose) { Text("Diagnose") }
         Row {
             HistoryWindow.entries.forEach { choice ->
                 TextButton(onClick = { windowName = choice.name }) {

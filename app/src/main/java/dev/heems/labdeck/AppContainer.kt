@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import androidx.core.content.ContextCompat
 import dev.heems.labdeck.checks.CheckEngine
+import dev.heems.labdeck.checks.OutageDiagnostics
 import dev.heems.labdeck.checks.cancelHomelabAlert
 import dev.heems.labdeck.checks.postHomelabAlerts
 import dev.heems.labdeck.data.LabDeckDatabase
@@ -77,6 +78,26 @@ class AppContainer(context: Context) {
         onFinished = {
             val app = applicationContext as? LabDeckApplication
             if (app != null) dev.heems.labdeck.widget.pushWidgetFrom(app, force = false)
+        },
+        proxmoxHost = {
+            dev.heems.labdeck.checks.proxmoxHostOf(
+                dev.heems.labdeck.integrations.IntegrationFields(applicationContext)
+                    .get(dev.heems.labdeck.integrations.IntegrationFields.PVE_URL),
+            )
+        },
+    )
+    private val diagnosticPins = PinnedClientFactory(gatedClient(gate, ::recordBlocked), pins, evaluator)
+    val diagnostics = OutageDiagnostics(
+        gate = gate,
+        http = gatedClient(gate, ::recordBlocked),
+        pinnedClient = { diagnosticPins.forUrl(it) },
+        certProbe = probe,
+        pins = pins,
+        onBlocked = ::recordBlocked,
+        sampleStatus = { id ->
+            val services = dev.heems.labdeck.data.SampleCatalog.services(applicationContext)
+            val results = dev.heems.labdeck.data.SampleCatalog.results(services)
+            results[id]?.status
         },
     )
 

@@ -17,7 +17,7 @@ class LabDeckRepository(
         val normalized = service.url.trim()
         if (isPlaceholderUrl(normalized)) {
             val sort = if (service.sortOrder == 0) database.services().maxSort() + 1 else service.sortOrder
-            database.services().upsert(service.copy(url = normalized, sortOrder = sort, needsAttention = false))
+            database.services().upsert(sanitizeDependsOn(service.copy(url = normalized, sortOrder = sort, needsAttention = false)))
             return GateDecision(true, "example.lab", LanReasonCode.ALLOWED_NAME_RESOLVED_PRIVATE)
         }
         val decision = gate.decide(normalized, asUrl = true)
@@ -35,17 +35,33 @@ class LabDeckRepository(
             return decision
         }
         val sort = if (service.sortOrder == 0) database.services().maxSort() + 1 else service.sortOrder
-        database.services().upsert(service.copy(url = normalized, sortOrder = sort, needsAttention = false))
+        database.services().upsert(sanitizeDependsOn(service.copy(url = normalized, sortOrder = sort, needsAttention = false)))
         return decision
     }
 
+    private suspend fun sanitizeDependsOn(service: ServiceEntity): ServiceEntity {
+        val parent = service.dependsOnServiceId?.takeIf { it.isNotBlank() && it != service.id }
+        val cycle = parent != null && dependsOnWouldCycle(database.services().list(), service.id, parent)
+        val device = service.dependsOnDeviceId?.takeIf { id -> database.devices().get(id) != null }
+        return service.copy(
+            dependsOnServiceId = if (cycle) null else parent,
+            dependsOnDeviceId = device,
+        )
+    }
+
     suspend fun delete(id: String) {
+        database.services().clearDependsOnService(id)
         database.services().delete(id)
         database.alerts().delete(id)
         database.results().deleteFor(id)
         database.history().deleteSamplesFor(id)
         database.history().deleteHoursFor(id)
         database.history().deleteDaysFor(id)
+    }
+
+    suspend fun deleteDevice(id: String) {
+        database.services().clearDependsOnDevice(id)
+        database.devices().delete(id)
     }
 
     suspend fun setFavorite(service: ServiceEntity, favorite: Boolean) {

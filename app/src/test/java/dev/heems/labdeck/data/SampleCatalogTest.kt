@@ -30,6 +30,9 @@ class SampleCatalogTest {
         assertFalse(SampleCatalog.allowsLiveOpen("demo-0", demoMode = false))
         assertFalse(SampleCatalog.allowsLiveOpen("nas", demoMode = true))
         assertTrue(SampleCatalog.allowsLiveOpen("nas", demoMode = false))
+        assertTrue(SampleCatalog.allowsDiagnose("demo-0", demoMode = true))
+        assertFalse(SampleCatalog.allowsDiagnose("demo-0", demoMode = false))
+        assertFalse(SampleCatalog.allowsLiveOpen("demo-0", demoMode = true))
     }
 
     @Test

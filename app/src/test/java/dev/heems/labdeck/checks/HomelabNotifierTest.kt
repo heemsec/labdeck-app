@@ -31,6 +31,12 @@ class HomelabNotifierTest {
         assertEquals(NotificationManager.IMPORTANCE_HIGH, down.importance)
         val cert = manager.getNotificationChannel("cert_expiry")
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, cert.importance)
+        val downAlert = planStatusAlert("svc", "nas", AlertNote("DOWN", silent = false))
+        postHomelabAlerts(context, listOf(downAlert))
+        val downNote = shadowOf(manager).getNotification("target:svc", 0)
+        assertEquals("Diagnose", downNote.actions.single().title.toString())
+        val diagnose = shadowOf(downNote.actions.single().actionIntent).savedIntent
+        assertEquals("svc", diagnose.getStringExtra(EXTRA_OPEN_DIAGNOSE))
     }
 
     @Test

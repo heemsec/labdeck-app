@@ -73,6 +73,7 @@ class CheckEngine(
     private val postAlerts: (List<PlannedAlert>) -> Unit = {},
     private val cancelAlert: (String) -> Unit = {},
     private val onFinished: suspend () -> Unit = {},
+    private val proxmoxHost: () -> String? = { null },
 ) {
     private val mutex = Mutex()
     private val _phase = MutableStateFlow(CheckPhase())
@@ -109,7 +110,25 @@ class CheckEngine(
                 quiet = quietHours(current.quietStartMinutes, current.quietEndMinutes),
             )
             if (note != null) postAlerts(listOf(planStatusAlert(service.id, service.name, note)))
+            reconcilePostedOutages(quietHours(current.quietStartMinutes, current.quietEndMinutes) != null && note?.silent == true)
         } }
+    }
+
+    suspend fun refreshPresence(): CheckPhase = withContext(Dispatchers.IO) {
+        if (settings.readNow().demoMode) return@withContext _phase.value
+        val current = settings.readNow()
+        val allowed = permitted()
+        val vpn = vpnActive()
+        val home = allowed && current.probeHost.isNotBlank() && hostAnswers(current.probeHost, 1_500)
+        _phase.value = _phase.value.copy(home = home, vpn = vpn, permitted = allowed)
+        _phase.value
+    }
+
+    suspend fun reconcilePostedOutages(quiet: Boolean = false) = withContext(Dispatchers.IO) {
+        val current = settings.readNow()
+        val zoneQuiet = quietHours(current.quietStartMinutes, current.quietEndMinutes)
+        val silent = quiet || (zoneQuiet != null && inQuietNow(zoneQuiet))
+        applyOutageReconcile(emptyList(), silent)
     }
 
     private suspend fun runChecks() {
@@ -124,6 +143,15 @@ class CheckEngine(
         val quiet = quietHours(current.quietStartMinutes, current.quietEndMinutes)
         val planned = mutableListOf<PlannedAlert>()
         val kinds = mutableListOf<String>()
+        val members = services.map { service ->
+            OutageMember(
+                id = service.id,
+                name = service.name,
+                host = hostOfServiceUrl(service.url),
+                dependsOnServiceId = service.dependsOnServiceId,
+                dependsOnDeviceId = service.dependsOnDeviceId,
+            )
+        }
         services.forEach { service ->
             val note = try {
                 kotlinx.coroutines.withTimeout(45_000) {
@@ -142,6 +170,22 @@ class CheckEngine(
                 kinds += note.kind
             }
         }
+        val devices = database.devices().list().map { KnownDevice(it.id, it.name, it.host) }
+        val openDowns = openDownServices(services)
+        val stored = decodeOutageGroups(settings.readNow().outageGroups)
+        val reconciled = reconcileOutageNotifications(
+            planned.toList(),
+            openDowns,
+            stored,
+            members,
+            devices,
+            proxmoxHost(),
+            quiet = quiet != null && inQuietNow(quiet),
+        )
+        reconciled.cancel.forEach(cancelAlert)
+        settings.setOutageGroups(encodeOutageGroups(reconciled.groups))
+        planned.clear()
+        planned += reconciled.post
         val now = System.currentTimeMillis()
         pins.snapshot.value.forEach { (key, pin) ->
             val seen = pin.observedNotAfter ?: if (pin.mode == dev.heems.labdeck.net.tls.PinMode.LEAF.name) pin.notAfter else null
@@ -166,6 +210,50 @@ class CheckEngine(
     }
 
     private suspend fun snapshot(): CheckPhase = _phase.value
+
+    private suspend fun openDownServices(services: List<ServiceEntity>): List<OpenDownService> {
+        val alerts = database.alerts().list().associateBy { it.targetId }
+        return services.map { service ->
+            val row = alerts[service.id]
+            OpenDownService(
+                id = service.id,
+                name = service.name,
+                muted = service.muted || row?.muted == true,
+                flapping = row?.flapping == true,
+                alertOpen = row?.alertOpen == true,
+                status = row?.status ?: "UNKNOWN",
+            )
+        }
+    }
+
+    private suspend fun applyOutageReconcile(cycleAlerts: List<PlannedAlert>, quiet: Boolean) {
+        val services = database.services().list()
+        val members = services.map { service ->
+            OutageMember(service.id, service.name, hostOfServiceUrl(service.url), service.dependsOnServiceId, service.dependsOnDeviceId)
+        }
+        val devices = database.devices().list().map { KnownDevice(it.id, it.name, it.host) }
+        val reconciled = reconcileOutageNotifications(
+            cycleAlerts,
+            openDownServices(services),
+            decodeOutageGroups(settings.readNow().outageGroups),
+            members,
+            devices,
+            proxmoxHost(),
+            quiet,
+        )
+        reconciled.cancel.forEach(cancelAlert)
+        settings.setOutageGroups(encodeOutageGroups(reconciled.groups))
+        if (reconciled.post.isNotEmpty()) postAlerts(reconciled.post)
+    }
+
+    private fun inQuietNow(quiet: Map<String, String>): Boolean {
+        val start = quietMinutes(quiet["start"]) ?: return false
+        val end = quietMinutes(quiet["end"]) ?: return false
+        val now = java.time.LocalTime.now()
+        val minute = now.hour * 60 + now.minute
+        if (start == end) return false
+        return if (start < end) minute in start until end else minute >= start || minute < end
+    }
 
     private suspend fun checkOne(
         service: ServiceEntity,

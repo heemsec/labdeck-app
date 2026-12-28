@@ -78,6 +78,10 @@
     <string name="sample_switch_hint">Shows the placeholder catalog with sample statuses. Saved services stay as they are. Nothing is checked on the network.</string>
     <string name="sample_detail">This is sample data for review. HomeLab Deck does not open or check this placeholder address.</string>
     <string name="needs_attention">Needs attention</string>
+    <string name="diagnose_action">Diagnose</string>
+    <string name="diagnose_depends">Depends on</string>
+    <string name="diagnose_depends_none">None</string>
+    <string name="diagnose_depends_hint">Optional. Used only to explain a shared outage. HomeLab Deck does not guess a parent.</string>
     <string name="import_replaced">Import replaced the saved services, devices, pins, and certificate files.</string>
     <string name="import_replaced_skipped">Import replaced the saved list. %1$s</string>
     <plurals name="import_skipped_devices">

@@ -69,6 +69,7 @@ fun DashboardScreen(
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
     onHistory: (String) -> Unit = {},
+    onDiagnose: (String) -> Unit = {},
     samples: Map<String, List<Long?>> = emptyMap(),
 ) {
     val container = LocalAppContainer.current
@@ -79,6 +80,24 @@ fun DashboardScreen(
     val renewal by container.renewalNotice.collectAsStateWithLifecycle()
     val savedSettings by container.settings.flow.collectAsStateWithLifecycle(container.settings.readNow())
     val demo = savedSettings.demoMode
+    var devices by androidx.compose.runtime.remember { mutableStateOf(listOf<dev.heems.labdeck.checks.KnownDevice>()) }
+    var proxmoxHost by androidx.compose.runtime.remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(demo) {
+        if (demo) {
+            devices = emptyList()
+            proxmoxHost = null
+            return@LaunchedEffect
+        }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            devices = container.database.devices().list().map {
+                dev.heems.labdeck.checks.KnownDevice(it.id, it.name, it.host)
+            }
+            proxmoxHost = dev.heems.labdeck.checks.proxmoxHostOf(
+                dev.heems.labdeck.integrations.IntegrationFields(container.applicationContext)
+                    .get(dev.heems.labdeck.integrations.IntegrationFields.PVE_URL),
+            )
+        }
+    }
     LaunchedEffect(demo) {
         if (demo) return@LaunchedEffect
         while (true) {
@@ -157,6 +176,49 @@ fun DashboardScreen(
                         item { Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth()) }
                     }
                     item { HealthHeader(shown, latest, phase, onAdd, Modifier.fillMaxWidth()) }
+                    val downs = shown.filter { statusOf(latest[it.id]) == Status.DOWN }
+                    if (downs.size >= 2) {
+                        item {
+                            val members = downs.map {
+                                dev.heems.labdeck.checks.OutageMember(
+                                    id = it.id,
+                                    name = it.name,
+                                    host = dev.heems.labdeck.checks.hostOfServiceUrl(it.url),
+                                    dependsOnServiceId = it.dependsOnServiceId,
+                                    dependsOnDeviceId = it.dependsOnDeviceId,
+                                )
+                            }
+                            val all = shown.map {
+                                dev.heems.labdeck.checks.OutageMember(
+                                    id = it.id,
+                                    name = it.name,
+                                    host = dev.heems.labdeck.checks.hostOfServiceUrl(it.url),
+                                    dependsOnServiceId = it.dependsOnServiceId,
+                                    dependsOnDeviceId = it.dependsOnDeviceId,
+                                )
+                            }
+                            val grouped = dev.heems.labdeck.checks.groupedOutage(members, all, devices, proxmoxHost, simultaneous = false)
+                            androidx.compose.material3.Surface(
+                                shape = LabDeckLargeIncreased,
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(grouped?.title ?: "${downs.size} services are down", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        grouped?.body ?: downs.joinToString(", ") { it.name },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    downs.forEach { service ->
+                                        TextButton(onClick = { onDiagnose(service.id) }) {
+                                            Text(if (demo) "Sample diagnose ${service.name}" else "Diagnose ${service.name}")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     val groups = shown.groupBy { it.groupName }.toSortedMap()
                     items(groups.keys.toList(), key = { it }) { group ->
                         GroupSection(
@@ -168,6 +230,7 @@ fun DashboardScreen(
                                 if (dev.heems.labdeck.data.SampleCatalog.isSample(id)) sampleDetail = id else onOpen(id)
                             },
                             onHistory = onHistory,
+                            onDiagnose = onDiagnose,
                             samples = samples,
                             onRecheck = model::recheck,
                             onDelete = model::delete,
@@ -265,6 +328,7 @@ private fun GroupSection(
     onEdit: (String) -> Unit,
     onOpen: (String) -> Unit,
     onHistory: (String) -> Unit,
+    onDiagnose: (String) -> Unit,
     onRecheck: (String) -> Unit,
     onDelete: (String) -> Unit,
     sample: Boolean = false,
@@ -281,7 +345,7 @@ private fun GroupSection(
         }
         if (open) {
             services.forEach { service ->
-                ServiceCard(service, latest[service.id], samples[service.id].orEmpty(), onEdit, onOpen, onHistory, onRecheck, onDelete, sample)
+                ServiceCard(service, latest[service.id], samples[service.id].orEmpty(), onEdit, onOpen, onHistory, onDiagnose, onRecheck, onDelete, sample)
             }
         }
     }
@@ -296,6 +360,7 @@ private fun ServiceCard(
     onEdit: (String) -> Unit,
     onOpen: (String) -> Unit,
     onHistory: (String) -> Unit,
+    onDiagnose: (String) -> Unit,
     onRecheck: (String) -> Unit,
     onDelete: (String) -> Unit,
     sample: Boolean = false,
@@ -349,8 +414,14 @@ private fun ServiceCard(
                     Icon(painterResource(R.drawable.ic_settings), contentDescription = "Service actions")
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Open") }, onClick = { menu = false; onOpen(service.id) })
+                        if (sample && (status == Status.DOWN || status == Status.SLOW)) {
+                            DropdownMenuItem(text = { Text("Sample diagnose") }, onClick = { menu = false; onDiagnose(service.id) })
+                        }
                         if (!sample) {
                             DropdownMenuItem(text = { Text("History") }, onClick = { menu = false; onHistory(service.id) })
+                            if (status == Status.DOWN || status == Status.SLOW) {
+                                DropdownMenuItem(text = { Text("Diagnose") }, onClick = { menu = false; onDiagnose(service.id) })
+                            }
                             DropdownMenuItem(text = { Text("Recheck") }, onClick = { menu = false; onRecheck(service.id) })
                             DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit(service.id) })
                             DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete(service.id) })

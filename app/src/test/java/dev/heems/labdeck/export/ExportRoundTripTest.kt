@@ -24,7 +24,10 @@ class ExportRoundTripTest {
         val settings = SettingsStore(context)
         val secrets = SecretBox(context)
         database.services().upsert(
-            ServiceEntity(id = "nas", name = "NAS", groupName = "Server", url = "https://nas.example.lab", iconKey = "", checkType = "HTTP", needsAttention = true),
+            ServiceEntity(id = "nas", name = "NAS", groupName = "Server", url = "https://nas.example.lab", iconKey = "", checkType = "HTTP", needsAttention = true, dependsOnServiceId = "pve"),
+        )
+        database.services().upsert(
+            ServiceEntity(id = "pve", name = "Proxmox", groupName = "Server", url = "https://pve.example.lab", iconKey = "", checkType = "HTTP"),
         )
         secrets.put(SecretBox.HOME_ASSISTANT, "https://ha.example.lab\nTEST-TOKEN-NOT-REAL")
         settings.setSuffixes("example.lab, lab")
@@ -40,8 +43,10 @@ class ExportRoundTripTest {
             LanGate(resolver = { listOf("192.168.1.20") }),
             boundOrigins = setOf("https://ha.example.lab:443"),
         )
-        assertEquals("NAS", database.services().list().single().name)
-        assertEquals(true, database.services().list().single().needsAttention)
+        val restored = database.services().list().associateBy { it.id }
+        assertEquals("NAS", restored.getValue("nas").name)
+        assertEquals(true, restored.getValue("nas").needsAttention)
+        assertEquals("pve", restored.getValue("nas").dependsOnServiceId)
         assertEquals("https://ha.example.lab\nTEST-TOKEN-NOT-REAL", secrets.get(SecretBox.HOME_ASSISTANT))
         assertEquals(null, secrets.get(SecretBox.PROXMOX))
         assertEquals("example.lab, lab", settings.readNow().suffixes)

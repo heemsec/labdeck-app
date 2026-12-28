@@ -27,6 +27,8 @@ class ShortcutEntryTest {
         assertEquals(Entry.Recheck, EntryParser.parse(Intent(ACTION_RECHECK)))
         assertEquals(Entry.OpenService("svc-1"), EntryParser.parse(Intent(ACTION_OPEN_SERVICE).putExtra(EXTRA_SERVICE_ID, "svc-1")))
         assertEquals(Entry.OpenService("demo-0"), EntryParser.parse(Intent(ACTION_OPEN_SERVICE).putExtra(EXTRA_SERVICE_ID, "demo-0")))
+        assertEquals(Entry.OpenDiagnose("svc-1"), EntryParser.parse(Intent().putExtra("dev.heems.labdeck.OPEN_DIAGNOSE", "svc-1")))
+        assertEquals(Entry.OpenDashboard, EntryParser.parse(Intent().putExtra("dev.heems.labdeck.OPEN_DASHBOARD", true)))
         assertFalse(dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen("demo-0", demoMode = true))
     }
 

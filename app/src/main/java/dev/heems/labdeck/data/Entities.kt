@@ -33,6 +33,8 @@ data class ServiceEntity(
     val tags: String = "",
     @ColumnInfo(defaultValue = "0")
     val needsAttention: Boolean = false,
+    val dependsOnServiceId: String? = null,
+    val dependsOnDeviceId: String? = null,
 )
 
 @Entity(tableName = "devices")

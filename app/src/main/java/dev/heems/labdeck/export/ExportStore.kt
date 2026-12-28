@@ -134,6 +134,15 @@ object ExportStore {
                     accepted.forEach { database.devices().upsert(it) }
                 }
             }
+            val serviceIds = database.services().list().map { it.id }.toSet()
+            val deviceIds = database.devices().list().map { it.id }.toSet()
+            database.services().list().forEach { service ->
+                val nextService = service.dependsOnServiceId?.takeIf { it in serviceIds && it != service.id }
+                val nextDevice = service.dependsOnDeviceId?.takeIf { it in deviceIds }
+                if (nextService != service.dependsOnServiceId || nextDevice != service.dependsOnDeviceId) {
+                    database.services().upsert(service.copy(dependsOnServiceId = nextService, dependsOnDeviceId = nextDevice))
+                }
+            }
             val cas = obj["caCerts"]?.jsonArray
             val caIds = mutableMapOf<String, Long>()
             val legacyCaIds = mutableMapOf<Long, Long>()
@@ -197,6 +206,8 @@ object ExportStore {
         put("needsAttention", service.needsAttention)
         put("integration", service.integration)
         service.integrationSecretRef?.let { put("integrationSecretRef", it) }
+        service.dependsOnServiceId?.let { put("dependsOnServiceId", it) }
+        service.dependsOnDeviceId?.let { put("dependsOnDeviceId", it) }
     }
 
     private fun pinJson(pin: CertPinEntity, cas: List<TrustedCaEntity>) = buildJsonObject {
@@ -256,6 +267,8 @@ object ExportStore {
             favorite = obj["favorite"]?.jsonPrimitive?.content == "true",
             integration = obj["integration"]?.jsonPrimitive?.content ?: "NONE",
             integrationSecretRef = obj["integrationSecretRef"]?.jsonPrimitive?.content,
+            dependsOnServiceId = obj["dependsOnServiceId"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() && it != obj["id"]?.jsonPrimitive?.content },
+            dependsOnDeviceId = obj["dependsOnDeviceId"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() },
         )
     }
 

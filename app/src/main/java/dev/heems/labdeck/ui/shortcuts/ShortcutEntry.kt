@@ -19,6 +19,8 @@ sealed interface Entry {
     data class Destination(val name: String) : Entry
     data class OpenHistory(val id: String) : Entry
     data class OpenCert(val host: String) : Entry
+    data class OpenDiagnose(val id: String) : Entry
+    data object OpenDashboard : Entry
 }
 
 object EntryParser {
@@ -27,6 +29,9 @@ object EntryParser {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         val history = intent.getStringExtra("dev.heems.labdeck.OPEN_HISTORY")
         if (history != null && SERVICE_ID.matches(history)) return Entry.OpenHistory(history)
+        val diagnose = intent.getStringExtra("dev.heems.labdeck.OPEN_DIAGNOSE")
+        if (diagnose != null && SERVICE_ID.matches(diagnose)) return Entry.OpenDiagnose(diagnose)
+        if (intent.getBooleanExtra("dev.heems.labdeck.OPEN_DASHBOARD", false)) return Entry.OpenDashboard
         val cert = intent.getStringExtra("dev.heems.labdeck.OPEN_CERT")
         if (!cert.isNullOrBlank() && cert.length <= 253 && cert.none { it.isWhitespace() }) return Entry.OpenCert(cert)
         return when (intent.action) {

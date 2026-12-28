@@ -8,7 +8,7 @@ HomeLab Deck adapts to any phone or tablet, with extra hinge handling on foldabl
 
 ## Status
 
-HomeLab Deck is the 1.0 dashboard. It shows live status, history, and an in-app browser with trust-on-first-use pinning. Tools stay on the LAN through LanGate. App lock and screenshot blocking are available. Export and import are passphrase-protected. A home-screen widget, Quick Settings tiles, and shortcuts are included. Optional integrations cover Home Assistant, AdGuard Home, Proxmox, Nginx Proxy Manager, and Uptime Kuma. There is no in-app updater. Install and update with Obtainium, and check the signing-certificate SHA-256 before the first install. The hash is published with the first signed release, after Nick creates the key.
+HomeLab Deck is the 1.0 dashboard. It shows live status, history, outage diagnostics, and an in-app browser with trust-on-first-use pinning. Tools stay on the LAN through LanGate. App lock and screenshot blocking are available. Export and import are passphrase-protected. A home-screen widget, Quick Settings tiles, and shortcuts are included. Optional integrations cover Home Assistant, AdGuard Home, Proxmox, Nginx Proxy Manager, and Uptime Kuma. There is no in-app updater. Install and update with Obtainium, and check the signing-certificate SHA-256 before the first install. The hash is published with the first signed release, after Nick creates the key.
 
 Colors, type, spacing, and shapes live in `app/src/main/java/dev/heems/labdeck/ui/theme/`. The visual spec is `docs/DESIGN.md`. `versionName` is `1.0.0`. The application id is `io.github.heemsec.homelabdeck`. This is a different app from an older `dev.heems.labdeck` build. Install it, then uninstall the old one. Nothing is migrated.
 
@@ -42,6 +42,7 @@ The public site drafts live in `docs-site/`. They stay unpublished until the Pag
 ## Features
 
 - Live status cards, history, and an in-app browser limited to the allowed network.
+- Diagnose a down or slow service with DNS, reachability, port, HTTP, and TLS checks, explained in plain English.
 - Trust-on-first-use certificate pinning, and an option to import a local CA.
 - Optional integrations: Home Assistant, Proxmox VE, AdGuard Home, Nginx Proxy Manager, Uptime Kuma, and saved Grafana dashboards.
 - Tools that stay on the allowed network: ping, port checks, DNS, HTTP headers, TLS inspection, Wake-on-LAN, and a subnet scan.

@@ -41,6 +41,12 @@ interface ServiceDao {
 
     @Query("UPDATE services SET lastOpenedAt = NULL")
     suspend fun clearRecents()
+
+    @Query("UPDATE services SET dependsOnServiceId = NULL WHERE dependsOnServiceId = :id")
+    suspend fun clearDependsOnService(id: String)
+
+    @Query("UPDATE services SET dependsOnDeviceId = NULL WHERE dependsOnDeviceId = :id")
+    suspend fun clearDependsOnDevice(id: String)
 }
 
 @Dao
@@ -53,6 +59,12 @@ interface DeviceDao {
 
     @Query("SELECT * FROM devices ORDER BY name")
     suspend fun list(): List<DeviceEntity>
+
+    @Query("SELECT * FROM devices WHERE id = :id")
+    suspend fun get(id: String): DeviceEntity?
+
+    @Query("DELETE FROM devices WHERE id = :id")
+    suspend fun delete(id: String)
 
     @Query("DELETE FROM devices")
     suspend fun deleteAll()
@@ -95,6 +107,9 @@ interface CheckResultDao {
 interface TargetAlertDao {
     @Query("SELECT * FROM target_alert WHERE targetId = :targetId")
     suspend fun get(targetId: String): TargetAlertEntity?
+
+    @Query("SELECT * FROM target_alert")
+    suspend fun list(): List<TargetAlertEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(row: TargetAlertEntity)

@@ -13,6 +13,10 @@ object SampleCatalog {
     /** Sample ids and sample mode never open the in-app browser, History, or a network check. */
     fun allowsLiveOpen(id: String, demoMode: Boolean): Boolean = !demoMode && !isSample(id)
 
+    /** Sample mode can open labeled simulated diagnostics. Live Diagnose stays off for sample ids. */
+    fun allowsDiagnose(id: String, demoMode: Boolean): Boolean =
+        if (demoMode) isSample(id) else !isSample(id)
+
     fun services(context: Context): List<ServiceEntity> =
         loadTemplate(context).services.mapIndexed { index, item ->
             ServiceEntity(

@@ -13,6 +13,9 @@ data class PlannedAlert(
     val ongoing: Boolean = false,
     val summary: Boolean = false,
     val group: String? = null,
+    val diagnoseId: String? = null,
+    val openDashboard: Boolean = false,
+    val kind: String? = null,
 )
 
 fun planStatusAlert(targetId: String, name: String, note: AlertNote): PlannedAlert {
@@ -30,6 +33,20 @@ fun planStatusAlert(targetId: String, name: String, note: AlertNote): PlannedAle
         silent = note.silent,
         timeoutAfterMs = if (note.kind == "RECOVERED") RECOVERED_TIMEOUT_MS else null,
         ongoing = note.kind == "FLAPPING",
+        diagnoseId = if (note.kind == "RECOVERED") null else targetId,
+        kind = note.kind,
+    )
+}
+
+fun planGroupedDownAlert(outage: GroupedOutage, silent: Boolean, tag: String = "outage:group"): PlannedAlert {
+    return PlannedAlert(
+        tag = tag,
+        channelId = "status_down",
+        title = outage.title,
+        body = outage.body,
+        silent = silent,
+        openDashboard = true,
+        kind = "DOWN",
     )
 }
 
