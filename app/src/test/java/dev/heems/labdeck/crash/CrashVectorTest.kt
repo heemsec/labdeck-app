@@ -40,6 +40,23 @@ class CrashVectorTest {
         assertNull(CrashEgress.parseDsn("https://0123456789abcdef0123456789abcdef@o123.ingest.sentry.io/456"))
     }
 
+    @Test
+    fun dsnAcceptsSixteenDigitOrgAndProjectIds() {
+        val publicKey = "0123456789abcdef0123456789abcdef"
+        val sixteen = "https://$publicKey@o1234567890123456.ingest.us.sentry.io/9876543210987654"
+        assertEquals("o1234567890123456.ingest.us.sentry.io", CrashEgress.parseDsn(sixteen)?.host)
+        assertEquals("9876543210987654", CrashEgress.parseDsn(sixteen)?.projectId)
+
+        val twenty = "https://$publicKey@o12345678901234567890.ingest.us.sentry.io/09876543210987654321"
+        assertEquals("o12345678901234567890.ingest.us.sentry.io", CrashEgress.parseDsn(twenty)?.host)
+        assertEquals("09876543210987654321", CrashEgress.parseDsn(twenty)?.projectId)
+
+        assertNull(CrashEgress.parseDsn("https://$publicKey@o123456789012345678901.ingest.us.sentry.io/9876543210987654"))
+        assertNull(CrashEgress.parseDsn("https://$publicKey@o1234567890123456.ingest.us.sentry.io/987654321098765432109"))
+        assertNull(CrashEgress.parseDsn("https://$publicKey@o1234567890123456.ingest.sentry.io/9876543210987654"))
+        assertNull(CrashEgress.parseDsn("https://$publicKey@o1234567890123456.ingest.de.sentry.io/9876543210987654"))
+    }
+
     private fun canonical(value: JsonElement): String = when (value) {
         is JsonObject -> value.entries.sortedBy { it.key }.joinToString(",", "{", "}") { "${it.key}:${canonical(it.value)}" }
         is JsonArray -> value.joinToString(",", "[", "]") { canonical(it) }
