@@ -51,7 +51,12 @@ fun reconcileOutageNotifications(
     proxmoxHost: String?,
     quiet: Boolean,
 ): OutageReconcile {
-    val stillDown = openDowns.filter { it.alertOpen && !it.muted && !it.flapping && it.status == "DOWN" }
+    // Away and a denied local-network permission set status to UNKNOWN but leave the alert open.
+    // Individual down notifications stay posted in that case, so a grouped alert must stay too.
+    val stillDown = openDowns.filter { service ->
+        service.alertOpen && !service.muted && !service.flapping &&
+            (service.status == "DOWN" || service.status == "UNKNOWN")
+    }
     val stillDownIds = stillDown.map { it.id }.toSet()
     val names = stillDown.associate { it.id to it.name }
     val cancel = mutableListOf("outage:group")

@@ -366,3 +366,11 @@ Grouped down notifications keep a unique tag, survive a later group, and stay un
 Build: `./gradlew assembleDebug lint testDebugUnitTest testReleaseUnitTest`.
 
 Local verification: 540 debug tests and 534 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+
+## 2026-12-28 — Grouped alerts across away cycles
+
+An away check leaves a down alert open and sets status to Unknown. Grouped notifications now keep those members, matching individual down alerts. Returning home does not need a new down transition to keep the outage visible. Import reconciles grouped notifications after the service list is replaced.
+
+Build: `./gradlew assembleDebug lint testDebugUnitTest testReleaseUnitTest`.
+
+Local verification: 543 debug tests and 537 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.

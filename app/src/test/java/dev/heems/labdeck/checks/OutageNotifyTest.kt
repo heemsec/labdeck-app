@@ -78,6 +78,57 @@ class OutageNotifyTest {
     }
 
     @Test
+    fun anAwayCycleKeepsTheGroupAndAHomeCycleDoesNotDropIt() {
+        val stored = listOf(StoredOutageGroup("outage:group:1", listOf("a", "b")))
+        val away = listOf(
+            OpenDownService("a", "NAS", muted = false, flapping = false, alertOpen = true, status = "UNKNOWN"),
+            OpenDownService("b", "Plex", muted = false, flapping = false, alertOpen = true, status = "UNKNOWN"),
+        )
+        val awayResult = reconcileOutageNotifications(emptyList(), away, stored, members, emptyList(), null, quiet = false)
+        assertFalse(awayResult.cancel.contains("outage:group:1"))
+        assertEquals(listOf("a", "b"), awayResult.groups.single().memberIds)
+        assertTrue(awayResult.post.none { it.tag == "outage:group:1" })
+        val home = listOf(
+            OpenDownService("a", "NAS", muted = false, flapping = false, alertOpen = true, status = "DOWN"),
+            OpenDownService("b", "Plex", muted = false, flapping = false, alertOpen = true, status = "DOWN"),
+        )
+        val homeResult = reconcileOutageNotifications(emptyList(), home, awayResult.groups, members, emptyList(), null, quiet = false)
+        assertFalse(homeResult.cancel.contains("outage:group:1"))
+        assertEquals(listOf("a", "b"), homeResult.groups.single().memberIds)
+    }
+
+    @Test
+    fun firstFailureSlowAndUnknownWithoutAnOpenAlertStayOutOfTheGroup() {
+        val stored = listOf(StoredOutageGroup("outage:group:1", listOf("a", "b")))
+        val open = listOf(
+            OpenDownService("a", "NAS", muted = false, flapping = false, alertOpen = true, status = "DOWN"),
+            OpenDownService("b", "Plex", muted = false, flapping = false, alertOpen = false, status = "SLOW"),
+            OpenDownService("c", "Git", muted = false, flapping = false, alertOpen = false, status = "UNKNOWN"),
+            OpenDownService("d", "Wiki", muted = false, flapping = false, alertOpen = false, status = "UP"),
+        )
+        val recovered = listOf(planStatusAlert("b", "Plex", AlertNote("RECOVERED", silent = false)))
+        val result = reconcileOutageNotifications(recovered, open, stored, members, emptyList(), null, quiet = false)
+        assertTrue(result.cancel.contains("outage:group:1"))
+        assertTrue(result.post.any { it.tag == "target:a" && it.kind == "DOWN" })
+        assertTrue(result.groups.isEmpty())
+        assertTrue(result.post.none { it.tag == "target:c" || it.tag == "target:d" })
+    }
+
+    @Test
+    fun aFlappingMemberLeavesTheGroupAndKeepsItsOwnAlert() {
+        val stored = listOf(StoredOutageGroup("outage:group:1", listOf("a", "b")))
+        val flap = listOf(planStatusAlert("b", "Plex", AlertNote("FLAPPING", silent = false)))
+        val open = listOf(
+            OpenDownService("a", "NAS", muted = false, flapping = false, alertOpen = true, status = "DOWN"),
+            OpenDownService("b", "Plex", muted = false, flapping = true, alertOpen = true, status = "DOWN"),
+        )
+        val result = reconcileOutageNotifications(flap, open, stored, members, emptyList(), null, quiet = false)
+        assertTrue(result.cancel.contains("outage:group:1"))
+        assertTrue(result.post.any { it.tag == "target:a" && it.kind == "DOWN" })
+        assertTrue(result.post.any { it.tag == "target:b" && it.kind == "FLAPPING" && it.ongoing })
+    }
+
+    @Test
     fun storedGroupsSurviveARestartRoundTrip() {
         val encoded = encodeOutageGroups(listOf(StoredOutageGroup("outage:group:3", listOf("a", "b"))))
         assertEquals(listOf(StoredOutageGroup("outage:group:3", listOf("a", "b"))), decodeOutageGroups(encoded))

@@ -13,6 +13,7 @@
 
 - A grouped down notification stays until every service in that group has recovered, been muted, or been deleted.
 - Flapping alerts stay separate from a grouped down notification.
+- An away cycle no longer cancels a grouped down notification while those alerts are still open.
 
 ## [1.0.0] - 2026-12-27
 
