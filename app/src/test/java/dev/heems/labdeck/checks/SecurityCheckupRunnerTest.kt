@@ -41,7 +41,7 @@ class SecurityCheckupRunnerTest {
             },
             fetchHeaders = { _, _, _ ->
                 fetches += 1
-                SafeSecurityHeaders()
+                HeaderRead(SafeSecurityHeaders())
             },
         )
         val report = runner.run(
@@ -72,7 +72,7 @@ class SecurityCheckupRunnerTest {
             },
             fetchHeaders = { _, _, _ ->
                 fetches += 1
-                null
+                HeaderRead(null)
             },
         )
         val report = runner.run(
@@ -126,12 +126,31 @@ class SecurityCheckupRunnerTest {
         database.close()
     }
 
+    @Test
+    fun needsAttentionSkipsTheLiveCheck() = runBlocking {
+        var resolved = false
+        val gate = LanGate(resolver = {
+            resolved = true
+            listOf("192.168.1.20")
+        })
+        val report = runner(gate).run(
+            listOf(ServiceEntity("svc", "NAS", "Server", "https://nas.lab/", "", "HTTP", needsAttention = true)),
+            emptyList(),
+            CheckupEnvironment(demoMode = false, atHome = true, permissionOff = false),
+        )
+        assertFalse(resolved)
+        assertEquals(CheckupServiceOutcome.FINDINGS, report.services.single().outcome)
+        assertTrue(report.services.single().uncheckedReason!!.contains("needs attention"))
+        assertFalse(report.ranNetwork)
+    }
+
     private fun runner(
         gate: LanGate,
         pins: PinRepository? = null,
         onBlocked: (String, Int, String, String) -> Unit = { _, _, _, _ -> },
         handshake: suspend (HostKey) -> ProbeResult = { ProbeResult.Failed("TLS_ALERT", "no") },
-        fetchHeaders: (String, Long, Boolean) -> SafeSecurityHeaders? = { _, _, _ -> SafeSecurityHeaders() },
+        fetchHeaders: (String, Long, Boolean) -> HeaderRead = { _, _, _ -> HeaderRead(SafeSecurityHeaders()) },
+        evaluator: dev.heems.labdeck.net.tls.TrustEvaluator = dummyEvaluator(),
     ): SecurityCheckupRunner {
         val resolvedPins = pins ?: run {
             val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -143,9 +162,17 @@ class SecurityCheckupRunnerTest {
             pinnedClient = { OkHttpClient() },
             certProbe = CertProbe(gate) { _, _, _, _ -> },
             pins = resolvedPins,
+            evaluator = evaluator,
             onBlocked = onBlocked,
             handshake = handshake,
             fetchHeaders = fetchHeaders,
         )
     }
+
+    private fun dummyEvaluator() = dev.heems.labdeck.net.tls.TrustEvaluator(
+        localCa = dev.heems.labdeck.net.tls.LocalCaVerifier({ emptyList() }, { emptyList() }, System::currentTimeMillis),
+        system = dev.heems.labdeck.net.tls.SystemTrust { _, _ -> false },
+        clock = System::currentTimeMillis,
+        autoAcceptSameKey = { true },
+    )
 }

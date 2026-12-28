@@ -87,7 +87,9 @@ fun CheckupPane(
             }
             report = runCatching {
                 container.checkup.run(services, cas, environment) { done, total, name ->
-                    progress = if (name.isBlank()) "Finishing…" else "Checking $name ($done of $total)"
+                    withContext(Dispatchers.Main) {
+                        progress = if (name.isBlank()) "Finishing…" else "Checking $name ($done of $total)"
+                    }
                 }
             }.getOrElse {
                 error = "The security checkup could not finish."

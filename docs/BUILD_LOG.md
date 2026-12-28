@@ -382,3 +382,11 @@ Security checkup reviews saved services when the user asks. It reports unencrypt
 Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
 
 Local verification: 555 debug tests and 546 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+
+## 2026-12-28 — Security checkup review fixes
+
+Live certificate findings now follow TrustEvaluator for leaf, local CA, and system trust, including same-key renewals when automatic acceptance is off. Saved expiry matches CheckEngine. Header checks stay on HTTP services, follow same-origin redirects, and skip error pages. Needs-attention services are not contacted. Sample results stay with each sample service. Progress updates run on the main thread. The dashboard tagline uses a taller line height so wrapped lines do not collide at a large font.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 566 debug tests and 557 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.

@@ -106,6 +106,7 @@ class AppContainer(context: Context) {
         pinnedClient = { diagnosticPins.forUrl(it) },
         certProbe = probe,
         pins = pins,
+        evaluator = evaluator,
         onBlocked = ::recordBlocked,
     )
 

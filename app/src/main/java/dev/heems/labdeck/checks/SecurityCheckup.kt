@@ -1,9 +1,13 @@
 package dev.heems.labdeck.checks
 
 import dev.heems.labdeck.data.CertPinEntity
+import dev.heems.labdeck.data.CheckType
 import dev.heems.labdeck.data.ServiceEntity
 import dev.heems.labdeck.data.isPlaceholderUrl
 import dev.heems.labdeck.net.tls.HostKey
+import dev.heems.labdeck.net.tls.MismatchReason
+import dev.heems.labdeck.net.tls.PinMode
+import dev.heems.labdeck.net.tls.TrustDecision
 import dev.heems.labdeck.widget.httpLoginOptedIn
 import dev.heems.labdeck.widget.loginOrigin
 
@@ -33,6 +37,9 @@ enum class CheckupFindingKind {
     CERT_CHANGED,
     CERT_NOT_YET_VALID,
     CERT_ALLOW_EXPIRED,
+    CERT_UNTRUSTED,
+    CERT_NAME_MISMATCH,
+    CERT_SAME_KEY_RENEWAL,
     MISSING_HSTS,
     MISSING_CSP,
     MISSING_NOSNIFF,
@@ -79,6 +86,11 @@ data class SafeSecurityHeaders(
     val csp: Boolean = false,
     val nosniff: Boolean = false,
     val clickjacking: Boolean = false,
+)
+
+data class HeaderRead(
+    val headers: SafeSecurityHeaders?,
+    val note: String? = null,
 )
 
 data class CheckupEnvironment(
@@ -225,19 +237,23 @@ fun savedServiceFindings(
                     "Renew the certificate on the server, then approve the new one in HomeLab Deck.",
                 )
             }
-            findings += expiryFindings(service, pin.observedNotAfter ?: pin.notAfter, environment.nowMs, pin.allowExpired)
+            savedCertExpiry(pin)?.let { expiry ->
+                findings += expiryFindings(service, expiry, environment.nowMs, pin.allowExpired)
+            }
         }
     }
     return findings
 }
+
+fun savedCertExpiry(pin: CertPinEntity): Long? =
+    pin.observedNotAfter ?: if (pin.mode == PinMode.LEAF.name) pin.notAfter else null
 
 fun liveCertFindings(
     service: ServiceEntity,
     pin: CertPinEntity?,
     notBefore: Long,
     notAfter: Long,
-    observedSha256: String,
-    observedSpki: String,
+    decision: TrustDecision,
     nowMs: Long,
 ): List<CheckupFinding> {
     val findings = mutableListOf<CheckupFinding>()
@@ -251,20 +267,63 @@ fun liveCertFindings(
         )
     }
     findings += expiryFindings(service, notAfter, nowMs, pin?.allowExpired == true)
-    if (pin != null) {
-        val leafMatch = pin.certSha256 != null && pin.certSha256.equals(observedSha256, ignoreCase = true)
-        val keyMatch = pin.spkiSha256 != null && pin.spkiSha256.equals(observedSpki, ignoreCase = true)
-        if (!leafMatch && !keyMatch) {
-            findings += issue(
+    findings += trustFindings(service, decision)
+    return findings.distinctBy { it.kind }
+}
+
+fun trustFindings(service: ServiceEntity, decision: TrustDecision): List<CheckupFinding> = when (decision) {
+    is TrustDecision.Trusted -> emptyList()
+    is TrustDecision.RenewedSameKey -> listOf(
+        warning(
+            service,
+            CheckupFindingKind.CERT_SAME_KEY_RENEWAL,
+            "The certificate was renewed with the same key",
+            "HomeLab Deck can accept a renewal that keeps the same key. This checkup does not update the saved pin.",
+            "Open the service if you want HomeLab Deck to record the renewed certificate.",
+        ),
+    )
+    is TrustDecision.NeedsApproval -> buildList {
+        add(
+            issue(
+                service,
+                CheckupFindingKind.CERT_UNAPPROVED,
+                "The certificate is not approved yet",
+                "HomeLab Deck uses trust on first use. Until you approve the certificate, the app cannot treat this HTTPS service as the one you meant to open.",
+                "Open the service, compare the fingerprint with the one on the server, and approve it only if they match.",
+            ),
+        )
+        if (decision.nameMismatch) add(nameMismatchFinding(service))
+    }
+    is TrustDecision.Mismatch -> when (decision.reason) {
+        MismatchReason.EXPIRED -> emptyList()
+        MismatchReason.NAME_MISMATCH -> listOf(nameMismatchFinding(service))
+        MismatchReason.CA_NOT_TRUSTED, MismatchReason.NO_LONGER_SYSTEM_TRUSTED -> listOf(
+            issue(
+                service,
+                CheckupFindingKind.CERT_UNTRUSTED,
+                "The certificate is no longer trusted",
+                "HomeLab Deck trusts this host through a local CA or the system trust store. The live certificate no longer matches that trust.",
+                "Open the service and review the certificate. Approve a replacement only if you trust the new chain.",
+            ),
+        )
+        MismatchReason.DIFFERENT_CERT -> listOf(
+            issue(
                 service,
                 CheckupFindingKind.CERT_CHANGED,
-                "The certificate does not match the saved pin",
-                "The certificate on the server is different from the one HomeLab Deck saved. That can be a renewal, or a different server answering for this name.",
+                if (decision.sameKey) {
+                    "The certificate was renewed and is not accepted yet"
+                } else {
+                    "The certificate does not match the saved pin"
+                },
+                if (decision.sameKey) {
+                    "The certificate changed but kept the same key. Automatic acceptance is off, so HomeLab Deck still treats this as unapproved."
+                } else {
+                    "The certificate on the server is different from the one HomeLab Deck saved. That can be a renewal, or a different server answering for this name."
+                },
                 "Open the service and compare the old and new fingerprints before approving. If you did not renew the certificate, treat this as untrusted until you confirm it.",
-            )
-        }
+            ),
+        )
     }
-    return findings.distinctBy { it.kind }
 }
 
 fun importedCaFindings(cas: List<SavedCa>, nowMs: Long): List<CheckupFinding> =
@@ -328,7 +387,7 @@ fun checkupHeadline(reportServices: List<CheckupServiceResult>, sample: Boolean)
 }
 
 fun sampleCheckupReport(services: List<ServiceEntity>): CheckupReport {
-    val results = services.mapIndexed { index, service -> sampleServiceResult(service, index) }
+    val results = services.map { service -> sampleServiceResult(service) }
     return CheckupReport(
         sample = true,
         ranNetwork = false,
@@ -348,20 +407,19 @@ fun checkupUrl(service: ServiceEntity): String {
     return if ("://" in url) url else "https://$url"
 }
 
-fun needsLiveHttp(service: ServiceEntity): Boolean {
-    val url = checkupUrl(service)
-    return url.startsWith("http://", true) || url.startsWith("https://", true)
-}
+fun needsLiveHttp(service: ServiceEntity): Boolean =
+    service.checkType == CheckType.HTTP.name &&
+        (checkupUrl(service).startsWith("http://", true) || checkupUrl(service).startsWith("https://", true))
 
 fun isHttpsService(service: ServiceEntity): Boolean =
     checkupUrl(service).startsWith("https://", true)
 
 fun placeholderUnchecked(service: ServiceEntity): Boolean = isPlaceholderUrl(service.url)
 
-private fun sampleServiceResult(service: ServiceEntity, index: Int): CheckupServiceResult {
+private fun sampleServiceResult(service: ServiceEntity): CheckupServiceResult {
     val http = service.url.trim().startsWith("http://", true)
-    return when (index % 5) {
-        0 -> {
+    return when (service.id) {
+        "demo-0" -> {
             val findings = headerFindings(
                 service,
                 https = true,
@@ -376,7 +434,7 @@ private fun sampleServiceResult(service: ServiceEntity, index: Int): CheckupServ
                 liveChecksRan = false,
             )
         }
-        1 -> {
+        "demo-1" -> {
             val findings = savedServiceFindings(service, pin = null, CheckupEnvironment(true, true, false)) +
                 headerFindings(service, https = false, SafeSecurityHeaders(nosniff = false, csp = true, clickjacking = true))
             CheckupServiceResult(
@@ -388,7 +446,7 @@ private fun sampleServiceResult(service: ServiceEntity, index: Int): CheckupServ
                 liveChecksRan = false,
             )
         }
-        2 -> CheckupServiceResult(
+        "demo-2" -> CheckupServiceResult(
             serviceId = service.id,
             serviceName = service.name,
             outcome = CheckupServiceOutcome.UNCHECKED,
@@ -397,7 +455,7 @@ private fun sampleServiceResult(service: ServiceEntity, index: Int): CheckupServ
             uncheckedReason = "Sample: the host did not answer, so live header and certificate checks are shown as unchecked.",
             liveChecksRan = false,
         )
-        3 -> {
+        "demo-3" -> {
             val findings = if (http) {
                 savedServiceFindings(service, null, CheckupEnvironment(true, true, false))
             } else {
@@ -423,6 +481,14 @@ private fun sampleServiceResult(service: ServiceEntity, index: Int): CheckupServ
         )
     }
 }
+
+private fun nameMismatchFinding(service: ServiceEntity) = issue(
+    service,
+    CheckupFindingKind.CERT_NAME_MISMATCH,
+    "The certificate name does not match this host",
+    "For a local CA or system trust, HomeLab Deck checks that the certificate names this host. A mismatch means the app will not treat the certificate as belonging to this service.",
+    "Use a certificate whose name matches the saved host, or open the service and review the trust choice.",
+)
 
 private fun expiryFindings(
     service: ServiceEntity,

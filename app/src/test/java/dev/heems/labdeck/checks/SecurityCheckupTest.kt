@@ -52,14 +52,66 @@ class SecurityCheckupTest {
         val unapproved = savedServiceFindings(nas, pin = null, CheckupEnvironment(false, true, false, nowMs = now))
         assertTrue(unapproved.any { it.kind == CheckupFindingKind.CERT_UNAPPROVED })
         val pin = pin(notAfter = now + 40 * 86_400_000L, sha = "AA")
-        val expired = liveCertFindings(nas, pin, now - 10_000, now - 1, "BB", "CC", now)
+        val trusted = dev.heems.labdeck.net.tls.TrustDecision.Trusted(
+            dev.heems.labdeck.net.tls.PinMode.LEAF,
+            observed("AA"),
+        )
+        val expired = liveCertFindings(nas, pin, now - 10_000, now - 1, trusted, now)
         assertTrue(expired.any { it.kind == CheckupFindingKind.CERT_EXPIRED && it.severity == CheckupSeverity.ISSUE })
-        val changed = liveCertFindings(nas, pin, now - 10_000, now + 40 * 86_400_000L, "BB", "CC", now)
+        val changed = liveCertFindings(
+            nas,
+            pin,
+            now - 10_000,
+            now + 40 * 86_400_000L,
+            dev.heems.labdeck.net.tls.TrustDecision.Mismatch(
+                pin,
+                observed("BB"),
+                sameKey = false,
+                dev.heems.labdeck.net.tls.MismatchReason.DIFFERENT_CERT,
+            ),
+            now,
+        )
         assertTrue(changed.any { it.kind == CheckupFindingKind.CERT_CHANGED })
-        val soon = liveCertFindings(nas, pin, now - 10_000, now + 5 * 86_400_000L, "AA", "DD", now)
+        val soon = liveCertFindings(nas, pin, now - 10_000, now + 5 * 86_400_000L, trusted, now)
         assertTrue(soon.any { it.kind == CheckupFindingKind.CERT_EXPIRING && it.severity == CheckupSeverity.WARNING })
-        val future = liveCertFindings(nas, pin, now + 86_400_000L, now + 40 * 86_400_000L, "AA", "DD", now)
+        val future = liveCertFindings(nas, pin, now + 86_400_000L, now + 40 * 86_400_000L, trusted, now)
         assertTrue(future.any { it.kind == CheckupFindingKind.CERT_NOT_YET_VALID })
+    }
+
+    @Test
+    fun localCaAndSystemSavedExpiryIgnoresTheOriginalPinDate() {
+        val local = pin(notAfter = now - 1, sha = "AA").copy(mode = "LOCAL_CA", observedNotAfter = null)
+        val system = pin(notAfter = now - 1, sha = "AA").copy(mode = "SYSTEM", observedNotAfter = null)
+        assertTrue(savedServiceFindings(nas, local, CheckupEnvironment(false, true, false, nowMs = now)).none { it.kind == CheckupFindingKind.CERT_EXPIRED })
+        assertTrue(savedServiceFindings(nas, system, CheckupEnvironment(false, true, false, nowMs = now)).none { it.kind == CheckupFindingKind.CERT_EXPIRED })
+        val seen = local.copy(observedNotAfter = now - 1)
+        assertTrue(savedServiceFindings(nas, seen, CheckupEnvironment(false, true, false, nowMs = now)).any { it.kind == CheckupFindingKind.CERT_EXPIRED })
+        val leaf = pin(notAfter = now - 1, sha = "AA")
+        assertTrue(savedServiceFindings(nas, leaf, CheckupEnvironment(false, true, false, nowMs = now)).any { it.kind == CheckupFindingKind.CERT_EXPIRED })
+    }
+
+    @Test
+    fun sampleResultsStayWithTheServiceWhenTheListIsReordered() {
+        val services = listOf(nas.copy(id = "demo-0"), monitor.copy(id = "demo-1"), monitor.copy(id = "demo-2"))
+        val first = sampleCheckupReport(services)
+        val second = sampleCheckupReport(services.reversed())
+        assertEquals(first.services.associate { it.serviceId to it.outcome }, second.services.associate { it.serviceId to it.outcome })
+        assertEquals(CheckupServiceOutcome.RECOMMENDATIONS, first.services.first { it.serviceId == "demo-0" }.outcome)
+        assertEquals(CheckupServiceOutcome.UNCHECKED, first.services.first { it.serviceId == "demo-2" }.outcome)
+    }
+
+    @Test
+    fun headerChecksApplyOnlyToHttpServices() {
+        assertTrue(needsLiveHttp(nas))
+        assertFalse(needsLiveHttp(nas.copy(checkType = "TCP")))
+        assertFalse(needsLiveHttp(nas.copy(checkType = "REACH")))
+    }
+
+    @Test
+    fun sameOriginRedirectsStayOnTheService() {
+        assertEquals("https://nas.example.lab/login", sameOriginRedirect("https://nas.example.lab/", "/login"))
+        assertEquals(null, sameOriginRedirect("https://nas.example.lab/", "https://other.example.lab/"))
+        assertEquals(null, sameOriginRedirect("https://nas.example.lab/", "http://nas.example.lab/"))
     }
 
     @Test
@@ -89,7 +141,15 @@ class SecurityCheckupTest {
 
     @Test
     fun sampleReportIsLabeledAndDoesNotClaimANetworkPass() {
-        val report = sampleCheckupReport(listOf(nas, monitor, monitor.copy(id = "r"), monitor.copy(id = "h"), nas.copy(id = "d")))
+        val report = sampleCheckupReport(
+            listOf(
+                nas.copy(id = "demo-0"),
+                monitor.copy(id = "demo-1"),
+                monitor.copy(id = "demo-2"),
+                monitor.copy(id = "demo-3"),
+                nas.copy(id = "demo-4"),
+            ),
+        )
         assertTrue(report.sample)
         assertFalse(report.ranNetwork)
         assertTrue(report.headline.contains("Sample"))
@@ -121,5 +181,17 @@ class SecurityCheckupTest {
         notBefore = now - 86_400_000L,
         notAfter = notAfter,
         approvedAt = now,
+    )
+
+    private fun observed(sha: String) = dev.heems.labdeck.net.tls.ObservedCert(
+        certSha256 = sha,
+        spkiSha256 = "DD",
+        subject = "CN=nas.example.lab",
+        issuer = "CN=nas.example.lab",
+        sans = listOf("nas.example.lab"),
+        notBefore = now - 86_400_000L,
+        notAfter = now + 40 * 86_400_000L,
+        selfSigned = true,
+        der = byteArrayOf(1),
     )
 }

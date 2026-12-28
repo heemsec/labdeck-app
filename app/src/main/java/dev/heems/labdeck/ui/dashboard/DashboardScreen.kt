@@ -281,7 +281,9 @@ private fun HealthHeader(
             if (showsTagline(Brand.TAGLINE)) {
                 Text(
                     Brand.TAGLINE,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
                 )
