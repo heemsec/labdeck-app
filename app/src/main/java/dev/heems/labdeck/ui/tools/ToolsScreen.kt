@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,7 +55,10 @@ import kotlin.coroutines.resume
 private val dnsTypes = listOf("A" to 1, "AAAA" to 28, "CNAME" to 5, "PTR" to 12, "SRV" to 33, "TXT" to 16)
 
 @Composable
-fun ToolsScreen(modifier: Modifier = Modifier) {
+fun ToolsScreen(
+    modifier: Modifier = Modifier,
+    onOpenCheckup: () -> Unit = {},
+) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
     val gate = remember(container) { ToolGate(container.gate) }
@@ -85,6 +89,15 @@ fun ToolsScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.nav_tools), style = MaterialTheme.typography.headlineSmall)
+        Button(
+            onClick = onOpenCheckup,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text("Security checkup") }
+        Text(
+            "Reviews saved services for HTTP, certificates, and recommended headers. Nothing is changed.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         OutlinedTextField(target, { target = it }, label = { Text(stringResource(R.string.tools_target)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(ports, { ports = it }, label = { Text("Ports") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(mac, { mac = it }, label = { Text("Wake MAC") }, modifier = Modifier.fillMaxWidth(), singleLine = true)

@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import dev.heems.labdeck.ui.browser.BlockedRecorder
 import dev.heems.labdeck.ui.browser.BrowserScreen
+import dev.heems.labdeck.ui.checkup.CheckupPane
 import dev.heems.labdeck.ui.diagnostics.DiagnosePane
 import dev.heems.labdeck.ui.history.HistoryScreen
 import dev.heems.labdeck.ui.services.ServicesScreen
@@ -112,6 +113,7 @@ fun LabDeckRoot(
     var diagnoseId by rememberSaveable { mutableStateOf<String?>(null) }
     var diagnoseTick by rememberSaveable { mutableStateOf(0) }
     var certHost by rememberSaveable { mutableStateOf<String?>(null) }
+    var checkupOpen by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sampleFlow = androidx.compose.runtime.remember(historyId) { dashboard.samplesOf(historyId) }
     val hourFlow = androidx.compose.runtime.remember(historyId) { dashboard.hoursOf(historyId) }
@@ -175,7 +177,7 @@ fun LabDeckRoot(
     val liveBrowserId = browserId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode) }
     val liveHistoryId = historyId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(it, settings.demoMode) }
     val liveDiagnoseId = diagnoseId?.takeIf { dev.heems.labdeck.data.SampleCatalog.allowsDiagnose(it, settings.demoMode) }
-    val browserCovered = !pane.twoPane && (certHost != null || liveHistoryId != null || liveDiagnoseId != null || editorId != null)
+    val browserCovered = !pane.twoPane && (certHost != null || liveHistoryId != null || liveDiagnoseId != null || editorId != null || checkupOpen)
     sessions.visibleId = if (linkUrl != null) "grafana" else browserShownId(destination.name, liveBrowserId, browserCovered)
     val detailVisible = detailBackEnabled(
         destination.name,
@@ -185,7 +187,11 @@ fun LabDeckRoot(
         certHost != null,
         liveDiagnoseId != null,
     )
-    BackHandler(enabled = detailVisible) {
+    BackHandler(enabled = detailVisible || checkupOpen) {
+        if (checkupOpen) {
+            checkupOpen = false
+            return@BackHandler
+        }
         if (liveBrowserId != null && dev.heems.labdeck.ui.browser.BrowserNavigation.back()) return@BackHandler
         browserId = null
         historyId = null
@@ -308,6 +314,20 @@ fun LabDeckRoot(
                         sessions = sessions,
                     )
                     !settings.onboardingDone -> OnboardingScreen(shell, dashboard, Modifier.fillMaxSize())
+                    checkupOpen -> CheckupPane(
+                        services = services,
+                        demoMode = settings.demoMode,
+                        onClose = { checkupOpen = false },
+                        onOpenService = { id ->
+                            if (dev.heems.labdeck.data.SampleCatalog.allowsLiveOpen(id, settings.demoMode)) {
+                                checkupOpen = false
+                                destinationName = Destination.Services.name
+                                dashboard.markOpened(id)
+                                browserId = id
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                     certHost != null && ownsDetail && !splitDetail -> CertificatesScreen(certHost, onClose = { certHost = null }, modifier = Modifier.fillMaxSize())
                     liveBrowserId != null && ownsDetail && !splitDetail -> {
                         val service = services.firstOrNull { it.id == liveBrowserId }
@@ -413,6 +433,7 @@ fun LabDeckRoot(
                                                 diagnoseTick += 1
                                             }
                                         },
+                                        onCheckup = { checkupOpen = true },
                                         samples = samples,
                                         modifier = Modifier.fillMaxSize(),
                                     )
@@ -519,11 +540,12 @@ fun LabDeckRoot(
                                     diagnoseTick += 1
                                 }
                             },
+                            onCheckup = { checkupOpen = true },
                             samples = samples,
                             modifier = Modifier.fillMaxSize(),
                         )
                         Destination.Devices -> DevicesScreen(onOpenUrl = { linkUrl = it }, modifier = Modifier.fillMaxWidth())
-                        Destination.Tools -> ToolsScreen(Modifier.fillMaxWidth())
+                        Destination.Tools -> ToolsScreen(Modifier.fillMaxWidth(), onOpenCheckup = { checkupOpen = true })
                         Destination.Settings -> SettingsScreen(
                             themeMode = themeMode,
                             onThemeModeChange = shell::setTheme,
@@ -539,6 +561,7 @@ fun LabDeckRoot(
                             onSuffixesChange = shell::setSuffixes,
                             blocked = blocked,
                             onOpenCertificates = { certHost = "" },
+                            onOpenCheckup = { checkupOpen = true },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -561,7 +584,10 @@ fun LabDeckRoot(
                         val label = navLabels.getValue(item)
                         item(
                             selected = selected,
-                            onClick = { destinationName = item.name },
+                            onClick = {
+                                checkupOpen = false
+                                destinationName = item.name
+                            },
                             icon = {
                                 Icon(
                                     painter = painterResource(
@@ -592,7 +618,10 @@ fun LabDeckRoot(
                     LabDeckNavigationBar(
                         selected = destination,
                         labels = navLabels,
-                        onSelect = { destinationName = it.name },
+                        onSelect = {
+                            checkupOpen = false
+                            destinationName = it.name
+                        },
                         metrics = navMetrics,
                     )
                 }
@@ -603,7 +632,10 @@ fun LabDeckRoot(
                     LabDeckNavigationRail(
                         selected = destination,
                         labels = navLabels,
-                        onSelect = { destinationName = it.name },
+                        onSelect = {
+                            checkupOpen = false
+                            destinationName = it.name
+                        },
                         railWidthDp = navMetrics.railWidthDp,
                     )
                 }

@@ -374,3 +374,11 @@ An away check leaves a down alert open and sets status to Unknown. Grouped notif
 Build: `./gradlew assembleDebug lint testDebugUnitTest testReleaseUnitTest`.
 
 Local verification: 543 debug tests and 537 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+
+## 2026-12-28 — Security checkup
+
+Security checkup reviews saved services when the user asks. It reports unencrypted HTTP, certificate approval and expiry, changed or not-yet-valid certificates, imported CA expiry, and recommended security headers. Missing headers stay recommendations. Services that could not be checked are separate from services that passed. Sample mode shows a labeled simulated checkup with no network access and no writes. Version stays 1.0.0.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 555 debug tests and 546 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
