@@ -31,9 +31,17 @@ class ExportRoundTripTest {
         )
         secrets.put(SecretBox.HOME_ASSISTANT, "https://ha.example.lab\nTEST-TOKEN-NOT-REAL")
         settings.setSuffixes("example.lab, lab")
+        settings.setDisplayKeepAwake("ALWAYS")
+        settings.setDisplayNight(true)
+        settings.setDisplayPixelShift(false)
+        settings.setDisplayRefreshSeconds(60)
         val payload = ExportStore.snapshot(database, settings, secrets, includeSecrets = true)
         database.services().deleteAll()
         settings.setSuffixes("lab")
+        settings.setDisplayKeepAwake("NEVER")
+        settings.setDisplayNight(false)
+        settings.setDisplayPixelShift(true)
+        settings.setDisplayRefreshSeconds(15)
         secrets.put(SecretBox.PROXMOX, "https://old.example.lab\nOLD-TOKEN")
         ExportStore.replace(
             database,
@@ -50,6 +58,10 @@ class ExportRoundTripTest {
         assertEquals("https://ha.example.lab\nTEST-TOKEN-NOT-REAL", secrets.get(SecretBox.HOME_ASSISTANT))
         assertEquals(null, secrets.get(SecretBox.PROXMOX))
         assertEquals("example.lab, lab", settings.readNow().suffixes)
+        assertEquals("ALWAYS", settings.readNow().displayKeepAwake)
+        assertEquals(true, settings.readNow().displayNight)
+        assertEquals(false, settings.readNow().displayPixelShift)
+        assertEquals(60, settings.readNow().displayRefreshSeconds)
         database.close()
     }
 }

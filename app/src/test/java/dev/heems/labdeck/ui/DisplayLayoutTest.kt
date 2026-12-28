@@ -239,6 +239,15 @@ class DisplayLayoutTest {
                 seen = readNodes(view).flatMap { it.texts + it.descriptions } + readAccessibilityTexts(view)
                 if (seen.any { it.contains("Nas") }) return@repeat
             }
+            repeat(8) {
+                if (seen.any { it.contains("Nas") }) return@repeat
+                idle()
+                draw(view)
+                seen = readNodes(view).flatMap { it.texts + it.descriptions } + readAccessibilityTexts(view)
+                if (seen.any { it.contains("Nas") }) return@repeat
+                if (!scrollDown(readNodes(view), view)) return@repeat
+                seen = readNodes(view).flatMap { it.texts + it.descriptions } + readAccessibilityTexts(view)
+            }
             assertTrue("service Nas never appeared on the dashboard, texts=$seen", seen.any { it.contains("Nas") })
             repeat(8) {
                 val nodes = readNodes(view)

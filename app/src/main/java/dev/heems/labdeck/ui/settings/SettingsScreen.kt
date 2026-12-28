@@ -3,6 +3,8 @@ package dev.heems.labdeck.ui.settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,7 +69,7 @@ import dev.heems.labdeck.ui.theme.LabDeckLargeIncreased
 import dev.heems.labdeck.checks.formatQuietMinutes
 import dev.heems.labdeck.ui.theme.LabDeckThemeMode
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     themeMode: LabDeckThemeMode,
@@ -87,6 +89,7 @@ fun SettingsScreen(
     onOpenCertificates: () -> Unit = {},
     onOpenCheckup: () -> Unit = {},
     onOpenDiscovery: () -> Unit = {},
+    onOpenDisplay: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val sessions = androidx.lifecycle.viewmodel.compose.viewModel<dev.heems.labdeck.ui.browser.BrowserSessionModel>().sessions
@@ -709,6 +712,119 @@ fun SettingsScreen(
                 },
                 dismissButton = { TextButton(onClick = { eraseOpen = false }) { Text("Cancel") } },
             )
+        }
+        SectionLabel(
+            text = stringResource(R.string.settings_section_display),
+            modifier = Modifier.padding(top = spacing.space6, bottom = spacing.space2),
+        )
+        Surface(
+            shape = LabDeckLargeIncreased,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = hairline,
+        ) {
+            Column(modifier = Modifier.padding(vertical = spacing.space2)) {
+                Text(
+                    text = stringResource(R.string.settings_display_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = spacing.space4, vertical = spacing.space2),
+                )
+                TextButton(
+                    onClick = onOpenDisplay,
+                    modifier = Modifier.padding(horizontal = spacing.space2).heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.settings_display_open)) }
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(top = spacing.space2),
+                )
+                Text(
+                    text = stringResource(R.string.settings_display_awake),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = spacing.space4, vertical = spacing.space2),
+                )
+                val awakeChoices = listOf(
+                    "WHILE_PLUGGED_IN" to R.string.settings_display_awake_plugged,
+                    "ALWAYS" to R.string.settings_display_awake_always,
+                    "NEVER" to R.string.settings_display_awake_never,
+                )
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.space4),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.space2),
+                    verticalArrangement = Arrangement.spacedBy(spacing.space2),
+                ) {
+                    awakeChoices.forEach { (value, label) ->
+                        val selected = demoSettings.displayKeepAwake == value
+                        if (selected) {
+                            Button(
+                                onClick = { demoScope.launch { container.settings.setDisplayKeepAwake(value) } },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Text(stringResource(label)) }
+                        } else {
+                            TextButton(
+                                onClick = { demoScope.launch { container.settings.setDisplayKeepAwake(value) } },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Text(stringResource(label)) }
+                        }
+                    }
+                }
+                ListItem(
+                    supportingContent = { Text(stringResource(R.string.settings_display_night_hint)) },
+                    trailingContent = {
+                        Switch(
+                            checked = demoSettings.displayNight,
+                            onCheckedChange = { on -> demoScope.launch { container.settings.setDisplayNight(on) } },
+                        )
+                    },
+                    colors = transparentItem,
+                ) { Text(stringResource(R.string.settings_display_night)) }
+                ListItem(
+                    supportingContent = { Text(stringResource(R.string.settings_display_shift_hint)) },
+                    trailingContent = {
+                        Switch(
+                            checked = demoSettings.displayPixelShift,
+                            onCheckedChange = { on -> demoScope.launch { container.settings.setDisplayPixelShift(on) } },
+                        )
+                    },
+                    colors = transparentItem,
+                ) { Text(stringResource(R.string.settings_display_shift)) }
+                Text(
+                    text = stringResource(R.string.settings_display_refresh),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = spacing.space4, vertical = spacing.space2),
+                )
+                val refreshChoices = listOf(
+                    0 to R.string.settings_display_refresh_off,
+                    15 to R.string.settings_display_refresh_15,
+                    30 to R.string.settings_display_refresh_30,
+                    60 to R.string.settings_display_refresh_60,
+                )
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.space4, vertical = spacing.space2),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.space2),
+                    verticalArrangement = Arrangement.spacedBy(spacing.space2),
+                ) {
+                    refreshChoices.forEach { (value, label) ->
+                        val selected = demoSettings.displayRefreshSeconds == value
+                        if (selected) {
+                            Button(
+                                onClick = { demoScope.launch { container.settings.setDisplayRefreshSeconds(value) } },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Text(stringResource(label)) }
+                        } else {
+                            TextButton(
+                                onClick = { demoScope.launch { container.settings.setDisplayRefreshSeconds(value) } },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Text(stringResource(label)) }
+                        }
+                    }
+                }
+            }
         }
         TextButton(onClick = onOpenDiscovery, modifier = Modifier.padding(top = spacing.space4).heightIn(min = 48.dp)) {
             Text("Find services")
