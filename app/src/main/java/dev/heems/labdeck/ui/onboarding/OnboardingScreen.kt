@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,13 +53,14 @@ fun OnboardingScreen(
     var discover by remember { mutableStateOf(false) }
     var manual by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val savedServices by dashboard.services.collectAsState()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         step = 1
     }
     val alerts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     if (discover) {
         DiscoveryPane(
-            saved = emptyList(),
+            saved = savedServices,
             demoMode = container.settings.readNow().demoMode,
             source = DiscoverySource.LAN,
             defaultScanFrom = probe.ifBlank { container.settings.readNow().probeHost },

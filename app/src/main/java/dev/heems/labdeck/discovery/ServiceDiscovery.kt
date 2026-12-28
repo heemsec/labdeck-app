@@ -50,11 +50,74 @@ fun markDuplicates(candidates: List<DiscoveryCandidate>, saved: List<ServiceEnti
         candidate.copy(duplicate = !candidate.missingAddress && alreadySaved(candidate.url, saved))
     }
 
+fun dedupeCandidates(candidates: List<DiscoveryCandidate>): List<DiscoveryCandidate> {
+    val seen = mutableSetOf<String>()
+    return candidates.filter { candidate ->
+        if (candidate.missingAddress) {
+            true
+        } else {
+            val endpoint = endpointOf(candidate.url)
+            val key = if (endpoint != null) "${endpoint.first}:${endpoint.second}" else candidate.url.trim().lowercase()
+            seen.add(key)
+        }
+    }
+}
+
+fun bracketHost(host: String): String {
+    val trimmed = host.trim().removeSurrounding("[", "]")
+    return if (':' in trimmed) "[$trimmed]" else trimmed
+}
+
+fun isIpv4Literal(value: String): Boolean {
+    val parts = value.trim().split('.')
+    return parts.size == 4 && parts.all { it.toIntOrNull() in 0..255 }
+}
+
+fun isIpv6Literal(value: String): Boolean {
+    val host = value.trim().removeSurrounding("[", "]").substringBefore('%')
+    return ':' in host && host.any { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+}
+
 fun serviceUrl(host: String, port: Int, https: Boolean): String {
     val scheme = if (https) "https" else "http"
     val defaultPort = if (https) 443 else 80
-    val authority = if (port == defaultPort) host else "$host:$port"
+    val shown = bracketHost(host)
+    val authority = if (port == defaultPort) shown else "$shown:$port"
     return "$scheme://$authority/"
+}
+
+fun httpUrlForAddress(address: String): String = "http://${bracketHost(address)}/"
+
+data class ConfirmAddResult(
+    val report: DiscoveryReport,
+    val selected: Set<String>,
+    val added: Int,
+)
+
+suspend fun confirmDiscoveryAdd(
+    report: DiscoveryReport,
+    selected: Set<String>,
+    currentSaved: List<ServiceEntity>,
+    save: suspend (DiscoveryCandidate) -> Boolean,
+): ConfirmAddResult {
+    val checked = markDuplicates(report.candidates, currentSaved)
+    val chosen = checked.filter { it.key in selected && !it.duplicate && !it.missingAddress }
+    val addedUrls = mutableListOf<String>()
+    chosen.forEach { candidate ->
+        if (save(candidate)) addedUrls += candidate.url
+    }
+    val savedAfter = currentSaved + addedUrls.mapIndexed { index, url ->
+        ServiceEntity(
+            id = "added-$index",
+            name = "added",
+            groupName = "Server",
+            url = url,
+            iconKey = "",
+            checkType = "HTTP",
+        )
+    }
+    val updated = report.copy(candidates = markDuplicates(checked, savedAfter))
+    return ConfirmAddResult(updated, emptySet(), addedUrls.size)
 }
 
 fun candidateFromKnown(
@@ -141,24 +204,29 @@ fun sampleLanDiscovery(saved: List<ServiceEntity> = emptyList()): DiscoveryRepor
         cancelled = false,
         source = DiscoverySource.LAN,
         headline = "Sample discovery. These results are labeled examples.",
-        candidates = markDuplicates(rows, saved),
+        candidates = markDuplicates(dedupeCandidates(rows), saved),
     )
 }
 
 fun sampleImport(source: DiscoverySource, saved: List<ServiceEntity> = emptyList()): DiscoveryReport {
     val rows = when (source) {
         DiscoverySource.PROXMOX -> listOf(
-            candidateFromUrl("Proxmox", "https://192.168.1.10:8006/", source, true, "Sample: the saved Proxmox address.", "proxmox", "Server")!!,
-            candidateFromUrl("media", "http://192.168.1.40/", source, true, "Sample: Proxmox reported this guest address.", "linux", "Server")!!,
+            candidateFromUrl("Proxmox", "https://192.168.1.10:8006/", source, true, "Sample: the saved Proxmox address.", "proxmox", "Server")
+                ?: missingAddressCandidate("Proxmox", source, true, "Sample: the Proxmox address could not be read."),
+            candidateFromUrl("media", "http://192.168.1.40/", source, true, "Sample: Proxmox reported this guest address.", "linux", "Server")
+                ?: missingAddressCandidate("media", source, true, "Sample: the guest address could not be read."),
             missingAddressCandidate("backup", source, true, "Sample: Proxmox did not report an address for this guest."),
         )
         DiscoverySource.UPTIME_KUMA -> listOf(
-            candidateFromUrl("Home Assistant", "http://192.168.1.20:8123/", source, true, "Sample: the status page included this address.", "home-assistant", "Home")!!,
+            candidateFromUrl("Home Assistant", "http://192.168.1.20:8123/", source, true, "Sample: the status page included this address.", "home-assistant", "Home")
+                ?: missingAddressCandidate("Home Assistant", source, true, "Sample: the monitor address could not be read."),
             missingAddressCandidate("NAS", source, true, "Sample: Uptime Kuma did not include an address for this monitor."),
         )
         DiscoverySource.NPM -> listOf(
-            candidateFromUrl("jellyfin.example.lab", "https://jellyfin.example.lab/", source, true, "Sample: Nginx Proxy Manager listed this name.", "jellyfin", "Home")!!,
-            candidateFromUrl("192.168.1.41", "http://192.168.1.41:32400/", source, true, "Sample: Nginx Proxy Manager listed this forward address.", "plex", "Home")!!,
+            candidateFromUrl("jellyfin.example.lab", "https://jellyfin.example.lab/", source, true, "Sample: Nginx Proxy Manager listed this name.", "jellyfin", "Home")
+                ?: missingAddressCandidate("jellyfin.example.lab", source, true, "Sample: the proxy name could not be read."),
+            candidateFromUrl("192.168.1.41", "http://192.168.1.41:32400/", source, true, "Sample: Nginx Proxy Manager listed this forward address.", "plex", "Home")
+                ?: missingAddressCandidate("192.168.1.41", source, true, "Sample: the forward address could not be read."),
         )
         DiscoverySource.LAN -> sampleLanDiscovery(saved).candidates
     }
@@ -168,7 +236,7 @@ fun sampleImport(source: DiscoverySource, saved: List<ServiceEntity> = emptyList
         cancelled = false,
         source = source,
         headline = "Sample import. These results are labeled examples.",
-        candidates = markDuplicates(rows, saved),
+        candidates = markDuplicates(dedupeCandidates(rows), saved),
         skipped = rows.filter { it.missingAddress }.map { "${it.name}: no address was reported." },
     )
 }

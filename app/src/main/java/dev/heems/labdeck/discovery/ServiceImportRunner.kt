@@ -116,15 +116,21 @@ class ServiceImportRunner(
                     detail = "Proxmox did not report a LAN address for this guest.",
                 )
             } else {
+                val name = guest.name.ifBlank { "Guest ${guest.vmid}" }
                 found += candidateFromUrl(
-                    name = guest.name.ifBlank { "Guest ${guest.vmid}" },
-                    url = "http://$ip/",
+                    name = name,
+                    url = httpUrlForAddress(ip),
                     source = DiscoverySource.PROXMOX,
                     sample = false,
                     detail = "Address reported by Proxmox.",
                     iconKey = "linux",
                     groupName = "Server",
-                )!!
+                ) ?: missingAddressCandidate(
+                    name,
+                    DiscoverySource.PROXMOX,
+                    sample = false,
+                    detail = "Proxmox reported an address that could not be turned into a service URL.",
+                )
             }
         }
         return finished(environment.source, found, saved, "Review the Proxmox services. Nothing is added until you confirm.")
@@ -163,7 +169,7 @@ class ServiceImportRunner(
         val rows = mutableListOf<DiscoveryCandidate>()
         host.names.forEach { name ->
             val scheme = if (host.sslForced) "https" else "http"
-            val url = "$scheme://$name/"
+            val url = "$scheme://${bracketHost(name)}/"
             if (gate.decide(url, asUrl = true).allowed) {
                 val known = KnownServices.all.firstOrNull { name.contains(it.id.replace("-", ""), ignoreCase = true) || name.contains(it.name, ignoreCase = true) }
                 rows += candidateFromUrl(
@@ -174,14 +180,20 @@ class ServiceImportRunner(
                     detail = "Name listed by Nginx Proxy Manager.",
                     iconKey = known?.iconKey ?: iconForName(name),
                     groupName = known?.groupName ?: "Network",
-                )!!
+                ) ?: missingAddressCandidate(
+                    name,
+                    DiscoverySource.NPM,
+                    sample = false,
+                    detail = "Nginx Proxy Manager listed a name that could not be turned into a service URL.",
+                )
             }
         }
         if (rows.isEmpty() && host.forwardHost.isNotBlank()) {
             val scheme = if (host.forwardScheme.equals("https", true)) "https" else "http"
             val port = host.forwardPort
             val defaultPort = if (scheme == "https") 443 else 80
-            val authority = if (port == defaultPort) host.forwardHost else "${host.forwardHost}:$port"
+            val shown = bracketHost(host.forwardHost)
+            val authority = if (port == defaultPort) shown else "$shown:$port"
             val url = "$scheme://$authority/"
             if (gate.decide(url, asUrl = true).allowed) {
                 val label = host.names.firstOrNull() ?: host.forwardHost
@@ -193,7 +205,12 @@ class ServiceImportRunner(
                     detail = "Forward address listed by Nginx Proxy Manager.",
                     iconKey = iconForName(label),
                     groupName = "Server",
-                )!!
+                ) ?: missingAddressCandidate(
+                    label,
+                    DiscoverySource.NPM,
+                    sample = false,
+                    detail = "Nginx Proxy Manager listed a forward address that could not be turned into a service URL.",
+                )
             }
         }
         if (rows.isEmpty()) {
@@ -262,7 +279,7 @@ class ServiceImportRunner(
         saved: List<ServiceEntity>,
         headline: String,
     ): DiscoveryReport {
-        val marked = markDuplicates(found, saved)
+        val marked = markDuplicates(dedupeCandidates(found), saved)
         return DiscoveryReport(
             sample = false,
             ranNetwork = true,

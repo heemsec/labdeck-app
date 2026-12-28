@@ -39,6 +39,7 @@ import dev.heems.labdeck.discovery.DiscoveryEnvironment
 import dev.heems.labdeck.discovery.DiscoveryReport
 import dev.heems.labdeck.discovery.DiscoverySource
 import dev.heems.labdeck.discovery.ImportEnvironment
+import dev.heems.labdeck.discovery.confirmDiscoveryAdd
 import dev.heems.labdeck.discovery.discoveredService
 import dev.heems.labdeck.integrations.GatedWire
 import dev.heems.labdeck.integrations.IntegrationFields
@@ -77,6 +78,7 @@ fun DiscoveryPane(
     var selected by remember { mutableStateOf(setOf<String>()) }
     var job by remember { mutableStateOf<Job?>(null) }
     var addedNote by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
 
     fun start() {
         if (running) return
@@ -105,7 +107,9 @@ fun DiscoveryPane(
                             scanFrom = scanFrom,
                         ),
                     ) { done, total, host ->
-                        progress = if (demoMode) "Preparing the sample results…" else "Checking $host ($done of $total)"
+                        scope.launch {
+                            progress = if (demoMode) "Preparing the sample results…" else "Checking $host ($done of $total)"
+                        }
                     }
                 } else {
                     val fields = IntegrationFields(container.applicationContext)
@@ -121,7 +125,9 @@ fun DiscoveryPane(
                         saved = saved,
                         environment = importEnvironment(source, fields, container.secrets, demoMode, !permitted && !vpn),
                     ) { done, total, name ->
-                        progress = if (demoMode) "Preparing the sample results…" else "$name ($done of $total)"
+                        scope.launch {
+                            progress = if (demoMode) "Preparing the sample results…" else "$name ($done of $total)"
+                        }
                     }
                 }
                 report = result
@@ -148,20 +154,30 @@ fun DiscoveryPane(
     }
 
     fun confirm() {
+        if (saving || running) return
         val current = report ?: return
-        val chosen = current.candidates.filter { it.key in selected && !it.duplicate && !it.missingAddress }
         if (demoMode) {
             addedNote = "Sample mode does not save services. Nothing was written."
             return
         }
+        saving = true
         scope.launch {
-            var added = 0
-            chosen.forEach { candidate ->
-                val decision = container.repository.save(discoveredService(candidate))
-                if (decision.allowed) added += 1
+            try {
+                val currentSaved = container.repository.servicesOnce()
+                val result = confirmDiscoveryAdd(current, selected, currentSaved) { candidate ->
+                    container.repository.save(discoveredService(candidate)).allowed
+                }
+                report = result.report
+                selected = result.selected
+                addedNote = if (result.added == 0) {
+                    "No services were added."
+                } else {
+                    "Added ${result.added} ${if (result.added == 1) "service" else "services"}."
+                }
+                onAdded(result.added)
+            } finally {
+                saving = false
             }
-            addedNote = if (added == 0) "No services were added." else "Added $added ${if (added == 1) "service" else "services"}."
-            onAdded(added)
         }
     }
 
@@ -171,7 +187,7 @@ fun DiscoveryPane(
         scanFrom = scanFrom,
         onScanFromChange = { scanFrom = it },
         report = report,
-        running = running,
+        running = running || saving,
         progress = progress,
         error = error,
         selected = selected,

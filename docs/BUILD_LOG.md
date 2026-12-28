@@ -399,10 +399,18 @@ Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testRelea
 
 Local verification: 585 debug tests and 573 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
 
+## 2026-12-28 — Discovery import and add review fixes
+
+IPv6 addresses from Proxmox or Nginx Proxy Manager are bracketed before a service URL is built. A URL that still cannot be built becomes a missing-address row instead of aborting the import. Add is disabled while saving, a second tap is ignored, and confirm re-checks the current saved list, then marks added rows as already saved. Duplicate URLs in one result are kept once. First-run discovery compares against saved services. Progress text updates on the main thread. An IPv6 scan-from address asks for IPv4.
+
+Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
+
+Local verification: 592 debug tests and 580 release tests, 0 failures. Lint 0 errors, 36 warnings, 3 hints.
+
 ## 2026-12-28 — Display mode
 
 Display mode shows a large health banner, clock, last check, outage summary, and service grid for a tablet or phone on a desk or wall. Open it from Dashboard, Tools, or Settings. Keep-awake uses `FLAG_KEEP_SCREEN_ON` and defaults to while plugged in. App lock hides the display and releases keep-awake. Sample mode shows a labeled sample display with no network access and no writes. Version stays 1.0.0.
 
 Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
 
-Local verification: 606 debug tests and 594 release tests, 0 failures. Lint 0 errors, 37 warnings, 3 hints.
+Local verification: 613 debug tests and 601 release tests, 0 failures. Lint 0 errors, 37 warnings, 3 hints.

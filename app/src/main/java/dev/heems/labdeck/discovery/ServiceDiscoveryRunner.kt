@@ -76,6 +76,16 @@ class ServiceDiscoveryRunner(
         }
         val start = (vetted as ToolTarget.Ok).connectIps.firstOrNull()
             ?: return@withContext DiscoveryReport(false, false, false, DiscoverySource.LAN, "No address to scan from.", emptyList())
+        if (isIpv6Literal(environment.scanFrom) || isIpv6Literal(start) || !isIpv4Literal(start)) {
+            return@withContext DiscoveryReport(
+                sample = false,
+                ranNetwork = false,
+                cancelled = false,
+                source = DiscoverySource.LAN,
+                headline = "LAN scanning uses a /24 and needs an IPv4 address.",
+                candidates = emptyList(),
+            )
+        }
         val hosts = scanHosts(start, 24)
         val probePorts = ports.scanPorts()
         val deadline = nowMs() + 90_000
@@ -113,7 +123,7 @@ class ServiceDiscoveryRunner(
             cancelled = true
         }
         val timedOut = nowMs() > deadline
-        val marked = markDuplicates(found.distinctBy { it.key }, saved)
+        val marked = markDuplicates(dedupeCandidates(found), saved)
         DiscoveryReport(
             sample = false,
             ranNetwork = true,

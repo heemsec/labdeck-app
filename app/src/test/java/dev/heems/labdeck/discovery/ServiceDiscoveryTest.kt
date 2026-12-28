@@ -94,6 +94,44 @@ class ServiceDiscoveryTest {
     }
 
     @Test
+    fun ipv6LiteralsAreBracketedInServiceUrls() {
+        assertEquals("http://[fd12:3456:789a:1::40]/", httpUrlForAddress("fd12:3456:789a:1::40"))
+        assertEquals("https://[fd12:3456:789a:1::10]:8006/", serviceUrl("fd12:3456:789a:1::10", 8006, https = true))
+        assertTrue(isIpv6Literal("fd12:3456:789a:1::20"))
+        assertFalse(isIpv4Literal("fd12:3456:789a:1::20"))
+    }
+
+    @Test
+    fun duplicateCandidatesInOneResultKeepTheFirstAddress() {
+        val first = candidateFromUrl("Home Assistant", "http://192.168.1.20:8123/", DiscoverySource.UPTIME_KUMA, false, "first")!!
+        val second = candidateFromUrl("HA again", "http://192.168.1.20:8123/", DiscoverySource.UPTIME_KUMA, false, "second")!!
+        val unique = dedupeCandidates(listOf(first, second))
+        assertEquals(1, unique.size)
+        assertEquals("Home Assistant", unique.single().name)
+    }
+
+    @Test
+    fun repeatedConfirmDoesNotAddTheSameServiceTwice() = kotlinx.coroutines.runBlocking {
+        val candidate = candidateFromKnown("192.168.1.20", 8123, KnownServices.match(8123, null), DiscoverySource.LAN, false, "")
+        val report = DiscoveryReport(false, true, false, DiscoverySource.LAN, "Review", listOf(candidate))
+        val saved = mutableListOf<ServiceEntity>()
+        val first = confirmDiscoveryAdd(report, setOf(candidate.key), saved) { item ->
+            saved += discoveredService(item)
+            true
+        }
+        assertEquals(1, first.added)
+        assertTrue(first.report.candidates.single().duplicate)
+        assertTrue(first.selected.isEmpty())
+        val second = confirmDiscoveryAdd(first.report, setOf(candidate.key), saved) { item ->
+            saved += discoveredService(item)
+            true
+        }
+        assertEquals(0, second.added)
+        assertEquals(1, saved.size)
+        assertTrue(second.report.candidates.single().duplicate)
+    }
+
+    @Test
     fun npmAndKumaParsersReadListedAddressesOnly() {
         val hosts = parseProxyHosts(
             """[{"domain_names":["jellyfin.example.lab"],"forward_scheme":"http","forward_host":"192.168.1.40","forward_port":8096,"ssl_forced":true,"enabled":true}]""",

@@ -50,6 +50,27 @@ class ServiceDiscoveryRunnerTest {
     }
 
     @Test
+    fun ipv6ScanFromAddressAsksForAnIpv4Address() = runBlocking {
+        var probes = 0
+        val runner = ServiceDiscoveryRunner(
+            gate = LanGate(),
+            http = OkHttpClient(),
+            tcpOpen = { _, _, _ ->
+                probes += 1
+                true
+            },
+        )
+        val report = runner.run(
+            emptyList(),
+            DiscoveryEnvironment(demoMode = false, permissionOff = false, scanFrom = "fd12:3456:789a:1::20"),
+        )
+        assertEquals(0, probes)
+        assertFalse(report.ranNetwork)
+        assertTrue(report.headline.contains("IPv4"))
+        assertTrue(report.candidates.isEmpty())
+    }
+
+    @Test
     fun documentationAddressIsBlockedBeforeAnyProbe() = runBlocking {
         var probes = 0
         val blocked = mutableListOf<String>()
@@ -149,6 +170,40 @@ class ServiceDiscoveryRunnerTest {
     }
 
     @Test
+    fun proxmoxImportBracketsAnIpv6GuestAndKeepsTheOtherGuest() = runBlocking {
+        val wire = Wire { request: WireRequest ->
+            when {
+                request.url.endsWith("/cluster/resources") -> CallResult.Ok(
+                    WireReply(
+                        200,
+                        """{"data":[{"type":"qemu","vmid":101,"node":"pve","name":"media","status":"running"},{"type":"lxc","vmid":102,"node":"pve","name":"files","status":"running"}]}""",
+                    ),
+                )
+                request.url.contains("/qemu/101/agent/") -> CallResult.Ok(
+                    WireReply(200, """{"data":{"result":[{"ip-addresses":[{"ip-address":"fd12:3456:789a:1::40","ip-address-type":"ipv6"}]}]}}"""),
+                )
+                request.url.contains("/lxc/102/interfaces") -> CallResult.Ok(
+                    WireReply(200, """{"data":[{"inet":"192.168.1.41/24"}]}"""),
+                )
+                else -> CallResult.Ok(WireReply(200, """{"data":[]}"""))
+            }
+        }
+        val runner = ServiceImportRunner(LanGate(), Proxmox(wire), NginxProxyManager(wire), UptimeKuma(wire))
+        val report = runner.run(
+            emptyList(),
+            ImportEnvironment(
+                demoMode = false,
+                permissionOff = false,
+                source = DiscoverySource.PROXMOX,
+                baseUrl = "https://192.168.1.10:8006/",
+                token = "user@pam!deck=secret",
+            ),
+        )
+        assertEquals("http://[fd12:3456:789a:1::40]/", report.candidates.single { it.name == "media" }.url)
+        assertEquals("http://192.168.1.41/", report.candidates.single { it.name == "files" }.url)
+    }
+
+    @Test
     fun kumaImportSkipsMonitorsWithoutAnAddress() = runBlocking {
         val wire = Wire {
             CallResult.Ok(
@@ -207,5 +262,71 @@ class ServiceDiscoveryRunnerTest {
         assertTrue(report.candidates.any { it.url == "https://jellyfin.example.lab/" })
         assertTrue(report.candidates.any { it.missingAddress && it.name == "public.example.com" })
         assertTrue(report.candidates.none { "192.0.2.10" in it.url })
+    }
+
+    @Test
+    fun npmImportBracketsAnIpv6ForwardHost() = runBlocking {
+        val wire = Wire { request ->
+            when {
+                request.url.endsWith("/api/tokens") -> CallResult.Ok(WireReply(200, """{"token":"tok","expires":"later"}"""))
+                request.url.endsWith("/api/nginx/proxy-hosts") -> CallResult.Ok(
+                    WireReply(
+                        200,
+                        """[{"domain_names":["public.example.com"],"forward_scheme":"http","forward_host":"fd12:3456:789a:1::40","forward_port":8096,"ssl_forced":false,"enabled":true},{"domain_names":["files.example.lab"],"forward_scheme":"http","forward_host":"192.168.1.41","forward_port":80,"ssl_forced":false,"enabled":true}]""",
+                    ),
+                )
+                else -> CallResult.Ok(WireReply(200, "[]"))
+            }
+        }
+        val runner = ServiceImportRunner(
+            LanGate(resolver = { host ->
+                when {
+                    host == "public.example.com" -> listOf("192.0.2.10")
+                    host.endsWith("example.lab") -> listOf("192.168.1.41")
+                    else -> listOf(host)
+                }
+            }),
+            Proxmox(wire),
+            NginxProxyManager(wire),
+            UptimeKuma(wire),
+        )
+        val report = runner.run(
+            emptyList(),
+            ImportEnvironment(
+                demoMode = false,
+                permissionOff = false,
+                source = DiscoverySource.NPM,
+                baseUrl = "http://192.168.1.4:81/",
+                identity = "admin@example.lab",
+                secret = "secret",
+            ),
+        )
+        assertEquals("http://[fd12:3456:789a:1::40]:8096/", report.candidates.single { it.name == "public.example.com" }.url)
+        assertTrue(report.candidates.any { it.url == "http://files.example.lab/" })
+        assertTrue(report.candidates.none { it.url.contains("fd12:3456:789a:1::40") && !it.url.contains("[fd12:3456:789a:1::40]") })
+    }
+
+    @Test
+    fun kumaImportDedupesMonitorsWithTheSameUrl() = runBlocking {
+        val wire = Wire {
+            CallResult.Ok(
+                WireReply(
+                    200,
+                    """{"publicGroupList":[{"monitorList":[{"name":"Home Assistant","url":"http://192.168.1.20:8123/"},{"name":"HA again","url":"http://192.168.1.20:8123/"}]}]}""",
+                ),
+            )
+        }
+        val runner = ServiceImportRunner(LanGate(), Proxmox(wire), NginxProxyManager(wire), UptimeKuma(wire))
+        val report = runner.run(
+            emptyList(),
+            ImportEnvironment(
+                demoMode = false,
+                permissionOff = false,
+                source = DiscoverySource.UPTIME_KUMA,
+                baseUrl = "http://192.168.1.11:3001/",
+                slug = "lab",
+            ),
+        )
+        assertEquals(1, report.candidates.count { it.url == "http://192.168.1.20:8123/" })
     }
 }
