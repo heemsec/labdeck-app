@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
@@ -84,6 +85,7 @@ fun SettingsScreen(
     blocked: List<BlockedRequestEntity>,
     modifier: Modifier = Modifier,
     onOpenCertificates: () -> Unit = {},
+    onOpenCheckup: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val sessions = androidx.lifecycle.viewmodel.compose.viewModel<dev.heems.labdeck.ui.browser.BrowserSessionModel>().sessions
@@ -707,7 +709,10 @@ fun SettingsScreen(
                 dismissButton = { TextButton(onClick = { eraseOpen = false }) { Text("Cancel") } },
             )
         }
-        TextButton(onClick = onOpenCertificates, modifier = Modifier.padding(top = spacing.space4)) {
+        TextButton(onClick = onOpenCheckup, modifier = Modifier.padding(top = spacing.space4).heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.settings_checkup))
+        }
+        TextButton(onClick = onOpenCertificates, modifier = Modifier.padding(top = spacing.space2).heightIn(min = 48.dp)) {
             Text(stringResource(R.string.settings_certificates))
         }
         SectionLabel(

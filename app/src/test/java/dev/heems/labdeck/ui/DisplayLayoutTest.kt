@@ -659,6 +659,7 @@ class DisplayLayoutTest {
             ),
             overflow = layout?.hasVisualOverflow,
             layoutWidth = layout?.size?.width,
+            layoutHeight = layout?.size?.height,
             scrollBy = scroll,
         )
         semanticChildren(node).forEach { collectNodes(it, offsetX, offsetY, out) }
@@ -699,10 +700,11 @@ class DisplayLayoutTest {
         val bounds: Rect,
         val overflow: Boolean?,
         val layoutWidth: Int?,
+        val layoutHeight: Int?,
         val scrollBy: ((Float, Float) -> Boolean)?,
     ) {
         override fun toString(): String =
-            "texts=$texts bounds=$bounds overflow=$overflow layoutWidth=$layoutWidth"
+            "texts=$texts bounds=$bounds overflow=$overflow layoutWidth=$layoutWidth layoutHeight=$layoutHeight"
     }
 
     private class Shot(
@@ -730,6 +732,7 @@ class DisplayLayoutTest {
         fun assertDashboard(twoPane: Boolean) {
             assertTrue("dashboard texts=$texts", texts.any { it.contains("Sample data") })
             assertTrue("tagline missing, texts=$texts", texts.any { it.contains("Your homelab, at a glance.") })
+            assertTaglineDoesNotOverlap()
             assertEqualsAwayOnce()
             assertTrue("service cards missing, texts=$texts", texts.any { it.contains("Example desktop") })
             assertTrue(texts.any { it.contains("Example home") })
@@ -856,6 +859,24 @@ class DisplayLayoutTest {
                 }
             }
             assertTrue("dashboard content was not painted, contrast=$contrast", contrast > 20)
+        }
+
+        fun assertTaglineDoesNotOverlap() {
+            val tagline = (header + nodes).firstOrNull { node ->
+                node.texts.any { it.contains("Your homelab, at a glance.") }
+            } ?: return
+            val fraction = (header + nodes).firstOrNull { node ->
+                node.texts.any { it.matches(Regex("""\d+ / \d+""")) }
+            }
+            if (fraction != null) {
+                assertTrue(
+                    "tagline overlaps the health fraction: tagline=${tagline.bounds} fraction=${fraction.bounds}",
+                    tagline.bounds.bottom <= fraction.bounds.top + 4,
+                )
+            }
+            val line = tagline.layoutHeight ?: tagline.bounds.height()
+            assertTrue("tagline is clipped: $tagline", tagline.bounds.height() + 4 >= line)
+            assertFalse("tagline overflowed itself: $tagline", tagline.overflow == true)
         }
 
         fun assertEqualsAwayOnce() {

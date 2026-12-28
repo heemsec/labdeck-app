@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import dev.heems.labdeck.checks.CheckEngine
 import dev.heems.labdeck.checks.OutageDiagnostics
+import dev.heems.labdeck.checks.SecurityCheckupRunner
 import dev.heems.labdeck.checks.cancelHomelabAlert
 import dev.heems.labdeck.checks.postHomelabAlerts
 import dev.heems.labdeck.data.LabDeckDatabase
@@ -99,6 +100,14 @@ class AppContainer(context: Context) {
             val results = dev.heems.labdeck.data.SampleCatalog.results(services)
             results[id]?.status
         },
+    )
+    val checkup = SecurityCheckupRunner(
+        gate = gate,
+        pinnedClient = { diagnosticPins.forUrl(it) },
+        certProbe = probe,
+        pins = pins,
+        evaluator = evaluator,
+        onBlocked = ::recordBlocked,
     )
 
     fun recordBlocked(host: String, port: Int, reasonCode: String, source: String) {

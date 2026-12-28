@@ -71,6 +71,7 @@
     <string name="tile_wake">Wake a device</string>
     <string name="tile_pause">Pause ad blocker</string>
     <string name="settings_certificates">Certificates</string>
+    <string name="settings_checkup">Security checkup</string>
     <string name="tile_label">HomeLab Deck</string>
     <string name="widget_description">Homelab status for the services you pick.</string>
     <string name="sample_banner">Sample data. Nothing is checked on the network.</string>

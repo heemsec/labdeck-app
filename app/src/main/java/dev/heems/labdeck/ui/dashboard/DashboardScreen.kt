@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -70,6 +71,7 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
     onHistory: (String) -> Unit = {},
     onDiagnose: (String) -> Unit = {},
+    onCheckup: () -> Unit = {},
     samples: Map<String, List<Long?>> = emptyMap(),
 ) {
     val container = LocalAppContainer.current
@@ -127,8 +129,11 @@ fun DashboardScreen(
                     icon = painterResource(R.drawable.ic_dashboard),
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onAdd, modifier = Modifier.padding(bottom = 24.dp)) {
+                TextButton(onClick = onAdd, modifier = Modifier.padding(bottom = 8.dp).heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.dashboard_add))
+                }
+                TextButton(onClick = onCheckup, modifier = Modifier.padding(bottom = 24.dp).heightIn(min = 48.dp)) {
+                    Text(if (demo) "Sample security checkup" else "Security checkup")
                 }
             }
         } else {
@@ -176,6 +181,12 @@ fun DashboardScreen(
                         item { Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth()) }
                     }
                     item { HealthHeader(shown, latest, phase, onAdd, Modifier.fillMaxWidth()) }
+                    item {
+                        TextButton(
+                            onClick = onCheckup,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(if (demo) "Sample security checkup" else "Security checkup") }
+                    }
                     val downs = shown.filter { statusOf(latest[it.id]) == Status.DOWN }
                     if (downs.size >= 2) {
                         item {
@@ -270,7 +281,9 @@ private fun HealthHeader(
             if (showsTagline(Brand.TAGLINE)) {
                 Text(
                     Brand.TAGLINE,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
                 )

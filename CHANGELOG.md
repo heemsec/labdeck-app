@@ -4,6 +4,8 @@
 
 ### Added
 
+- Security checkup for saved services: unencrypted HTTP, certificate approval and expiry, and recommended security headers, explained in plain English.
+- Sample data can run a labeled simulated checkup with no network access and no writes.
 - Diagnose a down or slow service with the existing LAN checks, in order, and a plain-English likely cause.
 - Group several services that go down together into one notification, and name a shared host, saved dependency, or Proxmox host only when the app actually knows that relationship.
 - Optional Depends on field on a service, pointing at another saved service or device.
