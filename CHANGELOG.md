@@ -19,7 +19,7 @@
 
 ### Fixed
 
-- Onboarding local-network and alert permission prompts, Settings alert permission, and backup export and import no longer crash when the system picker or permission dialog opens.
+- Onboarding local-network and alert permission prompts, Settings alert permission, backup export and import, and the editor image picker no longer crash when the system picker or permission dialog opens.
 - Crash-report DSN validation accepts Sentry's 16-digit (up to 20-digit) organization and project IDs.
 - A grouped down notification stays until every service in that group has recovered, been muted, or been deleted.
 - Flapping alerts stay separate from a grouped down notification.
