@@ -131,6 +131,7 @@ dependencies {
     implementation(libs.androidx.glance.material3)
     implementation(libs.tink.android)
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.fragment)
     implementation(libs.bouncycastle)
     implementation(libs.sentry.android.core)
     ksp(libs.androidx.room.compiler)
