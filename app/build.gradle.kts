@@ -131,6 +131,8 @@ dependencies {
     implementation(libs.androidx.glance.material3)
     implementation(libs.tink.android)
     implementation(libs.androidx.biometric)
+    // Must stay: biometric 1.1.0 pulls fragment 1.2.5, which rejects activity 1.13+ request codes and crashes all ActivityResult launches.
+    implementation(libs.androidx.fragment)
     implementation(libs.bouncycastle)
     implementation(libs.sentry.android.core)
     ksp(libs.androidx.room.compiler)

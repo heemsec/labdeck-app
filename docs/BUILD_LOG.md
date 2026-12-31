@@ -414,3 +414,11 @@ Display mode shows a large health banner, clock, last check, outage summary, and
 Build: `./gradlew assembleDebug assembleRelease lint testDebugUnitTest testReleaseUnitTest processReleaseMainManifest`.
 
 Local verification: 613 debug tests and 601 release tests, 0 failures. Lint 0 errors, 37 warnings, 3 hints.
+
+## 2026-12-31 — Activity result request codes
+
+`MainActivity` extends `FragmentActivity` for BiometricPrompt. AndroidX Biometric 1.1.0 pulled in Fragment 1.2.5, whose `checkForValidRequestCode` rejects request codes above 16 bits. Activity 1.13.0 generates codes at or above `0x10000`, so every `rememberLauncherForActivityResult` launch crashed: onboarding local-network and alerts, Settings alerts, backup export, backup import, and the editor image picker. The app now declares Fragment 1.8.9 directly. `ActivityResultLaunchTest` launches those contracts through `activityResultRegistry` and asserts the request code is at least `0x10000` and that the launch reaches the permission request or started activity. Version stays 1.0.0.
+
+Build: `./gradlew testDebugUnitTest testReleaseUnitTest lintDebug`.
+
+Local verification: 619 debug tests and 607 release tests, 0 failures. Lint 0 errors, 38 warnings, 3 hints. `ActivityResultLaunchTest` failed on Fragment 1.2.5 with `Can only use lower 16 bits for requestCode` and passed after the 1.8.9 pin. `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` resolves `androidx.fragment:fragment` to 1.8.9.
