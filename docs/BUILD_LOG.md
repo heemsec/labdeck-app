@@ -422,3 +422,11 @@ Local verification: 613 debug tests and 601 release tests, 0 failures. Lint 0 er
 Build: `./gradlew testDebugUnitTest testReleaseUnitTest lintDebug`.
 
 Local verification: 619 debug tests and 607 release tests, 0 failures. Lint 0 errors, 38 warnings, 3 hints. `ActivityResultLaunchTest` failed on Fragment 1.2.5 with `Can only use lower 16 bits for requestCode` and passed after the 1.8.9 pin. `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` resolves `androidx.fragment:fragment` to 1.8.9.
+
+## 2026-12-31 — Screenshots allowed by default
+
+Screenshots are allowed unless Block screenshots is on. `FLAG_SECURE` still turns on while an export passphrase, a typed integration token, or a typed password is on screen. People who already turned Block screenshots on keep that choice. App lock still hides the recents thumbnail. Version stays 1.0.0.
+
+Build: `./gradlew testDebugUnitTest testReleaseUnitTest lintDebug`.
+
+Local verification: 625 debug tests and 613 release tests, 0 failures. Lint 0 errors, 38 warnings, 3 hints.

@@ -34,9 +34,11 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaul
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.heems.labdeck.ui.navigation.LabDeckNavigationBar
@@ -228,18 +230,22 @@ fun LabDeckRoot(
         useMaterialYou = settings.materialYou,
     ) {
         val activity = androidx.activity.compose.LocalActivity.current
-        androidx.compose.runtime.LaunchedEffect(settings.flagSecure, settings.appLock, destinationName, editorId) {
+        var secretsVisible by remember { mutableStateOf(false) }
+        androidx.compose.runtime.LaunchedEffect(settings.flagSecure, settings.appLock, secretsVisible, locked) {
             val window = activity?.window ?: return@LaunchedEffect
-            val secrets = destinationName == Destination.Devices.name ||
-                destinationName == Destination.Settings.name ||
-                editorId != null
-            dev.heems.labdeck.security.applySecureWindow(window, settings.flagSecure, secrets, settings.appLock)
+            dev.heems.labdeck.security.applySecureWindow(
+                window,
+                settings.flagSecure,
+                showingSecrets = secretsVisible && !locked,
+                lockOn = settings.appLock,
+            )
         }
         dev.heems.labdeck.ui.display.DisplayKeepAwakeEffect(
             displayOpen = displayOpen && settings.onboardingDone,
             locked = locked,
             policy = dev.heems.labdeck.display.DisplayKeepAwake.parse(settings.displayKeepAwake),
         )
+        CompositionLocalProvider(LocalReportSecrets provides { secretsVisible = it }) {
         if (locked) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -279,8 +285,7 @@ fun LabDeckRoot(
                     }
                 }
             }
-            return@LabDeckTheme
-        }
+        } else {
         val itemColors = NavigationSuiteDefaults.itemColors(
             navigationBarItemColors = NavigationBarItemDefaults.colors(
                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -710,6 +715,8 @@ fun LabDeckRoot(
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) { content() }
             }
+        }
+        }
         }
     }
 }
