@@ -61,7 +61,7 @@ android {
                 .orElse("")
                 .get()
                 .trim()
-            val sentryShape = Regex("""https://[0-9a-f]{16,64}@o[0-9]{1,12}\.ingest\.us\.sentry\.io/[0-9]{1,12}""")
+            val sentryShape = Regex("""https://[0-9a-f]{16,64}@o[0-9]{1,20}\.ingest\.us\.sentry\.io/[0-9]{1,20}""")
             require(sentryDsn.isEmpty() || sentryShape.matches(sentryDsn)) {
                 "labdeck.sentryDsn / LABDECK_SENTRY_DSN is set but is not a Sentry US ingest DSN"
             }

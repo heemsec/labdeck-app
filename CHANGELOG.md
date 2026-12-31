@@ -19,6 +19,7 @@
 
 ### Fixed
 
+- Crash-report DSN validation accepts Sentry's 16-digit (up to 20-digit) organization and project IDs.
 - A grouped down notification stays until every service in that group has recovered, been muted, or been deleted.
 - Flapping alerts stay separate from a grouped down notification.
 - An away cycle no longer cancels a grouped down notification while those alerts are still open.
