@@ -45,7 +45,7 @@ Home Assistant, Proxmox VE, AdGuard Home, Nginx Proxy Manager, Uptime Kuma, and 
 PRIVACY AND SECURITY
 - No ads. No tracking. Your data stays on this device.
 - Tokens and passwords for your services are encrypted on the device. Android backup is off.
-- Optional app lock with a biometric or your device PIN. Screenshot blocking is on by default.
+- Optional app lock with a biometric or your device PIN. Screenshots are allowed by default. Block screenshots can turn them off, and they stay blocked while a passphrase, token, or password is on screen.
 - Export your setup to a file encrypted with a passphrase you choose.
 - Crash reports are off by default. If you turn them on, a scrubbed crash or ANR report is sent to Sentry to help fix bugs. Reports do not include your hosts, addresses, or tokens. The privacy policy lists what a report contains.
 - Open source under the MIT license.

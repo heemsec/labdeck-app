@@ -17,6 +17,10 @@
 - Optional Depends on field on a service, pointing at another saved service or device.
 - Sample data can open labeled simulated diagnostics with no network access.
 
+### Changed
+
+- Screenshots are allowed by default. Block screenshots stays available, and screenshots stay blocked while a passphrase, token, or password is on screen. App lock still hides the recents thumbnail.
+
 ### Fixed
 
 - Onboarding local-network and alert permission prompts, Settings alert permission, backup export and import, and the editor image picker no longer crash when the system picker or permission dialog opens.

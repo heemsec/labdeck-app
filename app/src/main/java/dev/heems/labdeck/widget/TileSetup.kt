@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 @Composable
-fun TileSetup(container: AppContainer) {
+fun TileSetup(container: AppContainer, onPasswordVisible: (Boolean) -> Unit = {}) {
     val settings by container.settings.flow.collectAsState(initial = container.settings.readNow())
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -48,6 +48,10 @@ fun TileSetup(container: AppContainer) {
     var wakeError by remember { mutableStateOf<String?>(null) }
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
+    androidx.compose.runtime.DisposableEffect(pass.isNotEmpty()) {
+        onPasswordVisible(pass.isNotEmpty())
+        onDispose { if (pass.isNotEmpty()) onPasswordVisible(false) }
+    }
     var minutes by rememberSaveable(settings.adguardPauseMinutes) { mutableStateOf(settings.adguardPauseMinutes) }
     var saved by remember { mutableStateOf<String?>(null) }
     val chosen = adguards.firstOrNull { it.id == selectedAdGuard }

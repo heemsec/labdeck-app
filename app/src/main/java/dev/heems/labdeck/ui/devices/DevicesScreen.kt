@@ -20,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,6 +90,11 @@ fun DevicesScreen(
     var wakeJob by remember { mutableStateOf<Job?>(null) }
     var confirmGuest by remember { mutableStateOf<PveGuest?>(null) }
     var confirmAction by remember { mutableStateOf(PowerAction.START) }
+    val secretDrafts = remember { mutableIntStateOf(0) }
+    dev.heems.labdeck.ui.ReportSecrets(secretDrafts.intValue > 0)
+    fun onSecretDraft(visible: Boolean) {
+        secretDrafts.intValue = (secretDrafts.intValue + if (visible) 1 else -1).coerceAtLeast(0)
+    }
     val allowlist = settings.cleartextHosts.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
     fun wire() = GatedWire(container.gate, { container.pinnedClients.forUrl(it) }, allowlist)
     fun show(result: CallResult<*>, ok: String) {
@@ -105,7 +111,7 @@ fun DevicesScreen(
         Text("Home Assistant")
         val haUrl = field(fields, IntegrationFields.HA_URL, "Home Assistant URL", SecretBox.HOME_ASSISTANT, container.secrets)
         OriginTools(haUrl, allowlist) { origin, on -> scope.launch { container.settings.setCleartextHost(origin, on) } }
-        SecretField("Long-lived token", originSaved(container.secrets, SecretBox.HOME_ASSISTANT, haUrl)) {
+        SecretField("Long-lived token", originSaved(container.secrets, SecretBox.HOME_ASSISTANT, haUrl), ::onSecretDraft) {
             note = saveBound(container.secrets, SecretBox.HOME_ASSISTANT, haUrl, it) ?: "Saved"
         }
         val mac = field(fields, IntegrationFields.HA_MAC, "PC MAC")
@@ -266,7 +272,7 @@ fun DevicesScreen(
         Text("Proxmox")
         val pveUrl = field(fields, IntegrationFields.PVE_URL, "Proxmox URL", SecretBox.PROXMOX, container.secrets)
         OriginTools(pveUrl, allowlist) { origin, on -> scope.launch { container.settings.setCleartextHost(origin, on) } }
-        SecretField("Read token user@realm!id=secret", originSaved(container.secrets, SecretBox.PROXMOX, pveUrl)) {
+        SecretField("Read token user@realm!id=secret", originSaved(container.secrets, SecretBox.PROXMOX, pveUrl), ::onSecretDraft) {
             note = if (!proxmoxTokenShape(it)) "Use user@realm!tokenid=secret." else saveBound(container.secrets, SecretBox.PROXMOX, pveUrl, it) ?: "Saved"
         }
         var powerOn by remember { mutableStateOf(fields.flag(IntegrationFields.PVE_POWER)) }
@@ -274,7 +280,7 @@ fun DevicesScreen(
             powerOn = it
             fields.putFlag(IntegrationFields.PVE_POWER, it)
         }
-        SecretField("Power token user@realm!id=secret", originSaved(container.secrets, SecretBox.PROXMOX_POWER, pveUrl)) {
+        SecretField("Power token user@realm!id=secret", originSaved(container.secrets, SecretBox.PROXMOX_POWER, pveUrl), ::onSecretDraft) {
             note = if (!proxmoxTokenShape(it)) "Use user@realm!tokenid=secret." else saveBound(container.secrets, SecretBox.PROXMOX_POWER, pveUrl, it) ?: "Saved"
         }
         var guests by remember { mutableStateOf(emptyList<PveGuest>()) }
@@ -305,7 +311,7 @@ fun DevicesScreen(
         Text("Nginx Proxy Manager")
         val npmUrl = field(fields, IntegrationFields.NPM_URL, "NPM URL", SecretBox.NPM, container.secrets)
         OriginTools(npmUrl, allowlist) { origin, on -> scope.launch { container.settings.setCleartextHost(origin, on) } }
-        SecretField("Email and password, one per line", originSaved(container.secrets, SecretBox.NPM, npmUrl)) {
+        SecretField("Email and password, one per line", originSaved(container.secrets, SecretBox.NPM, npmUrl), ::onSecretDraft) {
             note = saveBound(container.secrets, SecretBox.NPM, npmUrl, it) ?: "Saved"
         }
         Button(onClick = {
@@ -415,8 +421,13 @@ private fun field(
 }
 
 @Composable
-private fun SecretField(label: String, saved: Boolean, onSave: (String) -> Unit) {
+private fun SecretField(label: String, saved: Boolean, onDraftVisible: (Boolean) -> Unit, onSave: (String) -> Unit) {
     var value by remember { mutableStateOf("") }
+    androidx.compose.runtime.DisposableEffect(value.isNotEmpty()) {
+        val showing = value.isNotEmpty()
+        if (showing) onDraftVisible(true)
+        onDispose { if (showing) onDraftVisible(false) }
+    }
     OutlinedTextField(
         value,
         { value = it },

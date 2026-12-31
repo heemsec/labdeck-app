@@ -266,6 +266,9 @@ fun SettingsScreen(
         var crashOn by remember { mutableStateOf(dev.heems.labdeck.crash.CrashConsent(privacyContext).enabled()) }
         var passphrase by remember { mutableStateOf("") }
         var passphraseAgain by remember { mutableStateOf("") }
+        var tilePasswordVisible by remember { mutableStateOf(false) }
+        val showingSecrets = dev.heems.labdeck.security.secretsVisible(passphrase, passphraseAgain) || tilePasswordVisible
+        dev.heems.labdeck.ui.ReportSecrets(showingSecrets)
         var includeSecrets by remember { mutableStateOf(false) }
         var exportNote by remember { mutableStateOf("") }
         var pendingImport by remember { mutableStateOf<ByteArray?>(null) }
@@ -415,9 +418,9 @@ fun SettingsScreen(
         } else {
             Text(stringResource(R.string.settings_crash_hint), style = MaterialTheme.typography.bodyMedium)
         }
-        androidx.compose.runtime.LaunchedEffect(screenshotsOff, appLockOn) {
+        androidx.compose.runtime.LaunchedEffect(screenshotsOff, appLockOn, showingSecrets) {
             val window = activity?.window ?: return@LaunchedEffect
-            dev.heems.labdeck.security.applySecureWindow(window, screenshotsOff, showingSecrets = true, lockOn = appLockOn)
+            dev.heems.labdeck.security.applySecureWindow(window, screenshotsOff, showingSecrets, lockOn = appLockOn)
         }
         OutlinedTextField(passphrase, { passphrase = it }, label = { Text("Export passphrase") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(passphraseAgain, { passphraseAgain = it }, label = { Text("Export passphrase again") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -641,7 +644,7 @@ fun SettingsScreen(
                 text = { TimePicker(state) },
             )
         }
-        dev.heems.labdeck.widget.TileSetup(container)
+        dev.heems.labdeck.widget.TileSetup(container, onPasswordVisible = { tilePasswordVisible = it })
         var eraseOpen by remember { mutableStateOf(false) }
         var eraseTyped by remember { mutableStateOf("") }
         TextButton(onClick = { eraseOpen = true; eraseTyped = "" }) {
